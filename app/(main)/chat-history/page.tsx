@@ -783,8 +783,17 @@ function ChatListItem({ chat, isSelected, onClick, onDownload, onEmailSummary, s
                 )}
               </div>
               {/* Last message preview */}
-              <div className="w-full overflow-hidden">
-                <p className={`text-xs sm:text-sm mb-2 line-clamp-2 break-words ${isSelected ? "text-white/90" : "text-gray-600"}`}>
+              <div className="w-full overflow-hidden pr-2">
+                <p 
+                  className={`text-xs sm:text-sm mb-2 break-words ${isSelected ? "text-white/90" : "text-gray-600"}`}
+                  style={{
+                    display: '-webkit-box',
+                    WebkitLineClamp: 2,
+                    WebkitBoxOrient: 'vertical',
+                    overflow: 'hidden',
+                    wordBreak: 'break-word'
+                  }}
+                >
                   {chat.last_message || "No messages yet..."}
                 </p>
               </div>
