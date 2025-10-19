@@ -347,27 +347,20 @@ export default function Sidebar({ locked = false }: SidebarProps) {
                   e.stopPropagation();
                   console.log('Manage AI clicked, window width:', window.innerWidth, 'expanded:', expanded);
                   // On mobile, expand sidebar when clicking Manage AI
-                  if (window.innerWidth < 768 && !expanded) {
-                    console.log('Expanding sidebar and opening AI list');
+                  if (window.innerWidth < 768) {
+                    console.log('Mobile: Expanding sidebar and opening AI list');
                     setExpanded(true);
                     setManageAIExpanded(true);
                   } else {
-                    console.log('Toggling AI list');
+                    console.log('Desktop: Toggling AI list');
                     setManageAIExpanded(!manageAIExpanded);
                   }
                 }}
                 onTouchEnd={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  console.log('Manage AI touched, window width:', window.innerWidth, 'expanded:', expanded);
-                  // On mobile, expand sidebar when clicking Manage AI
-                  if (window.innerWidth < 768 && !expanded) {
-                    console.log('Expanding sidebar and opening AI list');
-                    setExpanded(true);
-                    setManageAIExpanded(true);
-                  } else {
-                    console.log('Toggling AI list');
-                    setManageAIExpanded(!manageAIExpanded);
+                  // Only handle touch on mobile, prevent default to avoid double-firing
+                  if (window.innerWidth < 768) {
+                    e.preventDefault();
+                    e.stopPropagation();
                   }
                 }}
               >
