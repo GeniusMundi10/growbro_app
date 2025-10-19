@@ -350,12 +350,18 @@ export default function Sidebar({ locked = false }: SidebarProps) {
                         manageAIExpanded ? "bg-white/15 font-medium shadow-sm" : "hover:bg-white/10",
                         !expanded && !isHovering && "justify-center"
                       )}
-                      onClick={() => {
+                      onClick={(e) => {
+                        e.stopPropagation();
                         // On mobile, expand sidebar when clicking Manage AI
                         if (window.innerWidth < 768 && !expanded) {
                           setExpanded(true);
+                          setManageAIExpanded(true);
+                        } else {
+                          setManageAIExpanded(!manageAIExpanded);
                         }
-                        setManageAIExpanded(!manageAIExpanded);
+                      }}
+                      onTouchStart={(e) => {
+                        e.stopPropagation();
                       }}
                     >
                       <span className="flex items-center">
