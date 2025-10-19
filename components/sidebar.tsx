@@ -341,7 +341,36 @@ export default function Sidebar({ locked = false }: SidebarProps) {
           <div className="flex-1 overflow-y-auto overflow-x-hidden px-3 py-4 scrollbar-thin scrollbar-thumb-white/10 scrollbar-track-transparent">
             <nav className="space-y-1.5">
               {/* Manage AI section */}
-              <div>
+              <div
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  console.log('Manage AI clicked, window width:', window.innerWidth, 'expanded:', expanded);
+                  // On mobile, expand sidebar when clicking Manage AI
+                  if (window.innerWidth < 768 && !expanded) {
+                    console.log('Expanding sidebar and opening AI list');
+                    setExpanded(true);
+                    setManageAIExpanded(true);
+                  } else {
+                    console.log('Toggling AI list');
+                    setManageAIExpanded(!manageAIExpanded);
+                  }
+                }}
+                onTouchEnd={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  console.log('Manage AI touched, window width:', window.innerWidth, 'expanded:', expanded);
+                  // On mobile, expand sidebar when clicking Manage AI
+                  if (window.innerWidth < 768 && !expanded) {
+                    console.log('Expanding sidebar and opening AI list');
+                    setExpanded(true);
+                    setManageAIExpanded(true);
+                  } else {
+                    console.log('Toggling AI list');
+                    setManageAIExpanded(!manageAIExpanded);
+                  }
+                }}
+              >
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <div
@@ -350,19 +379,6 @@ export default function Sidebar({ locked = false }: SidebarProps) {
                         manageAIExpanded ? "bg-white/15 font-medium shadow-sm" : "hover:bg-white/10",
                         !expanded && !isHovering && "justify-center"
                       )}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        // On mobile, expand sidebar when clicking Manage AI
-                        if (window.innerWidth < 768 && !expanded) {
-                          setExpanded(true);
-                          setManageAIExpanded(true);
-                        } else {
-                          setManageAIExpanded(!manageAIExpanded);
-                        }
-                      }}
-                      onTouchStart={(e) => {
-                        e.stopPropagation();
-                      }}
                     >
                       <span className="flex items-center">
                         <MessageSquare className="h-5 w-5" />
