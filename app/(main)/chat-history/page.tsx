@@ -939,7 +939,7 @@ export default function ChatHistoryPage() {
             const { data: messages } = await (await import("@/lib/supabase")).supabase
               .from("messages")
               .select("content")
-              .eq("chat_id", chat.chat_id)
+              .eq("conversation_id", chat.chat_id)
               .order("timestamp", { ascending: false })
               .limit(1);
             
@@ -1032,7 +1032,7 @@ export default function ChatHistoryPage() {
             const { data: messages } = await (await import("@/lib/supabase")).supabase
               .from("messages")
               .select("content")
-              .eq("chat_id", chat.chat_id)
+              .eq("conversation_id", chat.chat_id)
               .order("timestamp", { ascending: false })
               .limit(1);
             
