@@ -75,6 +75,11 @@ export default function Sidebar({ locked = false }: SidebarProps) {
   const router = useRouter();
   const [aiTrainingStatus, setAiTrainingStatus] = useState<Record<string, boolean>>({});
   
+  // Debug: Log state changes
+  useEffect(() => {
+    console.log('STATE CHANGED - expanded:', expanded, 'manageAIExpanded:', manageAIExpanded);
+  }, [expanded, manageAIExpanded]);
+  
   // Handle window resize to collapse sidebar on mobile
   useEffect(() => {
     setMounted(true)
@@ -246,7 +251,7 @@ export default function Sidebar({ locked = false }: SidebarProps) {
     <div
       ref={sidebarRef}
       className={cn(
-        "fixed top-0 left-0 z-40 h-screen bg-gradient-to-b from-emerald-900 to-green-700 text-white shadow-lg transition-colors",
+        "fixed top-0 left-0 z-40 h-screen bg-gradient-to-b from-emerald-900 to-green-700 text-white shadow-lg transition-all duration-300",
         expanded ? "w-[280px]" : (isHovering ? "w-[280px]" : "w-[70px]")
       )}
       onMouseEnter={() => {
@@ -345,12 +350,21 @@ export default function Sidebar({ locked = false }: SidebarProps) {
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
-                  console.log('Manage AI clicked, window width:', window.innerWidth, 'expanded:', expanded);
+                  console.log('=== MANAGE AI CLICKED ===');
+                  console.log('Window width:', window.innerWidth);
+                  console.log('Current expanded:', expanded);
+                  console.log('Current manageAIExpanded:', manageAIExpanded);
+                  
                   // On mobile, expand sidebar when clicking Manage AI
                   if (window.innerWidth < 768) {
-                    console.log('Mobile: Expanding sidebar and opening AI list');
+                    console.log('Mobile detected - calling setExpanded(true) and setManageAIExpanded(true)');
                     setExpanded(true);
                     setManageAIExpanded(true);
+                    
+                    // Force a check after state should update
+                    setTimeout(() => {
+                      console.log('After setState - expanded:', expanded, 'manageAIExpanded:', manageAIExpanded);
+                    }, 100);
                   } else {
                     console.log('Desktop: Toggling AI list');
                     setManageAIExpanded(!manageAIExpanded);
