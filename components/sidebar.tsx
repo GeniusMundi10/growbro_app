@@ -305,7 +305,7 @@ export default function Sidebar({ locked = false }: SidebarProps) {
         </div>
       )}
         <div className="flex h-full flex-col">
-          <div className="flex items-center justify-between p-6">
+          <div className="flex items-center justify-between p-6 relative">
             <div 
               className={cn(
                 "flex items-center transition-opacity duration-200",
@@ -322,15 +322,21 @@ export default function Sidebar({ locked = false }: SidebarProps) {
               )}
             </div>
             
-            <Button
-              variant="ghost"
-              size="icon"
-              className="rounded-full text-white hover:bg-white/10 focus:outline-none pointer-events-auto z-50"
+            <button
+              type="button"
+              className="rounded-full text-white hover:bg-white/10 focus:outline-none p-2 relative z-[100] cursor-pointer"
               onClick={(e) => {
+                e.preventDefault();
                 e.stopPropagation();
                 console.log('Hamburger clicked! Current expanded:', expanded, 'Setting to:', !expanded);
                 setExpanded(!expanded);
                 console.log('setExpanded called');
+              }}
+              onTouchEnd={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                console.log('Hamburger touched!');
+                setExpanded(!expanded);
               }}
             >
               <span className={expanded ? "transition-transform duration-300" : "rotate-180 transition-transform duration-300"}>
@@ -340,7 +346,7 @@ export default function Sidebar({ locked = false }: SidebarProps) {
                   <Menu className="h-5 w-5" />
                 )}
               </span>
-            </Button>
+            </button>
           </div>
 
           <div className="flex-1 overflow-y-auto overflow-x-hidden px-3 py-4 scrollbar-thin scrollbar-thumb-white/10 scrollbar-track-transparent">
