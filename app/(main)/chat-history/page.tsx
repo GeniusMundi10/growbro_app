@@ -35,6 +35,7 @@ interface Chat {
   intervened_by?: string;
   unread_count?: number;
   last_customer_message_at?: string;
+  last_message?: string; // Last message preview
   [key: string]: any; // Allow additional properties
 }
 
@@ -781,7 +782,12 @@ function ChatListItem({ chat, isSelected, onClick, onDownload, onEmailSummary, s
                   </Badge>
                 )}
               </div>
-              <div className={`flex items-center space-x-3 text-xs mt-1 ${isSelected ? "text-white/75" : "text-gray-500"}`}>
+              {/* Last message preview */}
+              <p className={`text-sm mb-2 line-clamp-2 ${isSelected ? "text-white/90" : "text-gray-600"}`}>
+                {chat.last_message || "No messages yet..."}
+              </p>
+              
+              <div className={`flex items-center space-x-3 text-xs ${isSelected ? "text-white/75" : "text-gray-500"}`}>
                 <span className="flex items-center font-medium">
                   <Calendar className="h-3.5 w-3.5 mr-1" />
                   {format(parseISO(chat.date), "MMM dd, HH:mm")}
@@ -927,16 +933,33 @@ export default function ChatHistoryPage() {
       if (data.updated_conversations && data.updated_conversations.length > 0) {
         console.log('[Chat History] Received updates:', data.updated_conversations.length);
         
+        // Fetch last message for updated conversations
+        const updatedWithMessages = await Promise.all(
+          data.updated_conversations.map(async (chat: any) => {
+            const { data: messages } = await (await import("@/lib/supabase")).supabase
+              .from("messages")
+              .select("content")
+              .eq("chat_id", chat.chat_id)
+              .order("timestamp", { ascending: false })
+              .limit(1);
+            
+            return {
+              ...chat,
+              last_message: messages?.[0]?.content || "No messages yet..."
+            };
+          })
+        );
+        
         // Merge updates into existing chats (preserve original data, update intervention fields)
         setChats((prevChats: Chat[]): Chat[] => {
-          const updatedChatsMap = new Map<string, Chat>(data.updated_conversations.map((c: any) => [c.chat_id, c as Chat]));
+          const updatedChatsMap = new Map<string, Chat>(updatedWithMessages.map((c: any) => [c.chat_id, c as Chat]));
           
           // Update existing chats or add new ones
           const mergedChats: Chat[] = prevChats.map((chat: Chat): Chat => {
             const updated = updatedChatsMap.get(chat.chat_id);
             if (updated) {
               updatedChatsMap.delete(chat.chat_id);
-              // Merge: keep original chat data, only update intervention fields
+              // Merge: keep original chat data, only update intervention fields and last message
               return {
                 ...chat,
                 intervention_enabled: updated.intervention_enabled,
@@ -945,6 +968,7 @@ export default function ChatHistoryPage() {
                 intervened_by: updated.intervened_by,
                 unread_count: updated.unread_count,
                 last_customer_message_at: updated.last_customer_message_at,
+                last_message: updated.last_message,
               };
             }
             return chat;
@@ -1001,7 +1025,25 @@ export default function ChatHistoryPage() {
         query = query.lte("date", dateRange.to);
       }
       const { data, error } = await query;
-      if (!error) setChats(data || []);
+      if (!error && data) {
+        // Fetch last message for each chat
+        const chatsWithMessages = await Promise.all(
+          data.map(async (chat) => {
+            const { data: messages } = await (await import("@/lib/supabase")).supabase
+              .from("messages")
+              .select("content")
+              .eq("chat_id", chat.chat_id)
+              .order("timestamp", { ascending: false })
+              .limit(1);
+            
+            return {
+              ...chat,
+              last_message: messages?.[0]?.content || "No messages yet..."
+            };
+          })
+        );
+        setChats(chatsWithMessages);
+      }
       setLoading(false);
     }
 
