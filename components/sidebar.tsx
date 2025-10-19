@@ -43,7 +43,7 @@ const menuItems = [
   { name: "Customize", icon: <Settings className="h-5 w-5" />, path: "/customize" },
   { name: "Get AI Code & Test AI", icon: <FileText className="h-5 w-5" />, path: "/ai-code" },
   { name: "Sales Leads", icon: <Users className="h-5 w-5" />, path: "/sales-leads" },
-  { name: "Chat History", icon: <History className="h-5 w-5" />, path: "/chat-history" },
+  { name: "Live Chat", icon: <History className="h-5 w-5" />, path: "/chat-history" },
   { name: "Bookings", icon: <Calendar className="h-5 w-5" />, path: "/bookings" },
   { name: "Booking Settings", icon: <Package className="h-5 w-5" />, path: "/settings/booking" },
   { name: "Team", icon: <Users className="h-5 w-5" />, path: "/team" },
@@ -460,6 +460,12 @@ export default function Sidebar({ locked = false }: SidebarProps) {
                         <Link
                           href={item.path}
                           tabIndex={isDisabled ? -1 : 0}
+                          onClick={() => {
+                            // Auto-close sidebar on mobile after clicking a menu item
+                            if (window.innerWidth < 768) {
+                              setExpanded(false);
+                            }
+                          }}
                           className={cn(
                             "group relative flex items-center rounded-xl px-3 py-3 text-sm transition-all duration-200",
                             isActive
