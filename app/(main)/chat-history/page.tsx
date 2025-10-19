@@ -783,11 +783,13 @@ function ChatListItem({ chat, isSelected, onClick, onDownload, onEmailSummary, s
                 )}
               </div>
               {/* Last message preview */}
-              <p className={`text-sm mb-2 line-clamp-2 ${isSelected ? "text-white/90" : "text-gray-600"}`}>
-                {chat.last_message || "No messages yet..."}
-              </p>
+              <div className="w-full overflow-hidden">
+                <p className={`text-xs sm:text-sm mb-2 line-clamp-2 break-words ${isSelected ? "text-white/90" : "text-gray-600"}`}>
+                  {chat.last_message || "No messages yet..."}
+                </p>
+              </div>
               
-              <div className={`flex items-center space-x-3 text-xs ${isSelected ? "text-white/75" : "text-gray-500"}`}>
+              <div className={`flex items-center space-x-2 sm:space-x-3 text-xs ${isSelected ? "text-white/75" : "text-gray-500"}`}>
                 <span className="flex items-center font-medium">
                   <Calendar className="h-3.5 w-3.5 mr-1" />
                   {format(parseISO(chat.date), "MMM dd, HH:mm")}
