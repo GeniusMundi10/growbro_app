@@ -75,11 +75,6 @@ export default function Sidebar({ locked = false }: SidebarProps) {
   const router = useRouter();
   const [aiTrainingStatus, setAiTrainingStatus] = useState<Record<string, boolean>>({});
   
-  // Debug: Log state changes
-  useEffect(() => {
-    console.log('STATE CHANGED - expanded:', expanded, 'manageAIExpanded:', manageAIExpanded);
-  }, [expanded, manageAIExpanded]);
-  
   // Handle window resize to collapse sidebar on mobile
   useEffect(() => {
     setMounted(true)
@@ -330,8 +325,11 @@ export default function Sidebar({ locked = false }: SidebarProps) {
             <Button
               variant="ghost"
               size="icon"
-              className="rounded-full text-white hover:bg-white/10 focus:outline-none"
-              onClick={() => setExpanded(!expanded)}
+              className="rounded-full text-white hover:bg-white/10 focus:outline-none pointer-events-auto z-50"
+              onClick={(e) => {
+                e.stopPropagation();
+                setExpanded(!expanded);
+              }}
             >
               <span className={expanded ? "transition-transform duration-300" : "rotate-180 transition-transform duration-300"}>
                 {expanded ? (
@@ -346,7 +344,13 @@ export default function Sidebar({ locked = false }: SidebarProps) {
           <div className="flex-1 overflow-y-auto overflow-x-hidden px-3 py-4 scrollbar-thin scrollbar-thumb-white/10 scrollbar-track-transparent">
             <nav className="space-y-1.5">
               {/* Manage AI section */}
-              <div>
+              <div
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setManageAIExpanded(!manageAIExpanded);
+                }}
+                className="pointer-events-auto"
+              >
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <div
@@ -355,36 +359,6 @@ export default function Sidebar({ locked = false }: SidebarProps) {
                         manageAIExpanded ? "bg-white/15 font-medium shadow-sm" : "hover:bg-white/10",
                         !expanded && !isHovering && "justify-center"
                       )}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        console.log('=== MANAGE AI CLICKED ===');
-                        console.log('Window width:', window.innerWidth);
-                        console.log('Current expanded:', expanded);
-                        console.log('Current manageAIExpanded:', manageAIExpanded);
-                        
-                        // On mobile, expand sidebar when clicking Manage AI
-                        if (window.innerWidth < 768) {
-                          console.log('Mobile detected - calling setExpanded(true) and setManageAIExpanded(true)');
-                          setExpanded(true);
-                          setManageAIExpanded(true);
-                          
-                          // Force a check after state should update
-                          setTimeout(() => {
-                            console.log('After setState - expanded:', expanded, 'manageAIExpanded:', manageAIExpanded);
-                          }, 100);
-                        } else {
-                          console.log('Desktop: Toggling AI list');
-                          setManageAIExpanded(!manageAIExpanded);
-                        }
-                      }}
-                      onTouchEnd={(e) => {
-                        // Only handle touch on mobile, prevent default to avoid double-firing
-                        if (window.innerWidth < 768) {
-                          e.preventDefault();
-                          e.stopPropagation();
-                        }
-                      }}
                     >
                       <span className="flex items-center">
                         <MessageSquare className="h-5 w-5" />
@@ -424,15 +398,6 @@ export default function Sidebar({ locked = false }: SidebarProps) {
                         >
                           <Link
                             href={`/dashboard/info?aiId=${ai.id}`}
-                            onClick={() => {
-                              // On mobile, close sidebar after navigation
-                              if (window.innerWidth < 768) {
-                                setTimeout(() => {
-                                  setExpanded(false);
-                                  setIsHovering(false);
-                                }, 100);
-                              }
-                            }}
                             className="flex items-center rounded-lg py-2 px-3 text-sm text-green-100 hover:bg-white/10 hover:text-white"
                           >
                             {/* Premium AI avatar with status dot */}
@@ -508,21 +473,6 @@ export default function Sidebar({ locked = false }: SidebarProps) {
                         <Link
                           href={item.path}
                           tabIndex={isDisabled ? -1 : 0}
-                          onClick={(e) => {
-                            // On mobile, prevent any expansion and navigate directly
-                            if (window.innerWidth < 768) {
-                              e.stopPropagation();
-                              // Keep sidebar collapsed, just navigate
-                              setExpanded(false);
-                              setIsHovering(false);
-                            }
-                          }}
-                          onTouchStart={(e) => {
-                            // Prevent touch from triggering any expansion on mobile
-                            if (window.innerWidth < 768) {
-                              e.stopPropagation();
-                            }
-                          }}
                           className={cn(
                             "group relative flex items-center rounded-xl px-3 py-3 text-sm transition-all duration-200",
                             isActive
