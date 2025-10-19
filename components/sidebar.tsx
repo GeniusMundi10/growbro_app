@@ -355,9 +355,15 @@ export default function Sidebar({ locked = false }: SidebarProps) {
               <div
                 onClick={(e) => {
                   e.stopPropagation();
-                  console.log('Manage AI clicked! Current manageAIExpanded:', manageAIExpanded, 'Setting to:', !manageAIExpanded);
-                  setManageAIExpanded(!manageAIExpanded);
-                  console.log('setManageAIExpanded called');
+                  const isMobile = typeof window !== "undefined" && window.innerWidth < 768;
+                  if (isMobile && !expanded) {
+                    console.log('Manage AI on mobile with collapsed sidebar – expanding and opening list');
+                    setExpanded(true);
+                    setManageAIExpanded(true);
+                  } else {
+                    console.log('Manage AI clicked! Current manageAIExpanded:', manageAIExpanded, 'Setting to:', !manageAIExpanded);
+                    setManageAIExpanded(!manageAIExpanded);
+                  }
                 }}
                 className="pointer-events-auto"
               >
