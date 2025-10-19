@@ -470,8 +470,8 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
         </div>
       </div>
 
-      {/* Premium Messages Area */}
-      <div ref={scrollContainerRef} className="flex-1 bg-gradient-to-b from-blue-50/20 to-purple-50/20 relative overflow-x-hidden overflow-y-auto w-full">
+      {/* WhatsApp-Style Messages Area */}
+      <div ref={scrollContainerRef} className="flex-1 bg-[#EFEAE2] relative overflow-x-hidden overflow-y-auto w-full" style={{backgroundImage: 'url("data:image/svg+xml,%3Csvg width="100" height="100" xmlns="http://www.w3.org/2000/svg"%3E%3Cpath d="M0 0h100v100H0z" fill="%23EFEAE2"/%3E%3Cpath d="M50 0L100 50 50 100 0 50z" fill="%23F7F3F0" opacity=".1"/%3E%3C/svg%3E")', backgroundSize: '100px 100px'}}>
         <div className="p-3 sm:p-6 w-full max-w-full">
           {loading ? (
             <div className="flex items-center justify-center h-full">
@@ -506,21 +506,28 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
                 const isCustomer = msg.sender === "user" || (!isBot && !isAgent);
                 
                 return (
-                  <div key={msg.id} className={`flex ${isCustomer ? "justify-end" : "justify-start"} group`}>
-                    <div className={`max-w-[85%] sm:max-w-[75%] rounded-xl sm:rounded-2xl px-3 py-3 sm:px-5 sm:py-4 shadow-md hover:shadow-lg transition-all duration-200 ${
+                  <div key={msg.id} className={`flex ${isCustomer ? "justify-end" : "justify-start"} group mb-2`}>
+                    <div className={`max-w-[85%] sm:max-w-[75%] px-3 py-2 sm:px-4 sm:py-3 shadow-sm hover:shadow-md transition-all duration-200 relative ${
                       isCustomer
-                        ? "bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-blue-200"
-                        : "bg-white border border-gray-100 text-gray-800 hover:border-blue-200" 
+                        ? "bg-[#D9FDD3] text-gray-900 rounded-tl-lg rounded-tr-lg rounded-bl-lg rounded-br-sm"
+                        : "bg-white text-gray-900 rounded-tl-sm rounded-tr-lg rounded-bl-lg rounded-br-lg" 
                     }`}>
-                      <div className="whitespace-pre-line text-xs sm:text-sm leading-relaxed font-medium break-words">{msg.content}</div>
-                      <div className={`text-[10px] sm:text-xs mt-2 sm:mt-3 flex items-center justify-between opacity-70 group-hover:opacity-100 transition-opacity ${
-                        isCustomer ? "text-blue-100" : "text-gray-500"
+                      <div className="whitespace-pre-line text-sm leading-relaxed break-words">{msg.content}</div>
+                      <div className={`text-[10px] mt-1 flex items-center gap-1 ${
+                        isCustomer ? "justify-end text-gray-600" : "justify-between text-gray-500"
                       }`}>
-                        <span className="font-medium truncate mr-2">
-                          {isCustomer ? "Customer" : (isAgent ? "You" : chat.ai_name)}
-                        </span>
-                        <span className="whitespace-nowrap">
+                        {!isCustomer && (
+                          <span className="font-medium truncate mr-2">
+                            {isAgent ? "You" : chat.ai_name}
+                          </span>
+                        )}
+                        <span className="whitespace-nowrap flex items-center gap-1">
                           {msg.timestamp ? format(new Date(msg.timestamp), "HH:mm") : ""}
+                          {isCustomer && (
+                            <svg className="w-4 h-4 text-blue-500" viewBox="0 0 16 15" fill="none">
+                              <path d="M15.01 3.316l-.478-.372a.365.365 0 0 0-.51.063L8.666 9.88a.32.32 0 0 1-.484.033l-.358-.325a.32.32 0 0 0-.484.032l-.378.483a.418.418 0 0 0 .036.54l1.32 1.267a.32.32 0 0 0 .484-.034l6.272-8.048a.366.366 0 0 0-.064-.512zm-4.1 0l-.478-.372a.365.365 0 0 0-.51.063L4.566 9.88a.32.32 0 0 1-.484.033L1.891 7.769a.366.366 0 0 0-.515.006l-.423.433a.364.364 0 0 0 .006.514l3.258 3.185c.143.14.361.125.484-.033l6.272-8.048a.365.365 0 0 0-.063-.51z" fill="currentColor"/>
+                            </svg>
+                          )}
                         </span>
                       </div>
                     </div>
@@ -1094,15 +1101,15 @@ export default function ChatHistoryPage() {
   };
 
   return (
-    <div className="min-h-screen bg-white">
-      <Header 
-        title="Chat History" 
-        description="Manage and review all customer conversations"
+    <div className="min-h-screen bg-gray-50">
+      <Header
+        title="Live Chat"
+        description="Real-time customer conversations and messaging"
         showTitleInHeader={false}
       />
       
       {/* Mobile Filters - Compact Horizontal */}
-      <div className="lg:hidden bg-white px-3 py-3 border-b border-slate-100">
+      <div className="lg:hidden bg-white px-3 py-3 border-b border-slate-100 shadow-sm">
         <div className="flex items-center gap-2 overflow-x-auto pb-1">
           <Select value={aiFilter} onValueChange={setAIFilter}>
             <SelectTrigger className="w-[130px] h-8 text-xs bg-white border-gray-200 shadow-sm">
@@ -1131,18 +1138,18 @@ export default function ChatHistoryPage() {
             className="w-[110px] h-8 text-xs bg-white border-gray-200 shadow-sm"
           />
           
-          <Badge className="ml-auto bg-blue-100 text-blue-700 text-xs whitespace-nowrap">
+          <Badge className="ml-auto bg-green-500 text-white text-xs whitespace-nowrap">
             {chats.length}
           </Badge>
         </div>
       </div>
 
       {/* Desktop Filters - Full */}
-      <div className="hidden lg:block bg-white px-6 py-8 border-b border-slate-100">
+      <div className="hidden lg:block bg-white px-6 py-8 border-b border-slate-100 shadow-sm">
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center space-x-3">
-            <div className="px-4 py-2 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg border border-blue-100">
-              <span className="text-sm font-medium text-blue-700">
+            <div className="px-4 py-2 bg-gradient-to-r from-green-50 to-emerald-50 rounded-lg border border-green-200">
+              <span className="text-sm font-medium text-green-700">
                 {chats.length} conversations
               </span>
             </div>
@@ -1153,12 +1160,12 @@ export default function ChatHistoryPage() {
         <div className="flex flex-col gap-6 p-6 bg-slate-50/50 rounded-2xl border border-slate-200/50">
           {/* AI Filter */}
           <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
-            <div className="flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 bg-blue-100 rounded-lg">
-              <Bot className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-blue-600" />
+            <div className="flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 bg-green-100 rounded-lg">
+              <Bot className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-green-600" />
             </div>
             <span className="text-gray-700 text-xs sm:text-sm font-semibold">AI Agent:</span>
             <Select value={aiFilter} onValueChange={setAIFilter}>
-              <SelectTrigger className="w-full sm:w-[180px] bg-white border-gray-200 shadow-sm hover:border-blue-300 transition-colors">
+              <SelectTrigger className="w-full sm:w-[180px] bg-white border-gray-200 shadow-sm hover:border-green-300 transition-colors">
                 <SelectValue placeholder="Select AI" />
               </SelectTrigger>
               <SelectContent>
@@ -1199,7 +1206,7 @@ export default function ChatHistoryPage() {
       {/* Elegant Two-Pane Layout */}
       <div className="flex h-[calc(100vh-280px)] sm:h-[calc(100vh-240px)] lg:h-[calc(100vh-200px)] gap-2 sm:gap-4 px-2 sm:px-6">
         {/* Smooth Chat List Pane */}
-        <div className={`${selectedChat ? "hidden lg:flex lg:w-1/3 xl:w-2/5" : "flex w-full lg:w-1/3 xl:w-2/5"} bg-white flex-col rounded-xl sm:rounded-2xl shadow-sm border border-slate-200`}>
+        <div className={`${selectedChat ? "hidden lg:flex lg:w-1/3 xl:w-2/5" : "flex w-full lg:w-1/3 xl:w-2/5"} bg-white flex-col rounded-xl sm:rounded-2xl shadow-lg border border-slate-200`}>
           {/* Clean Search Header */}
           <div className="p-3 sm:p-6 border-b border-slate-100 bg-slate-50/30">
             <div className="relative">
@@ -1219,11 +1226,11 @@ export default function ChatHistoryPage() {
               <div className="flex items-center justify-center p-12">
                 <div className="text-center">
                   <div className="relative">
-                    <div className="animate-spin rounded-full h-10 w-10 border-4 border-gray-200 border-t-blue-600 mx-auto mb-4"></div>
-                    <div className="absolute inset-0 rounded-full bg-blue-50 opacity-20 animate-pulse"></div>
+                    <div className="animate-spin rounded-full h-10 w-10 border-4 border-gray-200 border-t-green-600 mx-auto mb-4"></div>
+                    <div className="absolute inset-0 rounded-full bg-green-50 opacity-20 animate-pulse"></div>
                   </div>
-                  <p className="text-gray-600 font-medium">Loading conversations...</p>
-                  <p className="text-gray-400 text-sm mt-1">Please wait while we fetch your data</p>
+                  <p className="text-gray-700 font-medium">Loading conversations...</p>
+                  <p className="text-gray-500 text-sm mt-1">Please wait while we fetch your data</p>
                 </div>
               </div>
             ) : chats.length === 0 ? (
