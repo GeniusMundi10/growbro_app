@@ -74,40 +74,40 @@ export default function Sidebar({ locked = false }: SidebarProps) {
   const [loadingAIs, setLoadingAIs] = useState(true)
   const router = useRouter();
   const [aiTrainingStatus, setAiTrainingStatus] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    console.log('Sidebar expanded state changed:', expanded);
+  }, [expanded]);
   
   // Handle window resize to collapse sidebar on mobile
   useEffect(() => {
     setMounted(true)
+
     const handleResize = () => {
-      if (window.innerWidth < 768) {
-        setExpanded(false)
-      } else {
-        setExpanded(true)
+      if (typeof window === "undefined") return
+      setExpanded(window.innerWidth >= 768)
+    }
+
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        typeof window !== "undefined" &&
+        window.innerWidth < 768 &&
+        sidebarRef.current &&
+        !sidebarRef.current.contains(event.target as Node)
+      ) {
+        setExpanded(prev => (prev ? false : prev))
       }
     }
 
     handleResize()
     window.addEventListener("resize", handleResize)
-    
-    // Handle clicks outside sidebar to close it on mobile
-    const handleClickOutside = (event: MouseEvent) => {
-      if (
-        sidebarRef.current && 
-        !sidebarRef.current.contains(event.target as Node) &&
-        window.innerWidth < 768 && 
-        expanded
-      ) {
-        setExpanded(false)
-      }
-    }
-    
-    document.addEventListener("mousedown", handleClickOutside);
-    
+    document.addEventListener("mousedown", handleClickOutside)
+
     return () => {
       window.removeEventListener("resize", handleResize)
       document.removeEventListener("mousedown", handleClickOutside)
     }
-  }, [expanded])
+  }, [])
 
   // Persist Manage AI expanded state across sessions
   useEffect(() => {
