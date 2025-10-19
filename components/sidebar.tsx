@@ -346,38 +346,7 @@ export default function Sidebar({ locked = false }: SidebarProps) {
           <div className="flex-1 overflow-y-auto overflow-x-hidden px-3 py-4 scrollbar-thin scrollbar-thumb-white/10 scrollbar-track-transparent">
             <nav className="space-y-1.5">
               {/* Manage AI section */}
-              <div
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  console.log('=== MANAGE AI CLICKED ===');
-                  console.log('Window width:', window.innerWidth);
-                  console.log('Current expanded:', expanded);
-                  console.log('Current manageAIExpanded:', manageAIExpanded);
-                  
-                  // On mobile, expand sidebar when clicking Manage AI
-                  if (window.innerWidth < 768) {
-                    console.log('Mobile detected - calling setExpanded(true) and setManageAIExpanded(true)');
-                    setExpanded(true);
-                    setManageAIExpanded(true);
-                    
-                    // Force a check after state should update
-                    setTimeout(() => {
-                      console.log('After setState - expanded:', expanded, 'manageAIExpanded:', manageAIExpanded);
-                    }, 100);
-                  } else {
-                    console.log('Desktop: Toggling AI list');
-                    setManageAIExpanded(!manageAIExpanded);
-                  }
-                }}
-                onTouchEnd={(e) => {
-                  // Only handle touch on mobile, prevent default to avoid double-firing
-                  if (window.innerWidth < 768) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                  }
-                }}
-              >
+              <div>
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <div
@@ -386,6 +355,36 @@ export default function Sidebar({ locked = false }: SidebarProps) {
                         manageAIExpanded ? "bg-white/15 font-medium shadow-sm" : "hover:bg-white/10",
                         !expanded && !isHovering && "justify-center"
                       )}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        console.log('=== MANAGE AI CLICKED ===');
+                        console.log('Window width:', window.innerWidth);
+                        console.log('Current expanded:', expanded);
+                        console.log('Current manageAIExpanded:', manageAIExpanded);
+                        
+                        // On mobile, expand sidebar when clicking Manage AI
+                        if (window.innerWidth < 768) {
+                          console.log('Mobile detected - calling setExpanded(true) and setManageAIExpanded(true)');
+                          setExpanded(true);
+                          setManageAIExpanded(true);
+                          
+                          // Force a check after state should update
+                          setTimeout(() => {
+                            console.log('After setState - expanded:', expanded, 'manageAIExpanded:', manageAIExpanded);
+                          }, 100);
+                        } else {
+                          console.log('Desktop: Toggling AI list');
+                          setManageAIExpanded(!manageAIExpanded);
+                        }
+                      }}
+                      onTouchEnd={(e) => {
+                        // Only handle touch on mobile, prevent default to avoid double-firing
+                        if (window.innerWidth < 768) {
+                          e.preventDefault();
+                          e.stopPropagation();
+                        }
+                      }}
                     >
                       <span className="flex items-center">
                         <MessageSquare className="h-5 w-5" />
