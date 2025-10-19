@@ -328,7 +328,9 @@ export default function Sidebar({ locked = false }: SidebarProps) {
               className="rounded-full text-white hover:bg-white/10 focus:outline-none pointer-events-auto z-50"
               onClick={(e) => {
                 e.stopPropagation();
+                console.log('Hamburger clicked! Current expanded:', expanded, 'Setting to:', !expanded);
                 setExpanded(!expanded);
+                console.log('setExpanded called');
               }}
             >
               <span className={expanded ? "transition-transform duration-300" : "rotate-180 transition-transform duration-300"}>
@@ -347,7 +349,9 @@ export default function Sidebar({ locked = false }: SidebarProps) {
               <div
                 onClick={(e) => {
                   e.stopPropagation();
+                  console.log('Manage AI clicked! Current manageAIExpanded:', manageAIExpanded, 'Setting to:', !manageAIExpanded);
                   setManageAIExpanded(!manageAIExpanded);
+                  console.log('setManageAIExpanded called');
                 }}
                 className="pointer-events-auto"
               >
