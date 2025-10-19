@@ -396,12 +396,13 @@ export default function Sidebar({ locked = false }: SidebarProps) {
                         >
                           <Link
                             href={`/dashboard/info?aiId=${ai.id}`}
-                            onClick={(e) => {
-                              // On mobile, prevent expansion and navigate directly
+                            onClick={() => {
+                              // On mobile, close sidebar after navigation
                               if (window.innerWidth < 768) {
-                                e.stopPropagation();
-                                setExpanded(false);
-                                setIsHovering(false);
+                                setTimeout(() => {
+                                  setExpanded(false);
+                                  setIsHovering(false);
+                                }, 100);
                               }
                             }}
                             className="flex items-center rounded-lg py-2 px-3 text-sm text-green-100 hover:bg-white/10 hover:text-white"
@@ -480,12 +481,18 @@ export default function Sidebar({ locked = false }: SidebarProps) {
                           href={item.path}
                           tabIndex={isDisabled ? -1 : 0}
                           onClick={(e) => {
-                            // On mobile, prevent expansion and navigate directly
+                            // On mobile, prevent any expansion and navigate directly
                             if (window.innerWidth < 768) {
                               e.stopPropagation();
-                              // Don't expand, just navigate
+                              // Keep sidebar collapsed, just navigate
                               setExpanded(false);
                               setIsHovering(false);
+                            }
+                          }}
+                          onTouchStart={(e) => {
+                            // Prevent touch from triggering any expansion on mobile
+                            if (window.innerWidth < 768) {
+                              e.stopPropagation();
                             }
                           }}
                           className={cn(
