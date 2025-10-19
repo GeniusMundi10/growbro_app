@@ -156,11 +156,7 @@ function BusinessInfoPageContent() {
         initial="hidden"
         animate="visible"
       >
-        <motion.div variants={itemVariants}>
-          <h1 className="text-2xl sm:text-3xl font-bold mb-4 sm:mb-6 text-slate-800">Welcome to GrowBro.ai</h1>
-          <p className="text-sm sm:text-base text-slate-600 mb-6 sm:mb-8">
-            Configure your AI assistant to match your business needs. Start by filling out the business information below.
-          </p>
+        <motion.div variants={itemVariants} className="mb-6 sm:mb-8">
           <DashboardTabs activeTab="info" />
         </motion.div>
         
@@ -194,10 +190,9 @@ export default function BusinessInfoPage() {
       <div className="min-h-screen bg-gradient-to-b from-slate-50 to-white">
         <Header title="Dashboard" />
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
-          <h1 className="text-2xl sm:text-3xl font-bold mb-4 sm:mb-6 text-slate-800">Welcome to GrowBro.ai</h1>
-          <p className="text-sm sm:text-base text-slate-600 mb-6 sm:mb-8">
-            Configure your AI assistant to match your business needs. Start by filling out the business information below.
-          </p>
+          <div className="mb-6 sm:mb-8">
+            <DashboardTabs activeTab="info" />
+          </div>
           <div className="flex justify-center py-10">
             <div className="animate-spin rounded-full h-10 w-10 border-t-2 border-b-2 border-emerald-600"></div>
           </div>
