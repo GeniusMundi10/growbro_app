@@ -781,12 +781,7 @@ function ChatListItem({ chat, isSelected, onClick, onDownload, onEmailSummary, s
                   </Badge>
                 )}
               </div>
-              {/* Last message preview */}
-              <p className={`text-sm mb-2 line-clamp-2 ${isSelected ? "text-white/90" : "text-gray-600"}`}>
-                {chat.last_message || "No messages yet..."}
-              </p>
-              
-              <div className={`flex items-center space-x-3 text-xs ${isSelected ? "text-white/75" : "text-gray-500"}`}>
+              <div className={`flex items-center space-x-3 text-xs mt-1 ${isSelected ? "text-white/75" : "text-gray-500"}`}>
                 <span className="flex items-center font-medium">
                   <Calendar className="h-3.5 w-3.5 mr-1" />
                   {format(parseISO(chat.date), "MMM dd, HH:mm")}
@@ -1104,7 +1099,7 @@ export default function ChatHistoryPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50/30">
       <Header
         title="Live Chat"
         description="Real-time customer conversations and messaging"
@@ -1148,8 +1143,8 @@ export default function ChatHistoryPage() {
       </div>
 
       {/* Desktop Filters - Full */}
-      <div className="hidden lg:block bg-white px-6 py-8 border-b border-slate-100 shadow-sm">
-        <div className="flex items-center justify-between mb-6">
+      <div className="hidden lg:block bg-white px-6 py-4 border-b border-slate-100 shadow-sm">
+        <div className="flex items-center justify-between mb-4">
           <div className="flex items-center space-x-3">
             <div className="px-4 py-2 bg-gradient-to-r from-green-50 to-emerald-50 rounded-lg border border-green-200">
               <span className="text-sm font-medium text-green-700">
@@ -1160,9 +1155,9 @@ export default function ChatHistoryPage() {
         </div>
 
         {/* Smooth Filters */}
-        <div className="flex flex-col gap-6 p-6 bg-slate-50/50 rounded-2xl border border-slate-200/50">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 p-4 bg-gradient-to-r from-slate-50 to-blue-50/30 rounded-xl border border-slate-200/50 shadow-sm">
           {/* AI Filter */}
-          <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
+          <div className="flex items-center gap-2 flex-1">
             <div className="flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 bg-green-100 rounded-lg">
               <Bot className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-green-600" />
             </div>
@@ -1180,7 +1175,7 @@ export default function ChatHistoryPage() {
           </div>
 
           {/* Date Range Filter */}
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-2 flex-wrap">
             <div className="flex items-center gap-2 sm:gap-3 w-full sm:w-auto">
               <div className="flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 bg-emerald-100 rounded-lg">
                 <Calendar className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-emerald-600" />
@@ -1207,7 +1202,7 @@ export default function ChatHistoryPage() {
       </div>
 
       {/* Elegant Two-Pane Layout */}
-      <div className="flex h-[calc(100vh-280px)] sm:h-[calc(100vh-240px)] lg:h-[calc(100vh-200px)] gap-2 sm:gap-4 px-2 sm:px-6">
+      <div className="flex h-[calc(100vh-220px)] sm:h-[calc(100vh-200px)] lg:h-[calc(100vh-180px)] gap-3 sm:gap-4 px-3 sm:px-6 py-3 sm:py-4">
         {/* Smooth Chat List Pane */}
         <div className={`${selectedChat ? "hidden lg:flex lg:w-1/3 xl:w-2/5" : "flex w-full lg:w-1/3 xl:w-2/5"} bg-white flex-col rounded-xl sm:rounded-2xl shadow-lg border border-slate-200`}>
           {/* Clean Search Header */}
