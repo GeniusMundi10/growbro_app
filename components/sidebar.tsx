@@ -249,7 +249,12 @@ export default function Sidebar({ locked = false }: SidebarProps) {
         "fixed top-0 left-0 z-40 h-screen bg-gradient-to-b from-emerald-900 to-green-700 text-white shadow-lg transition-colors",
         expanded ? "w-[280px]" : (isHovering ? "w-[280px]" : "w-[70px]")
       )}
-      onMouseEnter={() => !expanded && setIsHovering(true)}
+      onMouseEnter={() => {
+        // Only allow hover expansion on desktop
+        if (window.innerWidth >= 768 && !expanded) {
+          setIsHovering(true);
+        }
+      }}
       onMouseLeave={() => setIsHovering(false)}
 >
       {/* Context menu for AI delete, rendered at root level for correct positioning */}
@@ -385,6 +390,14 @@ export default function Sidebar({ locked = false }: SidebarProps) {
                         >
                           <Link
                             href={`/dashboard/info?aiId=${ai.id}`}
+                            onClick={(e) => {
+                              // On mobile, prevent expansion and navigate directly
+                              if (window.innerWidth < 768) {
+                                e.stopPropagation();
+                                setExpanded(false);
+                                setIsHovering(false);
+                              }
+                            }}
                             className="flex items-center rounded-lg py-2 px-3 text-sm text-green-100 hover:bg-white/10 hover:text-white"
                           >
                             {/* Premium AI avatar with status dot */}
@@ -460,10 +473,13 @@ export default function Sidebar({ locked = false }: SidebarProps) {
                         <Link
                           href={item.path}
                           tabIndex={isDisabled ? -1 : 0}
-                          onClick={() => {
-                            // Auto-close sidebar on mobile after clicking a menu item
+                          onClick={(e) => {
+                            // On mobile, prevent expansion and navigate directly
                             if (window.innerWidth < 768) {
+                              e.stopPropagation();
+                              // Don't expand, just navigate
                               setExpanded(false);
+                              setIsHovering(false);
                             }
                           }}
                           className={cn(
