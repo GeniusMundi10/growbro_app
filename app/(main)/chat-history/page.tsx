@@ -71,6 +71,8 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const previousScrollHeight = useRef<number>(0);
+  const previousMessageCount = useRef<number>(0);
+  const notificationAudio = useRef<HTMLAudioElement | null>(null);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -115,6 +117,18 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
           return prevMessages;
         }
         
+        // Check if new messages are from customer (during intervention)
+        const customerMessages = newMessages.filter(m => m.sender === 'user' || m.sender === 'customer');
+        if (customerMessages.length > 0 && interventionEnabled) {
+          // Show browser notification
+          if ('Notification' in window && Notification.permission === 'granted') {
+            new Notification('New Customer Message', {
+              body: customerMessages[0].content?.substring(0, 100) || 'New message received',
+              icon: '/favicon.ico'
+            });
+          }
+        }
+        
         // Append only new messages (preserves existing DOM elements)
         console.log('[fetchMessages] Appending new messages');
         return [...prevMessages, ...newMessages];
@@ -127,6 +141,13 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
     }
     setLoading(false);
   };
+
+  // Request notification permission on mount
+  useEffect(() => {
+    if ('Notification' in window && Notification.permission === 'default') {
+      Notification.requestPermission();
+    }
+  }, []);
 
   useEffect(() => {
     // Only show loading on initial load, not when switching chats
@@ -703,8 +724,8 @@ function ChatListItem({ chat, isSelected, onClick, onDownload, onEmailSummary, s
       className={`mx-2 mb-1.5 p-3 sm:p-3.5 rounded-lg cursor-pointer transition-all duration-200 relative group ${
         isIntervening
           ? isSelected
-            ? "bg-orange-50 border-2 border-orange-400 shadow-md"
-            : "bg-orange-50/50 border-2 border-orange-300 hover:border-orange-400 shadow-sm hover:shadow-md"
+            ? "bg-orange-50 border-2 border-orange-500 shadow-lg ring-2 ring-orange-200"
+            : "bg-orange-50/60 border-2 border-orange-400 shadow-md hover:shadow-lg hover:border-orange-500"
           : isSelected 
             ? "bg-slate-100 shadow-sm border border-slate-200"
             : "bg-white hover:bg-slate-50 active:bg-slate-100 border border-transparent hover:border-slate-200"
