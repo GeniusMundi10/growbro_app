@@ -545,12 +545,27 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
                       </div>
                     )}
                     
-                    {/* Message Bubble */}
+                    {/* Message Bubble - WhatsApp Style with Icons */}
                     <div className={`flex ${isCustomer ? "justify-end" : "justify-start"} group mb-2.5`}>
+                      {/* Bot/Agent Icon (left side for non-customer messages) */}
+                      {!isCustomer && (
+                        <div className={`flex-shrink-0 mr-2 mt-1 ${
+                          isAgent 
+                            ? "w-8 h-8 rounded-full bg-gradient-to-br from-orange-500 to-red-500 flex items-center justify-center shadow-md ring-2 ring-orange-200" 
+                            : "w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-md ring-2 ring-blue-200"
+                        }`}>
+                          {isAgent ? (
+                            <UserCheck className="h-4 w-4 text-white" />
+                          ) : (
+                            <Bot className="h-4 w-4 text-white" />
+                          )}
+                        </div>
+                      )}
+                      
                       <div className={`max-w-[85%] sm:max-w-[75%] px-3.5 py-2.5 sm:px-4 sm:py-3 shadow-md hover:shadow-lg transition-all duration-200 relative ${
                         isCustomer
                           ? "bg-[#D9FDD3] text-gray-900 rounded-tl-lg rounded-tr-lg rounded-bl-lg rounded-br-sm"
-                          : "bg-white text-gray-900 rounded-tl-sm rounded-tr-lg rounded-bl-lg rounded-br-lg" 
+                          : "bg-white text-gray-900 rounded-tl-sm rounded-tr-lg rounded-bl-lg rounded-br-lg"
                       }`}>
                         <div className="whitespace-pre-line text-sm sm:text-base leading-relaxed break-words">{msg.content}</div>
                         <div className={`text-[10px] sm:text-xs mt-1.5 flex items-center gap-1 ${
@@ -558,7 +573,7 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
                         }`}>
                           {!isCustomer && (
                             <span className="font-medium truncate mr-2">
-                              {isAgent ? "You" : chat.ai_name}
+                              {isAgent ? "Agent" : chat.ai_name}
                             </span>
                           )}
                           <span className="whitespace-nowrap flex items-center gap-1">
@@ -1340,4 +1355,3 @@ export default function ChatHistoryPage() {
     </div>
   );
 }
-//hi
