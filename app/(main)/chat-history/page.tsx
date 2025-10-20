@@ -779,7 +779,13 @@ function ChatListItem({ chat, isSelected, onClick, onDownload, onEmailSummary, s
               )}
             </div>
             {/* Last message preview */}
-            <p className="text-xs sm:text-sm text-gray-600 line-clamp-2 mb-1">
+            <p className="text-xs sm:text-sm text-gray-600 mb-1 overflow-hidden" style={{
+              display: '-webkit-box',
+              WebkitLineClamp: 2,
+              WebkitBoxOrient: 'vertical',
+              wordBreak: 'break-word',
+              overflowWrap: 'break-word'
+            }}>
               {chat.last_message || "No messages yet..."}
             </p>
             
@@ -1120,7 +1126,7 @@ export default function ChatHistoryPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50/30">
+    <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-green-50/30 to-slate-50">
       <style jsx global>{`
         .scrollbar-hide::-webkit-scrollbar {
           display: none;
