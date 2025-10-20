@@ -284,47 +284,47 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
   return (
     <div className="flex-1 flex flex-col bg-white/95 backdrop-blur-sm rounded-tr-2xl shadow-xl border border-gray-200/50 overflow-hidden">
       {/* Mobile Conversation Header - Compact */}
-      <div className={`lg:hidden border-b border-gray-100 p-3 ${isWhatsApp ? 'bg-gradient-to-r from-green-50/50 to-emerald-50/30' : 'bg-gradient-to-r from-white to-blue-50/30'}`}>
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 flex-1 min-w-0">
+      <div className={`lg:hidden border-b border-gray-100 p-4 sticky top-0 z-10 backdrop-blur-md ${isWhatsApp ? 'bg-gradient-to-r from-green-50/90 to-emerald-50/70' : 'bg-gradient-to-r from-white/90 to-blue-50/70'}`}>
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 flex-1 min-w-0">
             {onBack && (
               <Button
                 variant="ghost"
                 size="sm"
-                className="p-2 rounded-lg"
+                className="p-2.5 rounded-xl active:scale-95 transition-transform"
                 onClick={onBack}
               >
-                <ArrowLeft className="h-4 w-4" />
+                <ArrowLeft className="h-5 w-5" />
               </Button>
             )}
-            <Avatar className="h-9 w-9 flex-shrink-0 shadow-md ring-2 ring-white/50">
-              <AvatarFallback className={`text-white font-semibold text-sm ${isWhatsApp ? 'bg-gradient-to-r from-green-500 to-emerald-600' : 'bg-gradient-to-r from-blue-500 to-purple-600'}`}>
-                {chat.name && chat.name !== "Anonymous" ? chat.name.charAt(0).toUpperCase() : <User className="h-4 w-4" />}
+            <Avatar className="h-11 w-11 flex-shrink-0 shadow-lg ring-2 ring-white/50">
+              <AvatarFallback className={`text-white font-semibold text-base ${isWhatsApp ? 'bg-gradient-to-r from-green-500 to-emerald-600' : 'bg-gradient-to-r from-blue-500 to-purple-600'}`}>
+                {chat.name && chat.name !== "Anonymous" ? chat.name.charAt(0).toUpperCase() : <User className="h-5 w-5" />}
               </AvatarFallback>
             </Avatar>
             <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-1.5">
-                <h2 className="font-bold text-sm truncate">{chat.name || "Anonymous"}</h2>
+              <div className="flex items-center gap-2">
+                <h2 className="font-bold text-base truncate">{chat.name || "Anonymous"}</h2>
                 {isWhatsApp ? (
-                  <Badge className="bg-green-500 text-white text-[10px] px-1.5 py-0.5 flex items-center gap-0.5">
-                    <WhatsAppIcon className="h-2.5 w-2.5" />
+                  <Badge className="bg-green-500 text-white text-[11px] px-2 py-0.5 flex items-center gap-1">
+                    <WhatsAppIcon className="h-3 w-3" />
                     WA
                   </Badge>
                 ) : (
-                  <Badge className="bg-blue-500 text-white text-[10px] px-1.5 py-0.5 flex items-center gap-0.5">
-                    <MessageCircle className="h-2.5 w-2.5" />
+                  <Badge className="bg-blue-500 text-white text-[11px] px-2 py-0.5 flex items-center gap-1">
+                    <MessageCircle className="h-3 w-3" />
                     Web
                   </Badge>
                 )}
                 {interventionEnabled && (
-                  <Badge className="bg-orange-500 text-white text-[10px] px-1.5 py-0.5 animate-pulse">
+                  <Badge className="bg-orange-500 text-white text-[11px] px-2 py-0.5 animate-pulse">
                     You
                   </Badge>
                 )}
               </div>
-              <div className="flex items-center gap-1.5 text-[10px] text-gray-600 mt-0.5">
+              <div className="flex items-center gap-2 text-xs text-gray-600 mt-1">
                 <span className="flex items-center truncate">
-                  <Bot className="h-2.5 w-2.5 mr-0.5" />
+                  <Bot className="h-3 w-3 mr-1" />
                   {chat.ai_name}
                 </span>
                 <span className="text-gray-400">•</span>
@@ -334,8 +334,8 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
           </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                <MoreVertical className="h-4 w-4" />
+              <Button variant="ghost" size="sm" className="h-10 w-10 p-0 rounded-xl active:scale-95 transition-transform">
+                <MoreVertical className="h-5 w-5" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48">
@@ -474,7 +474,7 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
 
       {/* WhatsApp-Style Messages Area */}
       <div ref={scrollContainerRef} className="flex-1 bg-[#EFEAE2] relative overflow-x-hidden overflow-y-auto w-full" style={{backgroundImage: 'url("data:image/svg+xml,%3Csvg width="100" height="100" xmlns="http://www.w3.org/2000/svg"%3E%3Cpath d="M0 0h100v100H0z" fill="%23EFEAE2"/%3E%3Cpath d="M50 0L100 50 50 100 0 50z" fill="%23F7F3F0" opacity=".1"/%3E%3C/svg%3E")', backgroundSize: '100px 100px'}}>
-        <div className="p-3 sm:p-6 w-full max-w-full">
+        <div className="p-4 sm:p-6 w-full max-w-full">
           {loading ? (
             <div className="flex items-center justify-center h-full">
               <div className="text-center">
@@ -518,9 +518,9 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
                   <div key={msg.id}>
                     {/* Date Separator */}
                     {showDateSeparator && (
-                      <div className="flex items-center justify-center my-4">
-                        <div className="bg-white/80 backdrop-blur-sm px-4 py-1.5 rounded-full shadow-sm border border-gray-200">
-                          <span className="text-xs font-medium text-gray-600">
+                      <div className="flex items-center justify-center my-5">
+                        <div className="bg-white/90 backdrop-blur-sm px-4 py-2 rounded-full shadow-md border border-gray-200">
+                          <span className="text-xs font-semibold text-gray-700">
                             {format(new Date(msg.timestamp), "MMMM dd, yyyy")}
                           </span>
                         </div>
@@ -528,14 +528,14 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
                     )}
                     
                     {/* Message Bubble */}
-                    <div className={`flex ${isCustomer ? "justify-end" : "justify-start"} group mb-2`}>
-                      <div className={`max-w-[85%] sm:max-w-[75%] px-3 py-2 sm:px-4 sm:py-3 shadow-sm hover:shadow-md transition-all duration-200 relative ${
+                    <div className={`flex ${isCustomer ? "justify-end" : "justify-start"} group mb-2.5`}>
+                      <div className={`max-w-[85%] sm:max-w-[75%] px-3.5 py-2.5 sm:px-4 sm:py-3 shadow-md hover:shadow-lg transition-all duration-200 relative ${
                         isCustomer
                           ? "bg-[#D9FDD3] text-gray-900 rounded-tl-lg rounded-tr-lg rounded-bl-lg rounded-br-sm"
                           : "bg-white text-gray-900 rounded-tl-sm rounded-tr-lg rounded-bl-lg rounded-br-lg" 
                       }`}>
-                        <div className="whitespace-pre-line text-sm leading-relaxed break-words">{msg.content}</div>
-                        <div className={`text-[10px] mt-1 flex items-center gap-1 ${
+                        <div className="whitespace-pre-line text-sm sm:text-base leading-relaxed break-words">{msg.content}</div>
+                        <div className={`text-[10px] sm:text-xs mt-1.5 flex items-center gap-1 ${
                           isCustomer ? "justify-end text-gray-600" : "justify-between text-gray-500"
                         }`}>
                           {!isCustomer && (
@@ -566,10 +566,10 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
 
       {/* Message Input (shown only when intervening) */}
       {interventionEnabled && (
-        <div className="border-t-2 border-orange-200 bg-gradient-to-r from-orange-50 to-red-50 p-3 lg:p-4">
+        <div className="border-t-2 border-orange-200 bg-gradient-to-r from-orange-50 to-red-50 p-4 lg:p-4 sticky bottom-0 z-10">
           {/* Mobile Input - Compact */}
           <div className="lg:hidden">
-            <div className="flex gap-2 items-center mb-2">
+            <div className="flex gap-2.5 items-center mb-2">
               <Input
                 placeholder="Type message..."
                 value={messageInput}
@@ -580,14 +580,14 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
                     sendMessage();
                   }
                 }}
-                className="flex-1 text-sm border-orange-300 focus:ring-orange-500 focus:border-orange-500"
+                className="flex-1 text-base border-orange-300 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 rounded-xl h-11 shadow-sm"
                 disabled={sendingMessage}
               />
               <Button
                 onClick={sendMessage}
                 disabled={!messageInput.trim() || sendingMessage}
                 size="icon"
-                className="bg-orange-600 hover:bg-orange-700 text-white h-9 w-9"
+                className="bg-orange-600 hover:bg-orange-700 active:bg-orange-800 text-white h-11 w-11 rounded-xl shadow-md active:scale-95 transition-all"
               >
                 {sendingMessage ? (
                   <div className="animate-spin h-4 w-4 border-2 border-white/60 border-t-white rounded-full" />
@@ -596,8 +596,8 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
                 )}
               </Button>
             </div>
-            <p className="text-[10px] text-orange-600 flex items-center">
-              <UserCheck className="h-3 w-3 mr-1" />
+            <p className="text-xs text-orange-700 flex items-center font-medium">
+              <UserCheck className="h-3.5 w-3.5 mr-1.5" />
               You're responding - AI paused
             </p>
           </div>
@@ -697,7 +697,7 @@ function ChatListItem({ chat, isSelected, onClick, onDownload, onEmailSummary, s
   
   return (
     <div
-      className={`mx-2 mb-2 p-3 sm:p-4 rounded-xl cursor-pointer transition-all duration-200 relative ${
+      className={`mx-2 mb-2 p-4 rounded-xl cursor-pointer transition-all duration-200 relative active:scale-[0.98] ${
         isSelected 
           ? isIntervening
             ? "bg-gradient-to-br from-orange-500 via-orange-600 to-red-600 text-white shadow-xl border-2 border-orange-400"
@@ -705,10 +705,10 @@ function ChatListItem({ chat, isSelected, onClick, onDownload, onEmailSummary, s
               ? "bg-gradient-to-br from-[#25D366] to-[#128C7E] text-white shadow-xl border-2 border-green-400"
               : "bg-gradient-to-br from-blue-500 via-blue-600 to-indigo-600 text-white shadow-xl border-2 border-blue-400"
           : isIntervening
-            ? "bg-white hover:bg-orange-50 border-l-4 border-orange-500 shadow-md hover:shadow-lg"
+            ? "bg-white hover:bg-orange-50 active:bg-orange-100 border-l-4 border-orange-500 shadow-md hover:shadow-lg"
             : isWhatsApp
-              ? "bg-white hover:bg-green-50 border-l-4 border-[#25D366] shadow-md hover:shadow-lg"
-              : "bg-white hover:bg-blue-50 border-l-4 border-blue-500 shadow-md hover:shadow-lg"
+              ? "bg-white hover:bg-green-50 active:bg-green-100 border-l-4 border-[#25D366] shadow-md hover:shadow-lg"
+              : "bg-white hover:bg-blue-50 active:bg-blue-100 border-l-4 border-blue-500 shadow-md hover:shadow-lg"
       }`}
       onClick={onClick}
     >
@@ -1184,6 +1184,15 @@ export default function ChatHistoryPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50/30">
+      <style jsx global>{`
+        .scrollbar-hide::-webkit-scrollbar {
+          display: none;
+        }
+        .scrollbar-hide {
+          -ms-overflow-style: none;
+          scrollbar-width: none;
+        }
+      `}</style>
       <Header
         title="Live Chat"
         description="Real-time customer conversations and messaging"
@@ -1191,10 +1200,10 @@ export default function ChatHistoryPage() {
       />
       
       {/* Mobile Filters - Compact Horizontal */}
-      <div className="lg:hidden bg-white px-3 py-3 border-b border-slate-100 shadow-sm">
-        <div className="flex items-center gap-2 overflow-x-auto pb-1">
+      <div className="lg:hidden bg-white px-4 py-3 border-b border-slate-100 shadow-sm sticky top-0 z-20">
+        <div className="flex items-center gap-2.5 overflow-x-auto pb-1 scrollbar-hide">
           <Select value={aiFilter} onValueChange={setAIFilter}>
-            <SelectTrigger className="w-[130px] h-8 text-xs bg-white border-gray-200 shadow-sm">
+            <SelectTrigger className="w-[140px] h-10 text-sm bg-white border-gray-200 shadow-sm rounded-lg">
               <SelectValue placeholder="All AIs" />
             </SelectTrigger>
             <SelectContent>
@@ -1208,19 +1217,19 @@ export default function ChatHistoryPage() {
             type="date"
             value={dateRange.from}
             onChange={e => setDateRange({ ...dateRange, from: e.target.value })}
-            className="w-[110px] h-8 text-xs bg-white border-gray-200 shadow-sm"
+            className="w-[120px] h-10 text-sm bg-white border-gray-200 shadow-sm rounded-lg"
           />
           
-          <span className="text-xs text-gray-400">to</span>
+          <span className="text-sm text-gray-400 font-medium">to</span>
           
           <Input
             type="date"
             value={dateRange.to}
             onChange={e => setDateRange({ ...dateRange, to: e.target.value })}
-            className="w-[110px] h-8 text-xs bg-white border-gray-200 shadow-sm"
+            className="w-[120px] h-10 text-sm bg-white border-gray-200 shadow-sm rounded-lg"
           />
           
-          <Badge className="ml-auto bg-green-500 text-white text-xs whitespace-nowrap">
+          <Badge className="ml-auto bg-green-500 text-white text-sm whitespace-nowrap px-3 py-1.5 rounded-lg shadow-sm">
             {chats.length}
           </Badge>
         </div>
@@ -1286,18 +1295,18 @@ export default function ChatHistoryPage() {
       </div>
 
       {/* Elegant Two-Pane Layout */}
-      <div className="flex h-[calc(100vh-220px)] sm:h-[calc(100vh-200px)] lg:h-[calc(100vh-180px)] gap-3 sm:gap-4 px-3 sm:px-6 py-3 sm:py-4">
+      <div className="flex h-[calc(100vh-180px)] sm:h-[calc(100vh-200px)] lg:h-[calc(100vh-180px)] gap-0 sm:gap-4 px-0 sm:px-6 py-0 sm:py-4">
         {/* Smooth Chat List Pane */}
-        <div className={`${selectedChat ? "hidden lg:flex lg:w-1/3 xl:w-2/5" : "flex w-full lg:w-1/3 xl:w-2/5"} bg-white flex-col rounded-xl sm:rounded-2xl shadow-lg border border-slate-200`}>
+        <div className={`${selectedChat ? "hidden lg:flex lg:w-1/3 xl:w-2/5" : "flex w-full lg:w-1/3 xl:w-2/5"} bg-white flex-col rounded-none sm:rounded-2xl shadow-none sm:shadow-lg border-0 sm:border border-slate-200`}>
           {/* Clean Search Header */}
-          <div className="p-3 sm:p-6 border-b border-slate-100 bg-slate-50/30">
+          <div className="p-4 sm:p-6 border-b border-slate-100 bg-slate-50/30">
             <div className="relative">
               <div className="absolute inset-y-0 left-0 flex items-center pl-4">
                 <Search className="h-4 w-4 text-gray-400" />
               </div>
               <Input
                 placeholder="Search conversations..."
-                className="pl-10 sm:pl-11 h-9 sm:h-11 text-sm sm:text-base bg-white/80 border-gray-200 shadow-sm hover:shadow-md focus:shadow-lg transition-all duration-200 rounded-lg sm:rounded-xl"
+                className="pl-11 h-11 text-base bg-white/80 border-gray-200 shadow-sm hover:shadow-md focus:shadow-lg transition-all duration-200 rounded-xl"
                 // Add search functionality later if needed
               />
             </div>
@@ -1326,7 +1335,7 @@ export default function ChatHistoryPage() {
                 </div>
               </div>
             ) : (
-              <div className="p-2 space-y-1">
+              <div className="p-2 sm:p-2 space-y-1.5">
                 {chats.map((chat) => (
                   <ChatListItem
                     key={chat.chat_id}

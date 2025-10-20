@@ -333,10 +333,14 @@ export default function BusinessInfoForm({ aiId, initialData, mode, userId, onSa
       </CardHeader>
       
       <Tabs defaultValue="ai" value={activeSection} onValueChange={(v) => setActiveSection(v as keyof typeof formSections)}>
-        <div className="px-3 sm:px-6 pt-4 sm:pt-6">
-          <TabsList className="grid w-full grid-cols-3 bg-muted/20 h-auto">
+        <div className="px-4 sm:px-6 pt-4 sm:pt-6">
+          <TabsList className="grid w-full grid-cols-3 bg-muted/20 h-auto gap-1 p-1">
             {Object.entries(formSections).map(([key, label]) => (
-              <TabsTrigger key={key} value={key} className="data-[state=active]:bg-white data-[state=active]:shadow-sm text-xs sm:text-sm py-2">
+              <TabsTrigger 
+                key={key} 
+                value={key} 
+                className="data-[state=active]:bg-white data-[state=active]:shadow-sm text-[10px] sm:text-sm py-2.5 sm:py-2 px-2 sm:px-3 leading-tight font-medium transition-all active:scale-95"
+              >
                 {label}
               </TabsTrigger>
             ))}
