@@ -985,9 +985,17 @@ export default function ChatHistoryPage() {
           
           // Add any new conversations
           const newChats: Chat[] = Array.from(updatedChatsMap.values());
-          const result: Chat[] = [...newChats, ...mergedChats].sort((a: Chat, b: Chat) => 
-            new Date(b.date).getTime() - new Date(a.date).getTime()
-          );
+          const result: Chat[] = [...newChats, ...mergedChats].sort((a: Chat, b: Chat) => {
+            // Priority 1: Intervened conversations always at top
+            const aIntervening = a.intervention_enabled === true;
+            const bIntervening = b.intervention_enabled === true;
+            
+            if (aIntervening && !bIntervening) return -1;
+            if (!aIntervening && bIntervening) return 1;
+            
+            // Priority 2: Sort by date/timestamp
+            return new Date(b.date).getTime() - new Date(a.date).getTime();
+          });
           return result;
         });
         
@@ -1053,8 +1061,16 @@ export default function ChatHistoryPage() {
           })
         );
         
-        // Sort by last message timestamp (most recent first)
+        // Sort: Intervened conversations first, then by last message timestamp
         chatsWithMessages.sort((a, b) => {
+          // Priority 1: Intervened conversations always at top
+          const aIntervening = a.intervention_enabled === true;
+          const bIntervening = b.intervention_enabled === true;
+          
+          if (aIntervening && !bIntervening) return -1; // a comes first
+          if (!aIntervening && bIntervening) return 1;  // b comes first
+          
+          // Priority 2: If both intervening or both not intervening, sort by timestamp
           const timeA = new Date(a.last_message_at || a.date).getTime();
           const timeB = new Date(b.last_message_at || b.date).getTime();
           return timeB - timeA;
