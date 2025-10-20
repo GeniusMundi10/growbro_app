@@ -36,6 +36,7 @@ interface Chat {
   unread_count?: number;
   last_customer_message_at?: string;
   last_message?: string; // Last message preview
+  last_message_at?: string; // Timestamp of last message
   [key: string]: any; // Allow additional properties
 }
 
@@ -506,30 +507,51 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
                 const isAgent = msg.sender === "agent" || metadata?.sent_by_human === true;
                 const isCustomer = msg.sender === "user" || (!isBot && !isAgent);
                 
+                // Check if we need a date separator
+                const currentDate = msg.timestamp ? format(new Date(msg.timestamp), "yyyy-MM-dd") : null;
+                const previousDate = index > 0 && messages[index - 1].timestamp 
+                  ? format(new Date(messages[index - 1].timestamp), "yyyy-MM-dd") 
+                  : null;
+                const showDateSeparator = currentDate && currentDate !== previousDate;
+                
                 return (
-                  <div key={msg.id} className={`flex ${isCustomer ? "justify-end" : "justify-start"} group mb-2`}>
-                    <div className={`max-w-[85%] sm:max-w-[75%] px-3 py-2 sm:px-4 sm:py-3 shadow-sm hover:shadow-md transition-all duration-200 relative ${
-                      isCustomer
-                        ? "bg-[#D9FDD3] text-gray-900 rounded-tl-lg rounded-tr-lg rounded-bl-lg rounded-br-sm"
-                        : "bg-white text-gray-900 rounded-tl-sm rounded-tr-lg rounded-bl-lg rounded-br-lg" 
-                    }`}>
-                      <div className="whitespace-pre-line text-sm leading-relaxed break-words">{msg.content}</div>
-                      <div className={`text-[10px] mt-1 flex items-center gap-1 ${
-                        isCustomer ? "justify-end text-gray-600" : "justify-between text-gray-500"
-                      }`}>
-                        {!isCustomer && (
-                          <span className="font-medium truncate mr-2">
-                            {isAgent ? "You" : chat.ai_name}
+                  <div key={msg.id}>
+                    {/* Date Separator */}
+                    {showDateSeparator && (
+                      <div className="flex items-center justify-center my-4">
+                        <div className="bg-white/80 backdrop-blur-sm px-4 py-1.5 rounded-full shadow-sm border border-gray-200">
+                          <span className="text-xs font-medium text-gray-600">
+                            {format(new Date(msg.timestamp), "MMMM dd, yyyy")}
                           </span>
-                        )}
-                        <span className="whitespace-nowrap flex items-center gap-1">
-                          {msg.timestamp ? format(new Date(msg.timestamp), "HH:mm") : ""}
-                          {isCustomer && (
-                            <svg className="w-4 h-4 text-blue-500" viewBox="0 0 16 15" fill="none">
-                              <path d="M15.01 3.316l-.478-.372a.365.365 0 0 0-.51.063L8.666 9.88a.32.32 0 0 1-.484.033l-.358-.325a.32.32 0 0 0-.484.032l-.378.483a.418.418 0 0 0 .036.54l1.32 1.267a.32.32 0 0 0 .484-.034l6.272-8.048a.366.366 0 0 0-.064-.512zm-4.1 0l-.478-.372a.365.365 0 0 0-.51.063L4.566 9.88a.32.32 0 0 1-.484.033L1.891 7.769a.366.366 0 0 0-.515.006l-.423.433a.364.364 0 0 0 .006.514l3.258 3.185c.143.14.361.125.484-.033l6.272-8.048a.365.365 0 0 0-.063-.51z" fill="currentColor"/>
-                            </svg>
+                        </div>
+                      </div>
+                    )}
+                    
+                    {/* Message Bubble */}
+                    <div className={`flex ${isCustomer ? "justify-end" : "justify-start"} group mb-2`}>
+                      <div className={`max-w-[85%] sm:max-w-[75%] px-3 py-2 sm:px-4 sm:py-3 shadow-sm hover:shadow-md transition-all duration-200 relative ${
+                        isCustomer
+                          ? "bg-[#D9FDD3] text-gray-900 rounded-tl-lg rounded-tr-lg rounded-bl-lg rounded-br-sm"
+                          : "bg-white text-gray-900 rounded-tl-sm rounded-tr-lg rounded-bl-lg rounded-br-lg" 
+                      }`}>
+                        <div className="whitespace-pre-line text-sm leading-relaxed break-words">{msg.content}</div>
+                        <div className={`text-[10px] mt-1 flex items-center gap-1 ${
+                          isCustomer ? "justify-end text-gray-600" : "justify-between text-gray-500"
+                        }`}>
+                          {!isCustomer && (
+                            <span className="font-medium truncate mr-2">
+                              {isAgent ? "You" : chat.ai_name}
+                            </span>
                           )}
-                        </span>
+                          <span className="whitespace-nowrap flex items-center gap-1">
+                            {msg.timestamp ? format(new Date(msg.timestamp), "HH:mm") : ""}
+                            {isCustomer && (
+                              <svg className="w-4 h-4 text-blue-500" viewBox="0 0 16 15" fill="none">
+                                <path d="M15.01 3.316l-.478-.372a.365.365 0 0 0-.51.063L8.666 9.88a.32.32 0 0 1-.484.033l-.358-.325a.32.32 0 0 0-.484.032l-.378.483a.418.418 0 0 0 .036.54l1.32 1.267a.32.32 0 0 0 .484-.034l6.272-8.048a.366.366 0 0 0-.064-.512zm-4.1 0l-.478-.372a.365.365 0 0 0-.51.063L4.566 9.88a.32.32 0 0 1-.484.033L1.891 7.769a.366.366 0 0 0-.515.006l-.423.433a.364.364 0 0 0 .006.514l3.258 3.185c.143.14.361.125.484-.033l6.272-8.048a.365.365 0 0 0-.063-.51z" fill="currentColor"/>
+                              </svg>
+                            )}
+                          </span>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -800,8 +822,8 @@ function ChatListItem({ chat, isSelected, onClick, onDownload, onEmailSummary, s
               
               <div className={`flex items-center space-x-2 sm:space-x-3 text-xs ${isSelected ? "text-white/75" : "text-gray-500"}`}>
                 <span className="flex items-center font-medium">
-                  <Calendar className="h-3.5 w-3.5 mr-1" />
-                  {format(parseISO(chat.date), "MMM dd, HH:mm")}
+                  <Clock className="h-3.5 w-3.5 mr-1" />
+                  {chat.last_message_at ? format(new Date(chat.last_message_at), "MMM dd, HH:mm") : format(parseISO(chat.date), "MMM dd, HH:mm")}
                 </span>
                 <span className="flex items-center">
                   <MessageCircle className="h-3.5 w-3.5 mr-1" />
@@ -1025,7 +1047,7 @@ export default function ChatHistoryPage() {
     async function fetchChats() {
       if (!user?.id) return;
       setLoading(true);
-      let query = (await import("@/lib/supabase")).supabase.from("chat_history").select("*").eq("client_id", user.id).order("date", { ascending: false });
+      let query = (await import("@/lib/supabase")).supabase.from("chat_history").select("*").eq("client_id", user.id);
       if (aiFilter !== "all") {
         query = query.eq("ai_name", aiFilter);
       }
@@ -1037,22 +1059,31 @@ export default function ChatHistoryPage() {
       }
       const { data, error } = await query;
       if (!error && data) {
-        // Fetch last message for each chat
+        // Fetch last message and timestamp for each chat
         const chatsWithMessages = await Promise.all(
           data.map(async (chat) => {
             const { data: messages } = await (await import("@/lib/supabase")).supabase
               .from("messages")
-              .select("content")
+              .select("content, timestamp")
               .eq("conversation_id", chat.chat_id)
               .order("timestamp", { ascending: false })
               .limit(1);
             
             return {
               ...chat,
-              last_message: messages?.[0]?.content || "No messages yet..."
+              last_message: messages?.[0]?.content || "No messages yet...",
+              last_message_at: messages?.[0]?.timestamp || chat.date
             };
           })
         );
+        
+        // Sort by last message timestamp (most recent first)
+        chatsWithMessages.sort((a, b) => {
+          const timeA = new Date(a.last_message_at || a.date).getTime();
+          const timeB = new Date(b.last_message_at || b.date).getTime();
+          return timeB - timeA;
+        });
+        
         setChats(chatsWithMessages);
       }
       setLoading(false);
