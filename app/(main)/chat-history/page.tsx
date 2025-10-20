@@ -249,18 +249,15 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
       });
       
       if (response.ok) {
-        // Add message to local state immediately for better UX
-        const newMessage = {
-          id: Date.now().toString(),
-          content: messageInput,
-          sender: 'agent',
-          timestamp: new Date().toISOString(),
-          metadata: { is_bot: false, sent_by_human: true },
-        };
-        setMessages([...messages, newMessage]);
+        // Don't add message locally - let polling fetch it from DB
+        // This prevents duplication (temp ID vs real DB ID)
         setMessageInput('');
-        // Scroll to bottom after sending message
-        setTimeout(scrollToBottom, 100);
+        
+        // Trigger immediate fetch to get the message with real ID
+        setTimeout(() => {
+          fetchMessages();
+          scrollToBottom();
+        }, 500);
       } else {
         alert('Failed to send message');
       }
