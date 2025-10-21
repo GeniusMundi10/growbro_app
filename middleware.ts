@@ -14,7 +14,9 @@ const publicRoutes = [
   '/api/public',
   // Public OAuth redirect endpoint for WhatsApp Embedded Signup (must not redirect or require auth)
   '/wa-es-redirect',
-  '/wa-es-redirect/'
+  '/wa-es-redirect/',
+  // Google Search Console verification file
+  '/google97f7f8ce9a236264.html'
 ];
 
 // Helper function to check if a path is public
