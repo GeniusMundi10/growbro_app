@@ -192,6 +192,25 @@ export default function SignupPage() {
         </CardContent>
         <CardFooter className="flex flex-col items-center gap-2 pb-6">
           <span className="text-sm text-gray-600">Already have an account? <a href="/login" className="text-green-700 font-semibold hover:underline">Log in</a></span>
+          <div className="flex items-center gap-2 text-xs text-gray-500 mt-2">
+            <a 
+              href="https://www.growbro.ai/privacy-policy" 
+              target="_blank" 
+              rel="noopener noreferrer"
+              className="hover:text-gray-700 transition-colors"
+            >
+              Privacy Policy
+            </a>
+            <span>•</span>
+            <a 
+              href="https://www.growbro.ai/terms-of-service" 
+              target="_blank" 
+              rel="noopener noreferrer"
+              className="hover:text-gray-700 transition-colors"
+            >
+              Terms of Service
+            </a>
+          </div>
         </CardFooter>
       </Card>
     </div>
