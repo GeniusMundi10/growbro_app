@@ -993,8 +993,10 @@ export default function ChatHistoryPage() {
             if (aIntervening && !bIntervening) return -1;
             if (!aIntervening && bIntervening) return 1;
             
-            // Priority 2: Sort by date/timestamp
-            return new Date(b.date).getTime() - new Date(a.date).getTime();
+            // Priority 2: Sort by last message timestamp (same as initial load)
+            const timeA = new Date(a.last_message_at || a.date).getTime();
+            const timeB = new Date(b.last_message_at || b.date).getTime();
+            return timeB - timeA;
           });
           return result;
         });
