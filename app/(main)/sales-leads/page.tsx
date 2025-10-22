@@ -62,7 +62,7 @@ type LeadRow = {
   ai_name: string | null;
   ai_id?: string | null;
   end_user_id?: string;
-  hubspot_synched?: boolean;
+  hubspot_synched: boolean; // Now available for all sources
   hubspot_contact_id?: string;
   source?: string; // 'chat' or 'end_users'
 };
@@ -112,8 +112,27 @@ export default function SalesLeadsPage() {
 
       // Process chat history leads
       if (!chatHistoryResult.error && chatHistoryResult.data) {
+        // Get sync status for chat leads that have end_user_id
+        const chatLeadsWithEndUserIds = chatHistoryResult.data.filter(l => l.end_user_id);
+        let syncStatusMap: Record<string, boolean> = {};
+        
+        if (chatLeadsWithEndUserIds.length > 0) {
+          const endUserIds = chatLeadsWithEndUserIds.map(l => l.end_user_id);
+          const { data: syncData } = await supabase
+            .from("end_users")
+            .select("id, hubspot_synched")
+            .in("id", endUserIds);
+          
+          if (syncData) {
+            syncStatusMap = Object.fromEntries(
+              syncData.map((record: any) => [record.id, record.hubspot_synched])
+            );
+          }
+        }
+
         allLeads.push(...chatHistoryResult.data.map(lead => ({
           ...lead,
+          hubspot_synched: lead.end_user_id ? syncStatusMap[lead.end_user_id] : false,
           source: 'chat'
         })));
       }
