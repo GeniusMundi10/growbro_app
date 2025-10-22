@@ -78,13 +78,13 @@ export default function SalesLeadsPage() {
   const [hubspotConnectionByAi, setHubspotConnectionByAi] = useState<Record<string, boolean>>({});
   const [query, setQuery] = useState("");
 
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
+
   // Upload leads state
   const [uploadDialogOpen, setUploadDialogOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<{ processed: number; total: number } | null>(null);
   const [selectedAiForUpload, setSelectedAiForUpload] = useState<string>("default");
-
-  // Edit lead state
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [editingLead, setEditingLead] = useState<any>(null);
   const [selectedAiForEdit, setSelectedAiForEdit] = useState<string>("");
@@ -362,6 +362,11 @@ export default function SalesLeadsPage() {
       toast.success(`Successfully uploaded ${inserted} leads!`);
       setUploadDialogOpen(false);
       setSelectedAiForUpload("default"); // Reset for next upload
+
+      // Reset file input
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
 
       // Refresh the leads list
       await fetchLeadsAndAIs();
@@ -758,24 +763,31 @@ export default function SalesLeadsPage() {
             <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
               <Upload className="mx-auto h-12 w-12 text-gray-400 mb-4" />
               <div className="text-sm text-gray-600 mb-2">
-                <label htmlFor="file-upload" className="cursor-pointer">
-                  <span className="font-medium text-green-600 hover:text-green-500">Click to upload</span>
-                  <span className="text-gray-500"> or drag and drop</span>
-                  <input
-                    id="file-upload"
-                    name="file-upload"
-                    type="file"
-                    className="sr-only"
-                    accept=".csv"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) {
-                        uploadLeads(file);
-                      }
-                    }}
-                    disabled={uploading}
-                  />
-                </label>
+                <Button
+                  type="button"
+                  variant="link"
+                  className="p-0 h-auto text-green-600 hover:text-green-500 font-medium"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={uploading}
+                >
+                  Click to upload
+                </Button>
+                <span className="text-gray-500"> or drag and drop</span>
+                <input
+                  ref={fileInputRef}
+                  id="file-upload"
+                  name="file-upload"
+                  type="file"
+                  className="sr-only"
+                  accept=".csv"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) {
+                      uploadLeads(file);
+                    }
+                  }}
+                  disabled={uploading}
+                />
               </div>
               <p className="text-xs text-gray-500">CSV files only (max 10MB)</p>
             </div>
