@@ -57,12 +57,19 @@ export async function POST(req: NextRequest) {
         access_token = rowsByAi[0].access_token as string;
         refresh_token = rowsByAi[0].refresh_token as string | null;
       } else {
-        // Explicitly require a connection for this AI
-        return NextResponse.json({ error: "No HubSpot connection found for this AI. Please connect HubSpot for this AI in Integrations." }, { status: 400 });
+        // Explicitly require a connection for this AI - NO FALLBACK ALLOWED
+        return NextResponse.json({
+          error: `No HubSpot connection found for AI ${ai_id}. Please connect HubSpot for this AI in Integrations.`,
+          code: "NO_AI_CONNECTION"
+        }, { status: 400 });
       }
-    } catch {
-      // ignore and fall back to legacy
-      return NextResponse.json({ error: "No HubSpot connection found for this AI. Please connect HubSpot for this AI in Integrations." }, { status: 400 });
+    } catch (dbError) {
+      // Log the error for debugging but DON'T fall back to legacy behavior
+      console.error("[HubSpot Sync] Database error querying hubspot_tokens by ai_id:", dbError);
+      return NextResponse.json({
+        error: `Database error checking HubSpot connection for AI ${ai_id}. Please try again or contact support.`,
+        code: "DATABASE_ERROR"
+      }, { status: 500 });
     }
   }
   if (!access_token) {

@@ -120,19 +120,6 @@ export type Conversation = {
   updated_at: string
 }
 
-export type Lead = {
-  id: string
-  user_id: string
-  name: string
-  email: string
-  phone: string
-  company: string
-  source: string
-  status: "new" | "contacted" | "qualified" | "proposal" | "closed"
-  notes?: string
-  created_at: string
-  updated_at: string
-}
 
 export type Resource = {
   id: string
