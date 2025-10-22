@@ -664,8 +664,16 @@ export default function SalesLeadsPage() {
                                               const data = await res.json();
                                               if (res.ok && data.success) {
                                                 toast.success("Lead synced to HubSpot!");
+                                                // Refresh the leads data to update sync status
+                                                await fetchLeadsAndAIs();
                                               } else {
-                                                toast.error(data.error || "Failed to sync lead to HubSpot");
+                                                if (data.code === "ALREADY_SYNCED") {
+                                                  toast.info("This lead has already been synced to HubSpot");
+                                                  // Refresh anyway to ensure UI is in sync
+                                                  await fetchLeadsAndAIs();
+                                                } else {
+                                                  toast.error(data.error || "Failed to sync lead to HubSpot");
+                                                }
                                               }
                                             } catch (err) {
                                               toast.error("Failed to sync lead to HubSpot");

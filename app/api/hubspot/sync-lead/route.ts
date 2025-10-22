@@ -89,13 +89,21 @@ export async function POST(req: NextRequest) {
   // Get lead info from end_users
   const { data: leadRows, error: leadError } = await supabase
     .from("end_users")
-    .select("name,email,phone")
+    .select("name,email,phone,hubspot_synched,hubspot_contact_id")
     .eq("id", leadId)
     .limit(1);
   if (leadError || !leadRows || leadRows.length === 0) {
     return NextResponse.json({ error: "Lead not found" }, { status: 404 });
   }
-  const { name, email, phone } = leadRows[0];
+  const { name, email, phone, hubspot_synched, hubspot_contact_id } = leadRows[0];
+
+  // Check if already synced
+  if (hubspot_synched) {
+    return NextResponse.json({
+      error: "This lead has already been synced to HubSpot",
+      code: "ALREADY_SYNCED"
+    }, { status: 400 });
+  }
 
   // Prepare HubSpot contact payload
   const payload = {
