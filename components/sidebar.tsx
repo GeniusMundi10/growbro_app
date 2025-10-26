@@ -23,6 +23,8 @@ import {
   Bot,
   Calendar,
   Package,
+  Send,
+  Megaphone,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
@@ -46,6 +48,8 @@ const menuItems = [
   { name: "Live Chat", icon: <History className="h-5 w-5" />, path: "/chat-history" },
   { name: "Bookings", icon: <Calendar className="h-5 w-5" />, path: "/bookings" },
   { name: "Booking Settings", icon: <Package className="h-5 w-5" />, path: "/settings/booking" },
+  { name: "WhatsApp Templates", icon: <MessageSquare className="h-5 w-5" />, path: "/whatsapp-templates" },
+  { name: "Campaigns", icon: <Send className="h-5 w-5" />, path: "/whatsapp-campaigns" },
   { name: "Team", icon: <Users className="h-5 w-5" />, path: "/team" },
   { name: "Account", icon: <Settings className="h-5 w-5" />, path: "/account" },
   { name: "Help Center", icon: <HelpCircle className="h-5 w-5" />, path: "/help" },
