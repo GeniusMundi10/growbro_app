@@ -2,8 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { createRouteHandlerClient } from "@supabase/auth-helpers-nextjs";
 
-// GET /api/whatsapp/templates/list?ai_id=...
-// Proxies to backend to fetch templates from Meta for the given ai_id
+/**
+ * GET /api/whatsapp/templates/list?ai_id=...&status=APPROVED
+ * Fetches templates from Meta and enriches with local DB metadata
+ */
 export async function GET(req: NextRequest) {
   const supabase = createRouteHandlerClient({ cookies });
   const { data: { user } } = await supabase.auth.getUser();
@@ -28,56 +30,123 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ success: false, error: "Invalid ai_id for user" }, { status: 400 });
   }
 
-  const backendUrl =
-    process.env.NEXT_PUBLIC_WHATSAPP_BACKEND_URL ||
-    process.env.NEXT_PUBLIC_BACKEND_API_URL ||
-    'https://growbro-backend.fly.dev';
   try {
-    const status = url.searchParams.get("status") || undefined;
-    const resp = await fetch(`${backendUrl}/api/whatsapp/templates/list`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ai_id, status }),
-    });
-    const data = await resp.json().catch(() => ({}));
-    if (resp.ok) {
-      return NextResponse.json(data, { status: resp.status });
-    }
+    // Fetch templates from local DB
+    const { data: dbTemplates } = await supabase
+      .from("whatsapp_templates")
+      .select("*")
+      .eq("user_id", user.id)
+      .eq("ai_id", ai_id);
 
-    // Fallback to GET if POST is not supported by backend
-    const fallback = await fetch(`${backendUrl}/api/whatsapp/templates/list?ai_id=${encodeURIComponent(ai_id)}${status ? `&status=${encodeURIComponent(status)}` : ''}`);
-    const fbData = await fallback.json().catch(() => ({}));
-    if (fallback.ok) {
-      return NextResponse.json(fbData, { status: fallback.status });
-    }
-
-    // Final fallback: call Meta Graph API directly using stored credentials
+    // Get WhatsApp integration credentials
     const { data: wi } = await supabase
       .from("whatsapp_integrations")
       .select("waba_id, business_token")
       .eq("user_id", user.id)
       .eq("ai_id", ai_id)
       .maybeSingle();
-    if (wi?.waba_id && wi?.business_token) {
-      const graphUrl = `https://graph.facebook.com/v19.0/${wi.waba_id}/message_templates?limit=200`;
-      const g = await fetch(graphUrl, {
-        headers: { Authorization: `Bearer ${wi.business_token}` },
+
+    if (!wi?.waba_id || !wi?.business_token) {
+      // Return DB templates only if no integration
+      return NextResponse.json({
+        success: true,
+        templates: dbTemplates || [],
+        source: "database_only"
       });
-      const gData = await g.json().catch(() => ({}));
-      if (g.ok) {
-        return NextResponse.json(gData, { status: 200 });
-      }
-      return NextResponse.json(
-        { success: false, error: gData?.error || 'Graph fetch failed', body: gData },
-        { status: g.status || 500 }
-      );
     }
 
-    return NextResponse.json(
-      { success: false, error: data?.error || fbData?.error || 'Templates fetch failed', body: data || fbData },
-      { status: fallback.status || resp.status || 500 }
+    // Fetch templates from Meta Graph API
+    const graphUrl = `https://graph.facebook.com/v19.0/${wi.waba_id}/message_templates?limit=200`;
+    const metaResponse = await fetch(graphUrl, {
+      headers: { Authorization: `Bearer ${wi.business_token}` },
+    });
+
+    if (!metaResponse.ok) {
+      const metaError = await metaResponse.json().catch(() => ({}));
+      console.error("[Templates] Meta API error:", metaError);
+      // Fallback to DB templates
+      return NextResponse.json({
+        success: true,
+        templates: dbTemplates || [],
+        source: "database_fallback",
+        meta_error: metaError?.error?.message
+      });
+    }
+
+    const metaData = await metaResponse.json();
+    const metaTemplates = metaData?.data || [];
+
+    // Create lookup map for DB templates by template_id (Meta ID)
+    const dbMap = new Map(
+      (dbTemplates || []).map((t: any) => [t.template_id, t])
     );
+
+    // Merge Meta templates with DB metadata
+    const mergedTemplates = metaTemplates.map((metaTemplate: any) => {
+      const dbTemplate = dbMap.get(metaTemplate.id);
+      
+      return {
+        // Meta fields
+        id: metaTemplate.id,
+        name: metaTemplate.name,
+        language: metaTemplate.language,
+        status: metaTemplate.status,
+        category: metaTemplate.category,
+        components: metaTemplate.components,
+        
+        // DB enrichment (if exists)
+        db_id: dbTemplate?.id,
+        rejection_reason: dbTemplate?.rejection_reason,
+        submitted_at: dbTemplate?.submitted_at,
+        approved_at: dbTemplate?.approved_at,
+        created_at: dbTemplate?.created_at || metaTemplate.created_time,
+        updated_at: dbTemplate?.updated_at || metaTemplate.last_updated_time
+      };
+    });
+
+    // Add DB-only templates that aren't in Meta (drafts, failed submissions)
+    const metaIds = new Set(metaTemplates.map((t: any) => t.id));
+    const dbOnlyTemplates = (dbTemplates || [])
+      .filter((t: any) => !t.template_id || !metaIds.has(t.template_id))
+      .map((t: any) => ({
+        id: t.id,
+        name: t.template_name,
+        language: t.language,
+        status: t.status,
+        category: t.category,
+        db_id: t.id,
+        body_text: t.body_text,
+        header_type: t.header_type,
+        header_text: t.header_text,
+        footer_text: t.footer_text,
+        buttons: t.buttons,
+        rejection_reason: t.rejection_reason,
+        submitted_at: t.submitted_at,
+        created_at: t.created_at,
+        updated_at: t.updated_at,
+        source: "database_only"
+      }));
+
+    const allTemplates = [...mergedTemplates, ...dbOnlyTemplates];
+
+    // Apply status filter if provided
+    const statusFilter = url.searchParams.get("status");
+    const filtered = statusFilter
+      ? allTemplates.filter((t: any) => t.status?.toUpperCase() === statusFilter.toUpperCase())
+      : allTemplates;
+
+    return NextResponse.json({
+      success: true,
+      templates: filtered,
+      total: filtered.length,
+      source: "merged"
+    });
+
   } catch (e: any) {
-    return NextResponse.json({ success: false, error: e?.message || 'Backend error' }, { status: 500 });
+    console.error("[Templates] List error:", e);
+    return NextResponse.json(
+      { success: false, error: e?.message || 'Failed to fetch templates' },
+      { status: 500 }
+    );
   }
 }

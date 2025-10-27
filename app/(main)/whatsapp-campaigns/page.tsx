@@ -45,6 +45,18 @@ interface Lead {
   ai_name: string | null;
 }
 
+interface Template {
+  id: string;
+  name: string;
+  status: string;
+  category?: string;
+}
+
+interface AI {
+  id: string;
+  ai_name: string;
+}
+
 export default function WhatsAppCampaignsPage() {
   const { user } = useUser();
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
@@ -63,45 +75,66 @@ export default function WhatsAppCampaignsPage() {
   const [sending, setSending] = useState(false);
   const [sendProgress, setSendProgress] = useState(0);
 
-  // Mock templates - replace with API call
-  const templates = [
-    { id: "1", name: "welcome_message", status: "APPROVED" },
-    { id: "2", name: "order_confirmation", status: "APPROVED" },
-    { id: "3", name: "special_offer", status: "APPROVED" },
-  ];
+  // Real data
+  const [templates, setTemplates] = useState<Template[]>([]);
+  const [ais, setAis] = useState<AI[]>([]);
+  const [loadingTemplates, setLoadingTemplates] = useState(false);
+
+  const fetchAIs = async () => {
+    if (!user?.id) return;
+    try {
+      const { data, error } = await supabase
+        .from("business_info")
+        .select("id, ai_name")
+        .eq("user_id", user.id);
+
+      if (!error && data) {
+        setAis(data);
+        // Auto-select first AI if available
+        if (data.length > 0 && !selectedAi) {
+          setSelectedAi(data[0].id);
+        }
+      }
+    } catch (error) {
+      console.error("Error fetching AIs:", error);
+    }
+  };
+
+  const fetchTemplates = async (aiId: string) => {
+    if (!aiId) return;
+    setLoadingTemplates(true);
+    try {
+      const response = await fetch(`/api/whatsapp/templates/list?ai_id=${aiId}&status=APPROVED`);
+      const data = await response.json();
+      
+      if (data.success && data.templates) {
+        setTemplates(data.templates);
+      } else {
+        setTemplates([]);
+      }
+    } catch (error) {
+      console.error("Error fetching templates:", error);
+      toast.error("Failed to load templates");
+    } finally {
+      setLoadingTemplates(false);
+    }
+  };
 
   const fetchCampaigns = async () => {
+    if (!user?.id) return;
     setLoading(true);
     try {
-      // Mock data
-      const mockCampaigns: Campaign[] = [
-        {
-          id: "1",
-          campaign_name: "Summer Sale Campaign",
-          template_name: "special_offer",
-          status: "COMPLETED",
-          total_recipients: 150,
-          sent_count: 150,
-          delivered_count: 145,
-          read_count: 120,
-          replied_count: 45,
-          created_at: new Date().toISOString(),
-        },
-        {
-          id: "2",
-          campaign_name: "Welcome New Customers",
-          template_name: "welcome_message",
-          status: "SENDING",
-          total_recipients: 75,
-          sent_count: 50,
-          delivered_count: 48,
-          read_count: 30,
-          replied_count: 12,
-          created_at: new Date().toISOString(),
-        },
-      ];
-      setCampaigns(mockCampaigns);
+      const aiParam = selectedAi ? `?ai_id=${selectedAi}` : "";
+      const response = await fetch(`/api/whatsapp/campaigns/list${aiParam}`);
+      const data = await response.json();
+      
+      if (data.success && data.campaigns) {
+        setCampaigns(data.campaigns);
+      } else {
+        setCampaigns([]);
+      }
     } catch (error) {
+      console.error("Error fetching campaigns:", error);
       toast.error("Failed to load campaigns");
     } finally {
       setLoading(false);
@@ -127,10 +160,17 @@ export default function WhatsAppCampaignsPage() {
 
   useEffect(() => {
     if (user?.id) {
-      fetchCampaigns();
+      fetchAIs();
       fetchLeads();
     }
   }, [user]);
+
+  useEffect(() => {
+    if (selectedAi) {
+      fetchTemplates(selectedAi);
+      fetchCampaigns();
+    }
+  }, [selectedAi]);
 
   const filteredLeads = leads.filter(lead => 
     searchQuery === "" || 
@@ -152,6 +192,10 @@ export default function WhatsAppCampaignsPage() {
       toast.error("Campaign name is required");
       return;
     }
+    if (!selectedAi) {
+      toast.error("Please select an AI");
+      return;
+    }
     if (!selectedTemplate) {
       toast.error("Please select a template");
       return;
@@ -162,16 +206,45 @@ export default function WhatsAppCampaignsPage() {
     }
 
     setSending(true);
-    setSendProgress(0);
+    setSendProgress(10);
 
     try {
-      // Simulate sending
-      for (let i = 0; i <= 100; i += 10) {
-        await new Promise(resolve => setTimeout(resolve, 200));
-        setSendProgress(i);
+      // Step 1: Create campaign
+      const createResponse = await fetch("/api/whatsapp/campaigns/create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ai_id: selectedAi,
+          campaign_name: campaignName,
+          template_id: selectedTemplate,
+          lead_ids: Array.from(selectedLeads)
+        })
+      });
+
+      const createData = await createResponse.json();
+      setSendProgress(30);
+
+      if (!createData.success) {
+        throw new Error(createData.error || "Failed to create campaign");
       }
 
-      toast.success(`Campaign sent to ${selectedLeads.size} recipients!`);
+      // Step 2: Send campaign
+      const sendResponse = await fetch("/api/whatsapp/campaigns/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          campaign_id: createData.campaign_id
+        })
+      });
+
+      const sendData = await sendResponse.json();
+      setSendProgress(100);
+
+      if (!sendData.success) {
+        throw new Error(sendData.error || "Failed to send campaign");
+      }
+
+      toast.success(`Campaign sent! ${sendData.sent_count} messages sent, ${sendData.failed_count} failed.`);
       setCreateDialogOpen(false);
       fetchCampaigns();
       
@@ -179,8 +252,9 @@ export default function WhatsAppCampaignsPage() {
       setCampaignName("");
       setSelectedTemplate("");
       setSelectedLeads(new Set());
-    } catch (error) {
-      toast.error("Failed to send campaign");
+    } catch (error: any) {
+      console.error("Campaign error:", error);
+      toast.error(error.message || "Failed to send campaign");
     } finally {
       setSending(false);
       setSendProgress(0);
@@ -288,16 +362,45 @@ export default function WhatsAppCampaignsPage() {
                   />
                 </div>
 
+                {/* AI Selection */}
+                <div className="space-y-2">
+                  <Label htmlFor="ai">Select WhatsApp Number *</Label>
+                  <Select value={selectedAi} onValueChange={(val) => {
+                    setSelectedAi(val);
+                    setSelectedTemplate(""); // Reset template when AI changes
+                  }}>
+                    <SelectTrigger id="ai">
+                      <SelectValue placeholder="Choose a WhatsApp number" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {ais.map(ai => (
+                        <SelectItem key={ai.id} value={ai.id}>{ai.ai_name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
                 {/* Template Selection */}
                 <div className="space-y-2">
                   <Label htmlFor="template">Select Template *</Label>
-                  <Select value={selectedTemplate} onValueChange={setSelectedTemplate}>
+                  <Select 
+                    value={selectedTemplate} 
+                    onValueChange={setSelectedTemplate}
+                    disabled={!selectedAi || loadingTemplates}
+                  >
                     <SelectTrigger id="template">
-                      <SelectValue placeholder="Choose an approved template" />
+                      <SelectValue placeholder={
+                        !selectedAi ? "Select a WhatsApp number first" :
+                        loadingTemplates ? "Loading templates..." :
+                        templates.length === 0 ? "No approved templates" :
+                        "Choose an approved template"
+                      } />
                     </SelectTrigger>
                     <SelectContent>
-                      {templates.filter(t => t.status === "APPROVED").map(t => (
-                        <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
+                      {templates.map(t => (
+                        <SelectItem key={t.id} value={t.id}>
+                          {t.name} {t.category && `(${t.category})`}
+                        </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
