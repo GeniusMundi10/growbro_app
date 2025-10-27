@@ -1,7 +1,7 @@
 "use client";
 export const dynamic = "force-dynamic";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, Suspense } from "react";
 import { useUser } from "@/context/UserContext";
 import { useRouter, useSearchParams } from "next/navigation";
 import Header from "@/components/header";
@@ -55,7 +55,7 @@ interface Template {
   created_at: string;
 }
 
-export default function TemplatesListPage() {
+function TemplatesListContent() {
   const { user } = useUser();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -406,5 +406,13 @@ export default function TemplatesListPage() {
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+export default function TemplatesListPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-white flex items-center justify-center">Loading...</div>}>
+      <TemplatesListContent />
+    </Suspense>
   );
 }
