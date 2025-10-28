@@ -1,7 +1,7 @@
 "use client";
 export const dynamic = "force-dynamic";
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useUser } from "@/context/UserContext";
 import { useRouter } from "next/navigation";
 import Header from "@/components/header";
@@ -14,17 +14,28 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { toast } from "sonner";
 import { ArrowLeft, Save, Type, Image as ImageIcon, Video, FileText, MapPin, Bold, Italic, Code } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { createClientComponentClient } from "@supabase/auth-helpers-nextjs";
 
 type TemplateCategory = "UTILITY" | "MARKETING" | "AUTHENTICATION";
 type TemplateType = "TEXT" | "IMAGE" | "VIDEO" | "DOCUMENT" | "LOCATION";
 type ButtonAction = "NONE" | "CALL_TO_ACTION" | "QUICK_REPLY" | "PHONE_NUMBER" | "URL";
 
+interface WhatsAppNumber {
+  id: string;
+  ai_name: string | null;
+}
+
 export default function CreateTemplatePage() {
   const { user } = useUser();
   const router = useRouter();
+  const supabase = useMemo(() => createClientComponentClient(), []);
   const [creating, setCreating] = useState(false);
 
   // Form state
+  const [ais, setAis] = useState<WhatsAppNumber[]>([]);
+  const [selectedAi, setSelectedAi] = useState<string>("");
+  const [loadingAis, setLoadingAis] = useState<boolean>(false);
   const [templateName, setTemplateName] = useState("");
   const [category, setCategory] = useState<TemplateCategory>("UTILITY");
   const [templateType, setTemplateType] = useState<TemplateType>("TEXT");
@@ -35,8 +46,45 @@ export default function CreateTemplatePage() {
   const [buttonText, setButtonText] = useState("");
   const [buttonValue, setButtonValue] = useState("");
 
+  useEffect(() => {
+    const loadAis = async () => {
+      if (!user?.id) return;
+      setLoadingAis(true);
+      try {
+        const { data, error } = await supabase
+          .from("business_info")
+          .select("id, ai_name")
+          .eq("user_id", user.id);
+
+        if (error) {
+          console.error("Error loading WhatsApp numbers:", error);
+          toast.error("Failed to load WhatsApp numbers");
+          return;
+        }
+
+        const list = data || [];
+        setAis(list);
+        if (list.length > 0) {
+          setSelectedAi(prev => prev || list[0].id);
+        }
+      } catch (err) {
+        console.error("Error loading WhatsApp numbers:", err);
+        toast.error("Failed to load WhatsApp numbers");
+      } finally {
+        setLoadingAis(false);
+      }
+    };
+
+    loadAis();
+  }, [user, supabase]);
+
   const handleSubmit = async () => {
     // Validation
+    if (!selectedAi) {
+      toast.error("Select the WhatsApp number (AI) to associate this template with");
+      return;
+    }
+
     if (!templateName.trim()) {
       toast.error("Template name is required");
       return;
@@ -56,7 +104,7 @@ export default function CreateTemplatePage() {
     try {
       // Build payload for backend API
       const payload: Record<string, any> = {
-        ai_id: user?.id, // Default to current user's primary AI; can be extended later
+        ai_id: selectedAi,
         template_name: templateName,
         category,
         language: "en",
@@ -88,7 +136,7 @@ export default function CreateTemplatePage() {
 
       toast.success("Template created and submitted for approval!");
       setTimeout(() => {
-        router.push(`/whatsapp-templates/list?ai_id=${encodeURIComponent(payload.ai_id)}`);
+        router.push(`/whatsapp-templates/list?ai_id=${encodeURIComponent(selectedAi)}`);
       }, 1000);
     } catch (error: any) {
       console.error("Error creating template:", error);
@@ -128,6 +176,28 @@ export default function CreateTemplatePage() {
                 <CardDescription>Basic details about your message template</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="aiSelect">WhatsApp Number *</Label>
+                  <Select
+                    value={selectedAi}
+                    onValueChange={setSelectedAi}
+                    disabled={loadingAis || ais.length === 0}
+                  >
+                    <SelectTrigger id="aiSelect">
+                      <SelectValue placeholder={loadingAis ? "Loading numbers..." : "Select WhatsApp number"} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {ais.map(ai => (
+                        <SelectItem key={ai.id} value={ai.id}>
+                          {ai.ai_name || "Unnamed AI"}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {ais.length === 0 && !loadingAis && (
+                    <p className="text-xs text-red-500">No WhatsApp numbers found. Connect an integration first.</p>
+                  )}
+                </div>
                 <div className="space-y-2">
                   <Label htmlFor="templateName">Template Name *</Label>
                   <Input
