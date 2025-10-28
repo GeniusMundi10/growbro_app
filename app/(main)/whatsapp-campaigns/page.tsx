@@ -42,11 +42,12 @@ interface Lead {
   name: string | null;
   email: string | null;
   phone: string | null;
-  ai_name: string | null;
+  ai_name?: string | null;
 }
 
 interface Template {
-  id: string;
+  id: string; // Meta template ID for display
+  db_id: string; // Supabase UUID - THIS is what we send to backend
   name: string;
   status: string;
   category?: string;
@@ -108,7 +109,17 @@ export default function WhatsAppCampaignsPage() {
       const data = await response.json();
       
       if (data.success && data.templates) {
-        setTemplates(data.templates);
+        // Map templates to ensure we have db_id (Supabase UUID)
+        const mapped = data.templates
+          .filter((t: any) => t.db_id) // Only include templates saved in our DB
+          .map((t: any) => ({
+            id: t.id, // Meta template ID
+            db_id: t.db_id, // Supabase UUID (required for campaign creation)
+            name: t.name,
+            status: t.status,
+            category: t.category
+          }));
+        setTemplates(mapped);
       } else {
         setTemplates([]);
       }
@@ -210,13 +221,19 @@ export default function WhatsAppCampaignsPage() {
 
     try {
       // Step 1: Create campaign
+      // Find the selected template to get its db_id
+      const template = templates.find(t => t.db_id === selectedTemplate);
+      if (!template) {
+        throw new Error("Selected template not found");
+      }
+
       const createResponse = await fetch("/api/whatsapp/campaigns/create", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ai_id: selectedAi,
           campaign_name: campaignName,
-          template_id: selectedTemplate,
+          template_id: template.db_id, // Use Supabase UUID, not Meta ID
           lead_ids: Array.from(selectedLeads)
         })
       });
@@ -398,7 +415,7 @@ export default function WhatsAppCampaignsPage() {
                     </SelectTrigger>
                     <SelectContent>
                       {templates.map(t => (
-                        <SelectItem key={t.id} value={t.id}>
+                        <SelectItem key={t.db_id} value={t.db_id}>
                           {t.name} {t.category && `(${t.category})`}
                         </SelectItem>
                       ))}

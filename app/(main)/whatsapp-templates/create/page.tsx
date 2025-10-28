@@ -54,14 +54,45 @@ export default function CreateTemplatePage() {
 
     setCreating(true);
     try {
-      // TODO: API call to create template
+      // Build payload for backend API
+      const payload: Record<string, any> = {
+        ai_id: user?.id, // Default to current user's primary AI; can be extended later
+        template_name: templateName,
+        category,
+        language: "en",
+        header_type: templateType,
+        header_text: headerText || null,
+        body_text: bodyText,
+        footer_text: footerText || null,
+        button_type: buttonAction === "NONE" ? null : buttonAction,
+        buttons: buttonAction === "NONE" ? null : [{
+          type: buttonAction === "CALL_TO_ACTION" ? "URL" : buttonAction === "PHONE_NUMBER" ? "PHONE_NUMBER" : "QUICK_REPLY",
+          text: buttonText,
+          url: buttonAction === "CALL_TO_ACTION" ? buttonValue : undefined,
+          phone_number: buttonAction === "PHONE_NUMBER" ? buttonValue : undefined
+        }]
+      };
+
+      const resp = await fetch("/api/whatsapp/templates/create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      const data = await resp.json().catch(() => ({}));
+
+      if (!resp.ok || !data?.success) {
+        const err = data?.error || data?.message || "Failed to create template";
+        throw new Error(typeof err === "string" ? err : JSON.stringify(err));
+      }
+
       toast.success("Template created and submitted for approval!");
       setTimeout(() => {
-        router.push("/whatsapp-templates/list");
+        router.push(`/whatsapp-templates/list?ai_id=${encodeURIComponent(payload.ai_id)}`);
       }, 1000);
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error creating template:", error);
-      toast.error("Failed to create template");
+      toast.error(error?.message || "Failed to create template");
     } finally {
       setCreating(false);
     }
