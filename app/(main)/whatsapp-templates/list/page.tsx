@@ -66,6 +66,7 @@ function TemplatesListContent() {
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTemplate, setSelectedTemplate] = useState<Template | null>(null);
+  const [syncing, setSyncing] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   useEffect(() => {
     if (user?.id && ai_id) loadTemplates();
@@ -116,23 +117,49 @@ function TemplatesListContent() {
         return {
           id: t.id || t.name || crypto.randomUUID(),
           name: t.name || t.template_name || 'template',
-          category: ((t.category || 'UTILITY') as string).toUpperCase(),
+          category: ((t.category || 'UTILITY') as string).toUpperCase() as TemplateCategory,
           status,
           language: t.language || t.lang || 'en',
           template_type: typeRaw,
-          body_text: body?.text || t.body_text || '',
+          body_text: body?.text || '',
           header_text: header?.text,
           footer_text: footer?.text,
           created_at: t.last_updated_time || t.updated_time || t.created_time || new Date().toISOString(),
         };
-      });
-
+      }) as Template[];
       setTemplates(mapped);
     } catch (error: any) {
       console.error("[Templates] Load error:", error);
       toast.error(`Failed to load templates from Meta: ${error?.message || 'Unknown error'}`);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleSync = async () => {
+    if (!ai_id) return;
+    setSyncing(true);
+    try {
+      const resp = await fetch("/api/whatsapp/templates/sync", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ai_id })
+      });
+
+      const data = await resp.json().catch(() => ({}));
+
+      if (!resp.ok || !data?.success) {
+        const err = data?.error || data?.message || "Failed to sync templates";
+        throw new Error(typeof err === "string" ? err : JSON.stringify(err));
+      }
+
+      toast.success(`Synced ${data.synced || 0} templates`);
+      await loadTemplates();
+    } catch (error: any) {
+      console.error("[Templates] Sync error:", error);
+      toast.error(error?.message || "Failed to sync templates");
+    } finally {
+      setSyncing(false);
     }
   };
 
@@ -207,13 +234,27 @@ function TemplatesListContent() {
             <ArrowLeft className="h-4 w-4 mr-2" />
             Back
           </Button>
-          <Button 
-            onClick={() => router.push("/whatsapp-templates/create")}
-            className="bg-emerald-600 hover:bg-emerald-700"
-          >
-            <Plus className="h-4 w-4 mr-2" />
-            New
-          </Button>
+          <div className="flex items-center gap-3">
+            <Button
+              variant="outline"
+              onClick={handleSync}
+              disabled={syncing}
+              className="flex items-center gap-2"
+            >
+              {syncing ? (
+                <>
+                  <span className="h-3 w-3 animate-spin rounded-full border border-emerald-600 border-r-transparent" />
+                  Syncing...
+                </>
+              ) : (
+                "Sync with Meta"
+              )}
+            </Button>
+            <Button onClick={() => router.push(`/whatsapp-templates/create?ai_id=${ai_id || ""}`)}>
+              <Plus className="h-4 w-4 mr-2" />
+              New
+            </Button>
+          </div>
         </div>
 
         <Card>
