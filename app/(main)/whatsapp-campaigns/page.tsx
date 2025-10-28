@@ -573,7 +573,14 @@ export default function WhatsAppCampaignsPage() {
 
                     <div className="flex items-center justify-between text-xs text-gray-500">
                       <span>Created {format(parseISO(campaign.created_at), "MMM d, yyyy 'at' h:mm a")}</span>
-                      <Button variant="outline" size="sm">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setSelectedCampaign(campaign);
+                          setViewDialogOpen(true);
+                        }}
+                      >
                         <Eye className="h-3 w-3 mr-1" />
                         View Details
                       </Button>
