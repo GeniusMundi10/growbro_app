@@ -591,6 +591,89 @@ export default function WhatsAppCampaignsPage() {
             )}
           </CardContent>
         </Card>
+
+        {/* Campaign Details Dialog */}
+        <Dialog
+          open={viewDialogOpen}
+          onOpenChange={(open) => {
+            setViewDialogOpen(open);
+            if (!open) {
+              setSelectedCampaign(null);
+            }
+          }}
+        >
+          <DialogContent className="max-w-xl">
+            <DialogHeader>
+              <DialogTitle>{selectedCampaign?.campaign_name || "Campaign Details"}</DialogTitle>
+              <DialogDescription>
+                {selectedCampaign?.created_at
+                  ? `Created ${format(parseISO(selectedCampaign.created_at), "MMM d, yyyy 'at' h:mm a")}`
+                  : "Detailed performance for this campaign."}
+              </DialogDescription>
+            </DialogHeader>
+
+            {selectedCampaign ? (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="rounded-lg border p-3">
+                    <p className="text-xs text-gray-500">Recipients</p>
+                    <p className="text-lg font-semibold">{selectedCampaign.total_recipients}</p>
+                  </div>
+                  <div className="rounded-lg border p-3">
+                    <p className="text-xs text-gray-500">Sent</p>
+                    <p className="text-lg font-semibold text-blue-600">{selectedCampaign.sent_count}</p>
+                  </div>
+                  <div className="rounded-lg border p-3">
+                    <p className="text-xs text-gray-500">Delivered</p>
+                    <p className="text-lg font-semibold text-emerald-600">{selectedCampaign.delivered_count}</p>
+                  </div>
+                  <div className="rounded-lg border p-3">
+                    <p className="text-xs text-gray-500">Read</p>
+                    <p className="text-lg font-semibold text-purple-600">{selectedCampaign.read_count}</p>
+                  </div>
+                  <div className="rounded-lg border p-3">
+                    <p className="text-xs text-gray-500">Replied</p>
+                    <p className="text-lg font-semibold text-orange-600">{selectedCampaign.replied_count}</p>
+                  </div>
+                  <div className="rounded-lg border p-3">
+                    <p className="text-xs text-gray-500">Status</p>
+                    <Badge variant={selectedCampaign.status === "COMPLETED" ? "default" : "secondary"}>
+                      {selectedCampaign.status}
+                    </Badge>
+                  </div>
+                </div>
+
+                <div className="space-y-2 text-sm text-gray-600">
+                  <p><span className="font-medium text-gray-700">Template:</span> {selectedCampaign.template_name}</p>
+                  {selectedCampaign.started_at && (
+                    <p>
+                      <span className="font-medium text-gray-700">Started:</span>{" "}
+                      {format(parseISO(selectedCampaign.started_at), "MMM d, yyyy 'at' h:mm a")}
+                    </p>
+                  )}
+                  {selectedCampaign.completed_at && (
+                    <p>
+                      <span className="font-medium text-gray-700">Completed:</span>{" "}
+                      {format(parseISO(selectedCampaign.completed_at), "MMM d, yyyy 'at' h:mm a")}
+                    </p>
+                  )}
+                  {selectedCampaign.scheduled_at && (
+                    <p>
+                      <span className="font-medium text-gray-700">Scheduled:</span>{" "}
+                      {format(parseISO(selectedCampaign.scheduled_at), "MMM d, yyyy 'at' h:mm a")}
+                    </p>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <p className="text-sm text-gray-500">Select a campaign to view its details.</p>
+            )}
+
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setViewDialogOpen(false)}>Close</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
     </div>
   );
