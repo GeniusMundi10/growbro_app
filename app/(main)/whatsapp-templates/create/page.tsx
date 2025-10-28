@@ -40,6 +40,7 @@ export default function CreateTemplatePage() {
   const [category, setCategory] = useState<TemplateCategory>("UTILITY");
   const [templateType, setTemplateType] = useState<TemplateType>("TEXT");
   const [headerText, setHeaderText] = useState("");
+  const [headerMediaUrl, setHeaderMediaUrl] = useState("");
   const [bodyText, setBodyText] = useState("");
   const [footerText, setFooterText] = useState("");
   const [buttonAction, setButtonAction] = useState<ButtonAction>("NONE");
@@ -78,6 +79,14 @@ export default function CreateTemplatePage() {
     loadAis();
   }, [user, supabase]);
 
+  useEffect(() => {
+    if (templateType === "TEXT") {
+      setHeaderMediaUrl("");
+    } else if (["IMAGE", "VIDEO", "DOCUMENT"].includes(templateType)) {
+      setHeaderText("");
+    }
+  }, [templateType]);
+
   const handleSubmit = async () => {
     // Validation
     if (!selectedAi) {
@@ -100,6 +109,11 @@ export default function CreateTemplatePage() {
       return;
     }
 
+    if (["IMAGE", "VIDEO", "DOCUMENT"].includes(templateType) && !headerMediaUrl.trim()) {
+      toast.error("Provide a publicly accessible media URL for the header");
+      return;
+    }
+
     setCreating(true);
     try {
       // Build payload for backend API
@@ -110,6 +124,7 @@ export default function CreateTemplatePage() {
         language: "en",
         header_type: templateType,
         header_text: headerText || null,
+        header_media_url: headerMediaUrl || null,
         body_text: bodyText,
         footer_text: footerText || null,
         button_type: buttonAction === "NONE" ? null : buttonAction,
@@ -299,13 +314,13 @@ export default function CreateTemplatePage() {
                       </Label>
                     </div>
                     <div>
-                      <RadioGroupItem value="LOCATION" id="location" className="peer sr-only" />
+                      <RadioGroupItem value="LOCATION" id="location" className="peer sr-only" disabled />
                       <Label
                         htmlFor="location"
-                        className="flex flex-col items-center justify-center rounded-lg border-2 border-gray-200 bg-white p-4 hover:bg-gray-50 peer-data-[state=checked]:border-emerald-600 peer-data-[state=checked]:bg-emerald-50 cursor-pointer"
+                        className="flex flex-col items-center justify-center rounded-lg border-2 border-gray-200 bg-white p-4 text-gray-400 cursor-not-allowed"
                       >
                         <MapPin className="h-6 w-6 mb-2" />
-                        <span className="text-sm font-medium">Location</span>
+                        <span className="text-sm font-medium">Location (soon)</span>
                       </Label>
                     </div>
                   </div>
@@ -314,23 +329,54 @@ export default function CreateTemplatePage() {
             </Card>
 
             {/* Template Header (Optional) */}
-            {templateType === "TEXT" && (
-              <Card>
-                <CardHeader>
-                  <CardTitle>Template Header (Optional)</CardTitle>
-                  <CardDescription>Header text will be displayed at the top of your message</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <Input
-                    placeholder="Enter header text"
-                    value={headerText}
-                    onChange={(e) => setHeaderText(e.target.value)}
-                    maxLength={60}
-                  />
-                  <p className="text-xs text-gray-500 mt-1">{headerText.length}/60 characters</p>
-                </CardContent>
-              </Card>
-            )}
+            <Card>
+              <CardHeader>
+                <CardTitle>Template Header (Optional)</CardTitle>
+                <CardDescription>
+                  {templateType === "TEXT"
+                    ? "Header text will be displayed at the top of your message"
+                    : templateType === "IMAGE"
+                    ? "Provide a direct HTTPS URL to your image file (JPG/PNG)."
+                    : templateType === "VIDEO"
+                    ? "Provide a direct HTTPS URL to your video file (MP4)."
+                    : templateType === "DOCUMENT"
+                    ? "Provide a direct HTTPS URL to your document file (PDF)."
+                    : "Location headers are not yet supported."}
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {templateType === "TEXT" && (
+                  <>
+                    <Input
+                      placeholder="Enter header text"
+                      value={headerText}
+                      onChange={(e) => setHeaderText(e.target.value)}
+                      maxLength={60}
+                    />
+                    <p className="text-xs text-gray-500 mt-1">{headerText.length}/60 characters</p>
+                  </>
+                )}
+
+                {["IMAGE", "VIDEO", "DOCUMENT"].includes(templateType) && (
+                  <div className="space-y-2">
+                    <Input
+                      placeholder="https://example.com/path/to/file"
+                      value={headerMediaUrl}
+                      onChange={(e) => setHeaderMediaUrl(e.target.value)}
+                    />
+                    <p className="text-xs text-gray-500">
+                      Ensure the file is hosted over HTTPS and accessible to Meta for template review.
+                    </p>
+                  </div>
+                )}
+
+                {templateType === "LOCATION" && (
+                  <p className="text-sm text-gray-500">
+                    Location headers are currently disabled while we finish support.
+                  </p>
+                )}
+              </CardContent>
+            </Card>
 
             {/* Template Body */}
             <Card>
@@ -481,11 +527,14 @@ export default function CreateTemplatePage() {
                           {templateType === "LOCATION" && <MapPin className="h-12 w-12 text-gray-400" />}
                         </div>
                       )}
-                      <div className="text-sm text-gray-800 whitespace-pre-wrap">
+                      {templateType !== "TEXT" && headerMediaUrl && (
+                        <p className="text-xs text-gray-500 break-all">{headerMediaUrl}</p>
+                      )}
+                      <div className="text-gray-700 whitespace-pre-wrap text-sm">
                         {bodyText || "Your message will appear here..."}
                       </div>
                       {footerText && (
-                        <div className="text-xs text-gray-500 pt-2 border-t">{footerText}</div>
+                        <div className="pt-2 text-xs text-gray-500 border-t">{footerText}</div>
                       )}
                       {buttonAction !== "NONE" && buttonText && (
                         <div className="pt-2">
