@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { createRouteHandlerClient } from "@supabase/auth-helpers-nextjs";
-import { Buffer } from "buffer";
+import { supabase as supabaseAdmin } from "@/lib/supabase";
 
 const STORAGE_BUCKET = "ai-files";
 const SUPPORTED_TYPES = new Set(["IMAGE", "VIDEO", "DOCUMENT"]);
@@ -79,13 +79,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, error: "File too large" }, { status: 413 });
     }
 
-    const buffer = Buffer.from(await file.arrayBuffer());
     const fileName = sanitizeFileName(file.name || `${headerType.toLowerCase()}-sample`);
     const storagePath = `whatsapp-templates/${user.id}/${aiId}/${Date.now()}-${fileName}`;
 
-    const { error: uploadError } = await supabase.storage
+    const { error: uploadError } = await supabaseAdmin.storage
       .from(STORAGE_BUCKET)
-      .upload(storagePath, buffer, {
+      .upload(storagePath, file, {
         cacheControl: "31536000",
         contentType: mimeType,
         upsert: false,
@@ -96,7 +95,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, error: "Failed to upload media" }, { status: 500 });
     }
 
-    const { data: urlData } = supabase.storage.from(STORAGE_BUCKET).getPublicUrl(storagePath);
+    const { data: urlData } = supabaseAdmin.storage.from(STORAGE_BUCKET).getPublicUrl(storagePath);
     const publicUrl = urlData?.publicUrl;
 
     if (!publicUrl) {
