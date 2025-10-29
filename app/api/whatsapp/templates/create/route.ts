@@ -38,6 +38,7 @@ const uploadHeaderMediaToMeta = async (
   const formData = new FormData();
   formData.append("messaging_product", "whatsapp");
   formData.append("type", headerType.toLowerCase());
+  formData.append("file_length", arrayBuffer.byteLength.toString());
   formData.append("file", blob, fileName);
 
   const uploadResponse = await fetch(`https://graph.facebook.com/v19.0/${wabaId}/uploads`, {
@@ -50,11 +51,13 @@ const uploadHeaderMediaToMeta = async (
 
   const uploadData = await uploadResponse.json().catch(() => ({}));
 
-  if (!uploadResponse.ok || !uploadData?.id) {
+  const handleId = uploadData?.id || uploadData?.h || uploadData?.handle;
+
+  if (!uploadResponse.ok || !handleId) {
     throw new Error(uploadData?.error?.message || "Failed to upload header media sample to Meta");
   }
 
-  return uploadData.id as string;
+  return String(handleId);
 };
 
 /**
