@@ -211,10 +211,11 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const campaignVariableMapping: Record<string, VariableMappingEntry> | null =
-      campaign.variable_mapping && typeof campaign.variable_mapping === "object"
-        ? campaign.variable_mapping
-        : null;
+    const rawMapping = campaign.variable_mapping;
+    const campaignVariableMapping: Record<string, VariableMappingEntry> =
+      rawMapping && typeof rawMapping === "object"
+        ? rawMapping as Record<string, VariableMappingEntry>
+        : {};
 
     const endUserIds = Array.from(
       new Set(
