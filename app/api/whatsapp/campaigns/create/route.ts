@@ -35,8 +35,8 @@ export async function POST(req: NextRequest) {
 
     let variableMapping: Record<string, any> | null = null;
 
-    if (typeof rawVariableMapping !== "undefined") {
-      if (!rawVariableMapping || typeof rawVariableMapping !== "object" || Array.isArray(rawVariableMapping)) {
+    if (typeof rawVariableMapping !== "undefined" && rawVariableMapping !== null) {
+      if (typeof rawVariableMapping !== "object" || Array.isArray(rawVariableMapping)) {
         return NextResponse.json(
           { success: false, error: "variable_mapping must be an object keyed by placeholder number" },
           { status: 400 }
@@ -113,7 +113,7 @@ export async function POST(req: NextRequest) {
         }
       }
 
-      variableMapping = Object.keys(sanitizedMapping).length > 0 ? sanitizedMapping : null;
+      variableMapping = Object.keys(sanitizedMapping).length > 0 ? sanitizedMapping : {};
     }
 
     // Validate required fields
