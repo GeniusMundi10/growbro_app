@@ -2,6 +2,95 @@ import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { createRouteHandlerClient } from "@supabase/auth-helpers-nextjs";
 
+type LeadRecord = {
+  id: string;
+  name: string | null;
+  email: string | null;
+  phone: string | null;
+  custom_attributes: Record<string, any> | null;
+};
+
+type VariableMappingEntry = {
+  source: "lead_field" | "custom_attribute" | "static";
+  field?: "name" | "email" | "phone";
+  attribute?: string;
+  value?: string;
+  fallback_value?: string | null;
+};
+
+const resolvePlaceholderValue = (config: VariableMappingEntry, lead: LeadRecord): string | null => {
+  let rawValue: unknown = null;
+
+  switch (config.source) {
+    case "lead_field":
+      if (config.field) {
+        rawValue = lead[config.field];
+      }
+      break;
+    case "custom_attribute":
+      if (config.attribute) {
+        rawValue = lead.custom_attributes?.[config.attribute] ?? null;
+      }
+      break;
+    case "static":
+      rawValue = config.value ?? null;
+      break;
+    default:
+      rawValue = null;
+  }
+
+  if (rawValue === null || typeof rawValue === "undefined" || rawValue === "") {
+    if (config.fallback_value && config.fallback_value.trim().length > 0) {
+      return config.fallback_value.trim();
+    }
+    return null;
+  }
+
+  if (Array.isArray(rawValue)) {
+    return rawValue.join(", ");
+  }
+
+  if (typeof rawValue === "object") {
+    return JSON.stringify(rawValue);
+  }
+
+  return String(rawValue).trim();
+};
+
+const buildBodyParameters = (
+  variableMapping: Record<string, VariableMappingEntry> | null,
+  lead: LeadRecord
+): { success: true; parameters: any[] } | { success: false; error: string } => {
+  if (!variableMapping || Object.keys(variableMapping).length === 0) {
+    return { success: true, parameters: [] };
+  }
+
+  const sortedPlaceholders = Object.keys(variableMapping)
+    .filter((key) => /^\d+$/.test(key))
+    .sort((a, b) => Number(a) - Number(b));
+
+  const parameters: any[] = [];
+
+  for (const placeholder of sortedPlaceholders) {
+    const config = variableMapping[placeholder];
+    const value = resolvePlaceholderValue(config, lead);
+
+    if (!value) {
+      return {
+        success: false,
+        error: `Missing value for placeholder {{${placeholder}}}`
+      };
+    }
+
+    parameters.push({
+      type: "text",
+      text: value
+    });
+  }
+
+  return { success: true, parameters };
+};
+
 /**
  * POST /api/whatsapp/campaigns/send
  * Sends WhatsApp template messages to all recipients in a campaign
@@ -121,6 +210,36 @@ export async function POST(req: NextRequest) {
       });
     }
 
+    const campaignVariableMapping: Record<string, VariableMappingEntry> | null =
+      campaign.variable_mapping && typeof campaign.variable_mapping === "object"
+        ? campaign.variable_mapping
+        : null;
+
+    const endUserIds = Array.from(
+      new Set(
+        messages
+          .map((msg) => msg.end_user_id)
+          .filter((id): id is string => typeof id === "string" && id.length > 0)
+      )
+    );
+
+    let leadMap = new Map<string, LeadRecord>();
+
+    if (endUserIds.length > 0) {
+      const { data: leadRows, error: leadFetchError } = await supabase
+        .from("end_users")
+        .select("id, name, email, phone, custom_attributes")
+        .in("id", endUserIds);
+
+      if (leadFetchError) {
+        console.error("[Campaign] Failed to load leads for personalization", leadFetchError);
+      }
+
+      if (leadRows) {
+        leadMap = new Map(leadRows.map((lead) => [lead.id, lead as LeadRecord]));
+      }
+    }
+
     // Send messages (batch processing)
     let sentCount = 0;
     let deliveredCount = 0;
@@ -133,8 +252,38 @@ export async function POST(req: NextRequest) {
         // Format phone number (remove + if present, ensure it starts with country code)
         const toPhone = message.phone_number.replace(/\+/g, '').replace(/\s/g, '');
 
+        const lead = leadMap.get(message.end_user_id);
+
+        if (!lead) {
+          await supabase
+            .from("campaign_messages")
+            .update({
+              status: "FAILED",
+              error_message: "Lead record not found"
+            })
+            .eq("id", message.id);
+
+          failedCount++;
+          continue;
+        }
+
+        const personalization = buildBodyParameters(campaignVariableMapping, lead);
+
+        if (!personalization.success) {
+          await supabase
+            .from("campaign_messages")
+            .update({
+              status: "FAILED",
+              error_message: personalization.error
+            })
+            .eq("id", message.id);
+
+          failedCount++;
+          continue;
+        }
+
         // Build template message payload
-        const payload = {
+        const payload: Record<string, any> = {
           messaging_product: "whatsapp",
           to: toPhone,
           type: "template",
@@ -145,6 +294,15 @@ export async function POST(req: NextRequest) {
             }
           }
         };
+
+        if (personalization.parameters.length > 0) {
+          payload.template.components = [
+            {
+              type: "body",
+              parameters: personalization.parameters
+            }
+          ];
+        }
 
         const response = await fetch(metaUrl, {
           method: "POST",

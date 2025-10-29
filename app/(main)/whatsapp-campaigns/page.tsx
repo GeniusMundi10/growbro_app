@@ -35,6 +35,9 @@ interface Campaign {
   read_count: number;
   replied_count: number;
   created_at: string;
+  started_at?: string | null;
+  completed_at?: string | null;
+  scheduled_at?: string | null;
 }
 
 interface Lead {
@@ -43,6 +46,7 @@ interface Lead {
   email: string | null;
   phone: string | null;
   ai_name?: string | null;
+  custom_attributes?: Record<string, any> | null;
 }
 
 interface Template {
@@ -51,12 +55,36 @@ interface Template {
   name: string;
   status: string;
   category?: string;
+  components?: any[] | null;
+  body_text?: string | null;
+  parameter_format?: string | null;
+}
+
+interface VariableMappingEntry {
+  source: "lead_field" | "custom_attribute" | "static";
+  field?: "name" | "email" | "phone";
+  attribute?: string;
+  value?: string;
+  fallback_value?: string;
 }
 
 interface AI {
   id: string;
   ai_name: string;
 }
+
+const leadFieldOptions: { label: string; value: "name" | "email" | "phone" }[] = [
+  { label: "Lead name", value: "name" },
+  { label: "Email", value: "email" },
+  { label: "Phone", value: "phone" }
+];
+
+const extractPlaceholders = (bodyText: string | null | undefined): string[] => {
+  if (!bodyText) return [];
+  const matches = Array.from(bodyText.matchAll(/{{\s*(\d+)\s*}}/g)).map(match => match[1]);
+  const unique = Array.from(new Set(matches));
+  return unique.sort((a, b) => Number(a) - Number(b));
+};
 
 export default function WhatsAppCampaignsPage() {
   const { user } = useUser();
@@ -80,6 +108,10 @@ export default function WhatsAppCampaignsPage() {
   const [templates, setTemplates] = useState<Template[]>([]);
   const [ais, setAis] = useState<AI[]>([]);
   const [loadingTemplates, setLoadingTemplates] = useState(false);
+  const [templateBodyText, setTemplateBodyText] = useState<string>("");
+  const [templatePlaceholders, setTemplatePlaceholders] = useState<string[]>([]);
+  const [variableMapping, setVariableMapping] = useState<Record<string, VariableMappingEntry>>({});
+  const [customAttributeKeys, setCustomAttributeKeys] = useState<string[]>([]);
 
   const fetchAIs = async () => {
     if (!user?.id) return;
@@ -117,7 +149,10 @@ export default function WhatsAppCampaignsPage() {
             db_id: t.db_id, // Supabase UUID (required for campaign creation)
             name: t.name,
             status: t.status,
-            category: t.category
+            category: t.category,
+            components: t.components ?? null,
+            body_text: t.body_text ?? null,
+            parameter_format: t.parameter_format ?? null
           }));
         setTemplates(mapped);
       } else {
@@ -157,17 +192,72 @@ export default function WhatsAppCampaignsPage() {
     try {
       const { data, error } = await supabase
         .from("end_users")
-        .select("id, name, email, phone")
+        .select("id, name, email, phone, custom_attributes")
         .eq("client_id", user.id)
         .not("phone", "is", null);
 
       if (!error && data) {
+        const customKeys = new Set<string>();
+        data.forEach((lead: any) => {
+          if (lead.custom_attributes && typeof lead.custom_attributes === "object") {
+            Object.keys(lead.custom_attributes).forEach((key) => {
+              if (key) customKeys.add(key);
+            });
+          }
+        });
+        setCustomAttributeKeys(Array.from(customKeys).sort((a, b) => a.localeCompare(b)));
         setLeads(data);
       }
     } catch (error) {
       console.error("Error fetching leads:", error);
     }
   };
+
+  useEffect(() => {
+    if (!selectedTemplate) {
+      setTemplateBodyText("");
+      setTemplatePlaceholders([]);
+      setVariableMapping({});
+      return;
+    }
+
+    const template = templates.find((t) => t.db_id === selectedTemplate);
+    if (!template) {
+      setTemplateBodyText("");
+      setTemplatePlaceholders([]);
+      setVariableMapping({});
+      return;
+    }
+
+    let bodyText = template.body_text || "";
+
+    if (!bodyText && Array.isArray(template.components)) {
+      const bodyComponent = template.components.find((component: any) => component?.type === "BODY");
+      if (bodyComponent?.text) {
+        bodyText = bodyComponent.text;
+      }
+    }
+
+    setTemplateBodyText(bodyText);
+    const placeholders = extractPlaceholders(bodyText);
+    setTemplatePlaceholders(placeholders);
+
+    setVariableMapping((prev) => {
+      const next: Record<string, VariableMappingEntry> = {};
+      placeholders.forEach((placeholder) => {
+        if (prev[placeholder]) {
+          next[placeholder] = prev[placeholder];
+        } else {
+          next[placeholder] = {
+            source: "lead_field",
+            field: "name",
+            fallback_value: ""
+          };
+        }
+      });
+      return next;
+    });
+  }, [selectedTemplate, templates]);
 
   useEffect(() => {
     if (user?.id) {
@@ -198,6 +288,13 @@ export default function WhatsAppCampaignsPage() {
     }
   };
 
+  const updateMappingEntry = (placeholder: string, entry: VariableMappingEntry) => {
+    setVariableMapping((prev) => ({
+      ...prev,
+      [placeholder]: entry
+    }));
+  };
+
   const handleSendCampaign = async () => {
     if (!campaignName.trim()) {
       toast.error("Campaign name is required");
@@ -216,6 +313,33 @@ export default function WhatsAppCampaignsPage() {
       return;
     }
 
+    if (templatePlaceholders.length > 0) {
+      for (const placeholder of templatePlaceholders) {
+        const config = variableMapping[placeholder];
+        if (!config) {
+          toast.error(`Set a value for placeholder {{${placeholder}}}`);
+          return;
+        }
+
+        if (config.source === "lead_field") {
+          if (!config.field) {
+            toast.error(`Choose a lead field for {{${placeholder}}}`);
+            return;
+          }
+        } else if (config.source === "custom_attribute") {
+          if (!config.attribute) {
+            toast.error(`Choose a custom attribute for {{${placeholder}}}`);
+            return;
+          }
+        } else if (config.source === "static") {
+          if (!config.value || !config.value.trim()) {
+            toast.error(`Provide a static value for {{${placeholder}}}`);
+            return;
+          }
+        }
+      }
+    }
+
     setSending(true);
     setSendProgress(10);
 
@@ -227,6 +351,30 @@ export default function WhatsAppCampaignsPage() {
         throw new Error("Selected template not found");
       }
 
+      const payloadMapping: Record<string, VariableMappingEntry> | null = templatePlaceholders.length > 0
+        ? templatePlaceholders.reduce((acc, placeholder) => {
+            const config = variableMapping[placeholder];
+            if (!config) return acc;
+            const entry: VariableMappingEntry = {
+              source: config.source
+            };
+            if (config.source === "lead_field" && config.field) {
+              entry.field = config.field;
+            }
+            if (config.source === "custom_attribute" && config.attribute) {
+              entry.attribute = config.attribute;
+            }
+            if (config.source === "static" && config.value) {
+              entry.value = config.value.trim();
+            }
+            if (config.fallback_value && config.fallback_value.trim().length > 0) {
+              entry.fallback_value = config.fallback_value.trim();
+            }
+            acc[placeholder] = entry;
+            return acc;
+          }, {} as Record<string, VariableMappingEntry>)
+        : null;
+
       const createResponse = await fetch("/api/whatsapp/campaigns/create", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -234,7 +382,8 @@ export default function WhatsAppCampaignsPage() {
           ai_id: selectedAi,
           campaign_name: campaignName,
           template_id: template.db_id, // Use Supabase UUID, not Meta ID
-          lead_ids: Array.from(selectedLeads)
+          lead_ids: Array.from(selectedLeads),
+          variable_mapping: payloadMapping
         })
       });
 
@@ -269,6 +418,9 @@ export default function WhatsAppCampaignsPage() {
       setCampaignName("");
       setSelectedTemplate("");
       setSelectedLeads(new Set());
+      setTemplateBodyText("");
+      setTemplatePlaceholders([]);
+      setVariableMapping({});
     } catch (error: any) {
       console.error("Campaign error:", error);
       toast.error(error.message || "Failed to send campaign");
@@ -422,6 +574,156 @@ export default function WhatsAppCampaignsPage() {
                     </SelectContent>
                   </Select>
                 </div>
+
+                {templateBodyText && (
+                  <div className="space-y-2">
+                    <Label>Template Preview</Label>
+                    <div className="rounded-md border bg-slate-50 p-3 text-sm text-slate-700 whitespace-pre-line">
+                      {templateBodyText}
+                    </div>
+                  </div>
+                )}
+
+                {templatePlaceholders.length > 0 && (
+                  <div className="space-y-3">
+                    <div>
+                      <h4 className="text-sm font-semibold text-slate-700">Personalization</h4>
+                      <p className="text-xs text-slate-500">Map each template variable to a lead field, custom attribute, or a fixed value.</p>
+                    </div>
+                    <div className="space-y-3">
+                      {templatePlaceholders.map((placeholder) => {
+                        const mapping = variableMapping[placeholder] ?? { source: "lead_field", field: "name", fallback_value: "" };
+                        return (
+                          <div key={placeholder} className="rounded-lg border p-3 space-y-3">
+                            <div className="flex items-center justify-between">
+                              <span className="text-sm font-medium text-slate-700">{"Placeholder {{" + placeholder + "}}"}</span>
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                              <div className="space-y-2">
+                                <Label className="text-xs uppercase tracking-wide text-slate-500">Source</Label>
+                                <Select
+                                  value={mapping.source}
+                                  onValueChange={(value: "lead_field" | "custom_attribute" | "static") => {
+                                    const next: VariableMappingEntry = {
+                                      source: value,
+                                      fallback_value: mapping.fallback_value ?? ""
+                                    };
+                                    if (value === "lead_field") {
+                                      next.field = mapping.field ?? "name";
+                                    }
+                                    if (value === "custom_attribute") {
+                                      next.attribute = mapping.attribute ?? customAttributeKeys[0] ?? "";
+                                    }
+                                    if (value === "static") {
+                                      next.value = mapping.value ?? "";
+                                    }
+                                    updateMappingEntry(placeholder, next);
+                                  }}
+                                >
+                                  <SelectTrigger>
+                                    <SelectValue placeholder="Select source" />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="lead_field">Lead field</SelectItem>
+                                    <SelectItem value="custom_attribute" disabled={customAttributeKeys.length === 0}>
+                                      Custom attribute
+                                    </SelectItem>
+                                    <SelectItem value="static">Static value</SelectItem>
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                              <div className="space-y-2">
+                                <Label className="text-xs uppercase tracking-wide text-slate-500">
+                                  {mapping.source === "lead_field" && "Lead field"}
+                                  {mapping.source === "custom_attribute" && "Custom attribute"}
+                                  {mapping.source === "static" && "Static value"}
+                                </Label>
+                                {mapping.source === "lead_field" && (
+                                  <Select
+                                    value={mapping.field ?? "name"}
+                                    onValueChange={(value: "name" | "email" | "phone") => {
+                                      updateMappingEntry(placeholder, {
+                                        ...mapping,
+                                        source: "lead_field",
+                                        field: value
+                                      });
+                                    }}
+                                  >
+                                    <SelectTrigger>
+                                      <SelectValue placeholder="Choose field" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      {leadFieldOptions.map((option) => (
+                                        <SelectItem key={option.value} value={option.value}>
+                                          {option.label}
+                                        </SelectItem>
+                                      ))}
+                                    </SelectContent>
+                                  </Select>
+                                )}
+                                {mapping.source === "custom_attribute" && (
+                                  <Select
+                                    value={mapping.attribute ?? (customAttributeKeys[0] ?? "")}
+                                    onValueChange={(value: string) => {
+                                      updateMappingEntry(placeholder, {
+                                        ...mapping,
+                                        source: "custom_attribute",
+                                        attribute: value
+                                      });
+                                    }}
+                                  >
+                                    <SelectTrigger>
+                                      <SelectValue placeholder={customAttributeKeys.length === 0 ? "No custom attributes" : "Choose attribute"} />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      {customAttributeKeys.length === 0 ? (
+                                        <SelectItem value="" disabled>
+                                          No custom attributes available
+                                        </SelectItem>
+                                      ) : (
+                                        customAttributeKeys.map((key) => (
+                                          <SelectItem key={key} value={key}>
+                                            {key}
+                                          </SelectItem>
+                                        ))
+                                      )}
+                                    </SelectContent>
+                                  </Select>
+                                )}
+                                {mapping.source === "static" && (
+                                  <Input
+                                    value={mapping.value ?? ""}
+                                    onChange={(event) => {
+                                      updateMappingEntry(placeholder, {
+                                        ...mapping,
+                                        source: "static",
+                                        value: event.target.value
+                                      });
+                                    }}
+                                    placeholder="Enter value"
+                                  />
+                                )}
+                              </div>
+                              <div className="space-y-2">
+                                <Label className="text-xs uppercase tracking-wide text-slate-500">Fallback (optional)</Label>
+                                <Input
+                                  value={mapping.fallback_value ?? ""}
+                                  onChange={(event) => {
+                                    updateMappingEntry(placeholder, {
+                                      ...mapping,
+                                      fallback_value: event.target.value
+                                    });
+                                  }}
+                                  placeholder="Value to use if selected data is missing"
+                                />
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
 
                 {/* Recipients */}
                 <div className="space-y-3">

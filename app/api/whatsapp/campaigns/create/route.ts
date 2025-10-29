@@ -21,8 +21,100 @@ export async function POST(req: NextRequest) {
       campaign_name,
       template_id,
       lead_ids = [],
-      scheduled_at
+      scheduled_at,
+      variable_mapping: rawVariableMapping
     } = body;
+
+    const allowedLeadFields = new Set(["name", "email", "phone"]);
+
+    const sanitizePlaceholderKey = (key: string) => {
+      if (!key) return null;
+      const cleaned = key.replace(/[{\s}]/g, "");
+      return /^\d+$/.test(cleaned) ? cleaned : null;
+    };
+
+    let variableMapping: Record<string, any> | null = null;
+
+    if (typeof rawVariableMapping !== "undefined") {
+      if (!rawVariableMapping || typeof rawVariableMapping !== "object" || Array.isArray(rawVariableMapping)) {
+        return NextResponse.json(
+          { success: false, error: "variable_mapping must be an object keyed by placeholder number" },
+          { status: 400 }
+        );
+      }
+
+      const sanitizedMapping: Record<string, any> = {};
+
+      for (const [rawKey, config] of Object.entries(rawVariableMapping)) {
+        const placeholderKey = sanitizePlaceholderKey(rawKey);
+        if (!placeholderKey) {
+          return NextResponse.json(
+            { success: false, error: `Invalid placeholder key: ${rawKey}` },
+            { status: 400 }
+          );
+        }
+
+        if (!config || typeof config !== "object" || Array.isArray(config)) {
+          return NextResponse.json(
+            { success: false, error: `Invalid mapping config for placeholder ${rawKey}` },
+            { status: 400 }
+          );
+        }
+
+        const source = String((config as any).source || "").toLowerCase();
+        const fallbackValue = typeof (config as any).fallback_value === "string" ? (config as any).fallback_value.trim() || null : null;
+
+        if (!source || !["lead_field", "custom_attribute", "static"].includes(source)) {
+          return NextResponse.json(
+            { success: false, error: `Invalid source for placeholder ${rawKey}` },
+            { status: 400 }
+          );
+        }
+
+        if (source === "lead_field") {
+          const field = String((config as any).field || "").toLowerCase();
+          if (!allowedLeadFields.has(field)) {
+            return NextResponse.json(
+              { success: false, error: `Invalid lead field for placeholder ${rawKey}` },
+              { status: 400 }
+            );
+          }
+          sanitizedMapping[placeholderKey] = {
+            source,
+            field,
+            fallback_value: fallbackValue
+          };
+        } else if (source === "custom_attribute") {
+          const attribute = String((config as any).attribute || "").trim();
+          if (!attribute) {
+            return NextResponse.json(
+              { success: false, error: `Missing attribute key for placeholder ${rawKey}` },
+              { status: 400 }
+            );
+          }
+          sanitizedMapping[placeholderKey] = {
+            source,
+            attribute,
+            fallback_value: fallbackValue
+          };
+        } else {
+          const value = typeof (config as any).value === "string" ? (config as any).value : null;
+          if (!value) {
+            return NextResponse.json(
+              { success: false, error: `Static value required for placeholder ${rawKey}` },
+              { status: 400 }
+            );
+          }
+          sanitizedMapping[placeholderKey] = {
+            source,
+            value,
+            fallback_value: fallbackValue
+          };
+        }
+      }
+
+      variableMapping = Object.keys(sanitizedMapping).length > 0 ? sanitizedMapping : null;
+    }
 
     // Validate required fields
     if (!ai_id || !campaign_name || !template_id) {
@@ -80,7 +172,7 @@ export async function POST(req: NextRequest) {
     // Validate leads belong to user and have phone numbers
     const { data: leads, error: leadsError } = await supabase
       .from("end_users")
-      .select("id, name, phone")
+      .select("id, name, email, phone, custom_attributes")
       .in("id", lead_ids)
       .eq("client_id", user.id)
       .not("phone", "is", null);
@@ -108,7 +200,8 @@ export async function POST(req: NextRequest) {
         target_leads: lead_ids,
         total_recipients: leads.length,
         status: campaignStatus,
-        scheduled_at: scheduled_at || null
+        scheduled_at: scheduled_at || null,
+        variable_mapping: variableMapping
       })
       .select()
       .single();

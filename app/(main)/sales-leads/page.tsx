@@ -21,6 +21,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Separator } from "@/components/ui/separator"
+import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
@@ -65,9 +66,37 @@ type LeadRow = {
   hubspot_synched: boolean; // Now available for all sources
   hubspot_contact_id?: string;
   source?: string; // 'chat' or 'end_users'
+  custom_attributes?: Record<string, any> | null;
 };
 
 import { supabase } from "@/lib/supabase";
+
+const sanitizeAttributeKey = (header: string) => {
+  const normalized = header.trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+  return normalized || "custom_field";
+};
+
+const formatAttributeLabel = (key: string) => {
+  const label = key
+    .split("_")
+    .filter(Boolean)
+    .map((segment) => segment.charAt(0).toUpperCase() + segment.slice(1))
+    .join(" ");
+  return label || key;
+};
+
+const formatAttributeValue = (value: any) => {
+  if (value === null || typeof value === "undefined") return "-";
+  if (Array.isArray(value)) {
+    return value.length > 0 ? value.join(", ") : "-";
+  }
+  if (typeof value === "object") {
+    const stringified = JSON.stringify(value);
+    return stringified === "{}" ? "-" : stringified;
+  }
+  const stringValue = String(value).trim();
+  return stringValue.length > 0 ? stringValue : "-";
+};
 
 export default function SalesLeadsPage() {
   const { user, loading: userLoading } = useUser();
@@ -77,6 +106,7 @@ export default function SalesLeadsPage() {
   const [loading, setLoading] = useState(true);
   const [hubspotConnectionByAi, setHubspotConnectionByAi] = useState<Record<string, boolean>>({});
   const [query, setQuery] = useState("");
+  const [customColumns, setCustomColumns] = useState<string[]>([]);
 
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
@@ -88,6 +118,12 @@ export default function SalesLeadsPage() {
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [editingLead, setEditingLead] = useState<any>(null);
   const [selectedAiForEdit, setSelectedAiForEdit] = useState<string>("");
+  const [editingName, setEditingName] = useState<string>("");
+  const [editingEmail, setEditingEmail] = useState<string>("");
+  const [editingPhone, setEditingPhone] = useState<string>("");
+  const [editingCustomAttributes, setEditingCustomAttributes] = useState<Record<string, string>>({});
+  const [newAttributeKey, setNewAttributeKey] = useState<string>("");
+  const [newAttributeValue, setNewAttributeValue] = useState<string>("");
 
   // Memoized fetch function for use in both useEffect and refresh button
   const fetchLeadsAndAIs = React.useCallback(async () => {
@@ -103,7 +139,7 @@ export default function SalesLeadsPage() {
           .eq("user_id", user.id),
         supabase
           .from("end_users")
-          .select("id, name, email, phone, ai_id, hubspot_synched, hubspot_contact_id, created_at")
+          .select("id, name, email, phone, ai_id, hubspot_synched, hubspot_contact_id, created_at, custom_attributes")
           .eq("client_id", user.id)
       ]);
 
@@ -116,16 +152,21 @@ export default function SalesLeadsPage() {
         const chatLeadsWithEndUserIds = chatHistoryResult.data.filter(l => l.end_user_id);
         let syncStatusMap: Record<string, boolean> = {};
         
+        let customAttrMap: Record<string, Record<string, any> | null> = {};
+
         if (chatLeadsWithEndUserIds.length > 0) {
           const endUserIds = chatLeadsWithEndUserIds.map(l => l.end_user_id);
           const { data: syncData } = await supabase
             .from("end_users")
-            .select("id, hubspot_synched")
+            .select("id, hubspot_synched, custom_attributes")
             .in("id", endUserIds);
           
           if (syncData) {
             syncStatusMap = Object.fromEntries(
               syncData.map((record: any) => [record.id, record.hubspot_synched])
+            );
+            customAttrMap = Object.fromEntries(
+              syncData.map((record: any) => [record.id, record.custom_attributes || null])
             );
           }
         }
@@ -133,6 +174,7 @@ export default function SalesLeadsPage() {
         allLeads.push(...chatHistoryResult.data.map(lead => ({
           ...lead,
           hubspot_synched: lead.end_user_id ? syncStatusMap[lead.end_user_id] : false,
+          custom_attributes: lead.end_user_id ? customAttrMap[lead.end_user_id] || null : null,
           source: 'chat'
         })));
       }
@@ -173,7 +215,8 @@ export default function SalesLeadsPage() {
             end_user_id: endUser.id,
             hubspot_synched: endUser.hubspot_synched,
             hubspot_contact_id: endUser.hubspot_contact_id,
-            source: 'end_users'
+            source: 'end_users',
+            custom_attributes: endUser.custom_attributes || null
           }));
 
         allLeads.push(...uniqueEndUsers);
@@ -207,7 +250,20 @@ export default function SalesLeadsPage() {
         return true;
       });
 
-      setLeads(deduped);
+      const customKeys = new Set<string>();
+      deduped.forEach((row: any) => {
+        const attrs = row.custom_attributes;
+        if (attrs && typeof attrs === "object") {
+          Object.keys(attrs).forEach((key) => {
+            if (key) {
+              customKeys.add(key);
+            }
+          });
+        }
+      });
+
+      setCustomColumns(Array.from(customKeys).sort((a, b) => a.localeCompare(b)));
+      setLeads(deduped as LeadRow[]);
 
       // Fetch per-AI HubSpot connection status
       try {
@@ -312,6 +368,21 @@ export default function SalesLeadsPage() {
         const email = emailIndex >= 0 ? columns[emailIndex] : null;
         const phone = phoneIndex >= 0 ? columns[phoneIndex] : null;
 
+        const customAttrs: Record<string, string> = {};
+        headers.forEach((header, idx) => {
+          if (idx === nameIndex || idx === emailIndex || idx === phoneIndex) return;
+          const value = columns[idx];
+          if (!value) return;
+          const baseKey = sanitizeAttributeKey(header);
+          let key = baseKey;
+          let counter = 1;
+          while (Object.prototype.hasOwnProperty.call(customAttrs, key)) {
+            counter += 1;
+            key = `${baseKey}_${counter}`;
+          }
+          customAttrs[key] = value;
+        });
+
         // Skip empty rows
         if (!name && !email && !phone) continue;
 
@@ -322,7 +393,7 @@ export default function SalesLeadsPage() {
         }
 
         // Create lead object for end_users table
-        const lead = {
+        const lead: Record<string, any> = {
           client_id: user.id, // user.id maps to client_id in end_users
           name: name || null,
           email: email || null,
@@ -331,6 +402,10 @@ export default function SalesLeadsPage() {
           hubspot_synched: false, // Not synced initially
           hubspot_contact_id: null,
         };
+
+        if (Object.keys(customAttrs).length > 0) {
+          lead.custom_attributes = customAttrs;
+        }
 
         leadsToInsert.push(lead);
         validLeads++;
@@ -387,16 +462,31 @@ export default function SalesLeadsPage() {
     try {
       setLoading(true);
 
-      // Determine AI ID to assign
-      let aiIdToAssign = null;
-      if (selectedAiForEdit !== "none") {
-        aiIdToAssign = selectedAiForEdit;
-      }
+      const nameValue = editingName.trim() || null;
+      const emailValue = editingEmail.trim() || null;
+      const phoneValue = editingPhone.trim() || null;
 
-      // Update the lead in end_users table
+      const aiIdToAssign = selectedAiForEdit === "none" ? null : selectedAiForEdit;
+
+      const normalizedCustomAttrs: Record<string, string> = {};
+      Object.entries(editingCustomAttributes).forEach(([key, value]) => {
+        const trimmed = value ? value.trim() : "";
+        if (trimmed) {
+          normalizedCustomAttrs[key] = trimmed;
+        }
+      });
+
+      const updatePayload: Record<string, any> = {
+        ai_id: aiIdToAssign,
+        name: nameValue,
+        email: emailValue,
+        phone: phoneValue,
+        custom_attributes: Object.keys(normalizedCustomAttrs).length > 0 ? normalizedCustomAttrs : {}
+      };
+
       const { error } = await supabase
         .from('end_users')
-        .update({ ai_id: aiIdToAssign })
+        .update(updatePayload)
         .eq('id', editingLead.end_user_id)
         .eq('client_id', user.id);
 
@@ -410,6 +500,12 @@ export default function SalesLeadsPage() {
       setEditDialogOpen(false);
       setEditingLead(null);
       setSelectedAiForEdit("");
+      setEditingName("");
+      setEditingEmail("");
+      setEditingPhone("");
+      setEditingCustomAttributes({});
+      setNewAttributeKey("");
+      setNewAttributeValue("");
 
       // Refresh the leads list
       await fetchLeadsAndAIs();
@@ -426,7 +522,70 @@ export default function SalesLeadsPage() {
   const openEditDialog = (lead: any) => {
     setEditingLead(lead);
     setSelectedAiForEdit(lead.ai_id || "none");
+    setEditingName(lead.name || "");
+    setEditingEmail(lead.email || "");
+    setEditingPhone(lead.phone || "");
+
+    const existingAttrs: Record<string, string> = {};
+    customColumns.forEach((key) => {
+      const value = lead.custom_attributes?.[key];
+      if (typeof value === "string") {
+        existingAttrs[key] = value;
+      } else if (Array.isArray(value)) {
+        existingAttrs[key] = value.join(", ");
+      } else if (typeof value === "number" || typeof value === "boolean") {
+        existingAttrs[key] = String(value);
+      } else {
+        existingAttrs[key] = value ? JSON.stringify(value) : "";
+      }
+    });
+    setEditingCustomAttributes(existingAttrs);
+    setNewAttributeKey("");
+    setNewAttributeValue("");
+
     setEditDialogOpen(true);
+  };
+
+  const handleCustomAttributeChange = (key: string, value: string) => {
+    setEditingCustomAttributes((prev) => ({
+      ...prev,
+      [key]: value
+    }));
+  };
+
+  const handleRemoveCustomAttribute = (key: string) => {
+    setEditingCustomAttributes((prev) => {
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  };
+
+  const addNewCustomAttribute = () => {
+    const sanitizedKey = sanitizeAttributeKey(newAttributeKey);
+    if (!newAttributeKey.trim()) {
+      toast.error("Attribute name cannot be empty");
+      return;
+    }
+    if (!sanitizedKey) {
+      toast.error("Provide a valid attribute name (letters and numbers only)");
+      return;
+    }
+    const value = newAttributeValue.trim();
+    if (!value) {
+      toast.error("Provide a value for the attribute");
+      return;
+    }
+    setEditingCustomAttributes((prev) => ({
+      ...prev,
+      [sanitizedKey]: value
+    }));
+    setCustomColumns((prev) => {
+      if (prev.includes(sanitizedKey)) return prev;
+      return [...prev, sanitizedKey].sort((a, b) => a.localeCompare(b));
+    });
+    setNewAttributeKey("");
+    setNewAttributeValue("");
   };
 
   useEffect(() => {
@@ -457,13 +616,21 @@ export default function SalesLeadsPage() {
     return (
       (l.name || "").toLowerCase().includes(q) ||
       (l.email || "").toLowerCase().includes(q) ||
-      (l.phone || "").toLowerCase().includes(q) ||
-      (l.ai_name || "").toLowerCase().includes(q)
+      (l.phone || "").includes(query) ||
+      (l.ai_name || "").toLowerCase().includes(q) ||
+      customColumns.some((key) => {
+        const value = l.custom_attributes?.[key];
+        if (value === null || typeof value === "undefined") return false;
+        if (typeof value === "string") return value.toLowerCase().includes(q);
+        if (Array.isArray(value)) return value.join(" ").toLowerCase().includes(q);
+        return JSON.stringify(value).toLowerCase().includes(q);
+      })
     );
   });
   const totalLeads = filteredLeads.length;
   const syncedCount = filteredLeads.filter((l) => !!l.hubspot_synched).length;
   const unsyncedCount = totalLeads - syncedCount;
+  const totalColumns = customColumns.length + 6;
 
   if (loading || hubspotConnected === null) {
     return <div className="p-6 text-center">Loading leads...</div>;
@@ -614,6 +781,11 @@ export default function SalesLeadsPage() {
                         <TableHead className="bg-white sticky top-0 z-10">Email</TableHead>
                         <TableHead className="bg-white sticky top-0 z-10">Phone</TableHead>
                         <TableHead className="bg-white sticky top-0 z-10">AI</TableHead>
+                        {customColumns.map((column) => (
+                          <TableHead key={column} className="bg-white sticky top-0 z-10">
+                            {formatAttributeLabel(column)}
+                          </TableHead>
+                        ))}
                         <TableHead className="bg-white sticky top-0 z-10">Status</TableHead>
                         <TableHead className="bg-white sticky top-0 z-10 text-right">Actions</TableHead>
                       </TableRow>
@@ -621,7 +793,7 @@ export default function SalesLeadsPage() {
                     <TableBody>
                       {searchedLeads.length === 0 ? (
                         <TableRow>
-                          <TableCell colSpan={6} className="text-center py-10 text-muted-foreground">
+                          <TableCell colSpan={totalColumns} className="text-center py-10 text-muted-foreground">
                             No leads found.
                           </TableCell>
                         </TableRow>
@@ -634,6 +806,9 @@ export default function SalesLeadsPage() {
                             <TableCell>
                               {lead.ai_name ? <Badge variant="outline">{lead.ai_name}</Badge> : "-"}
                             </TableCell>
+                            {customColumns.map((column) => (
+                              <TableCell key={column}>{formatAttributeValue(lead.custom_attributes?.[column])}</TableCell>
+                            ))}
                             <TableCell>
                               {lead.hubspot_synched ? (
                                 <Badge className="bg-emerald-100 text-emerald-800 hover:bg-emerald-100">Synced</Badge>
@@ -827,37 +1002,92 @@ export default function SalesLeadsPage() {
 
       {/* Edit Lead Dialog */}
       <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
-        <DialogContent className="sm:max-w-[400px]">
+        <DialogContent className="sm:max-w-[500px]">
           <DialogHeader>
             <DialogTitle>Edit Lead</DialogTitle>
             <DialogDescription>
-              Change the AI assignment for this lead.
+              Update contact details, AI assignment, and custom attributes.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
-            <div className="space-y-2">
-              <label className="text-sm font-medium">AI Assignment:</label>
-              <Select value={selectedAiForEdit} onValueChange={setSelectedAiForEdit}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Choose AI" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">No AI assignment</SelectItem>
-                  {aiOptions.filter(ai => ai.value !== "all").map((ai) => (
-                    <SelectItem key={ai.value} value={ai.value}>
-                      {ai.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+            <div className="grid grid-cols-1 gap-3">
+              <div className="space-y-1">
+                <Label className="text-xs uppercase tracking-wide text-slate-500">Name</Label>
+                <Input value={editingName} onChange={(e) => setEditingName(e.target.value)} placeholder="Lead name" />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs uppercase tracking-wide text-slate-500">Email</Label>
+                <Input value={editingEmail} onChange={(e) => setEditingEmail(e.target.value)} placeholder="Email" />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs uppercase tracking-wide text-slate-500">Phone</Label>
+                <Input value={editingPhone} onChange={(e) => setEditingPhone(e.target.value)} placeholder="Phone number" />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs uppercase tracking-wide text-slate-500">AI Assignment</Label>
+                <Select value={selectedAiForEdit} onValueChange={setSelectedAiForEdit}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Choose AI" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">No AI assignment</SelectItem>
+                    {aiOptions.filter(ai => ai.value !== "all").map((ai) => (
+                      <SelectItem key={ai.value} value={ai.value}>
+                        {ai.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
 
-            {editingLead && (
-              <div className="bg-gray-50 rounded-lg p-3 text-sm">
-                <div className="font-medium">{editingLead.name || "Unnamed Lead"}</div>
-                <div className="text-muted-foreground">{editingLead.email || editingLead.phone || "No contact info"}</div>
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <Label className="text-sm font-medium">Custom Attributes</Label>
+                <span className="text-xs text-muted-foreground">Used for template variables</span>
               </div>
-            )}
+              <div className="space-y-3 max-h-48 overflow-y-auto pr-1">
+                {Object.keys(editingCustomAttributes).length === 0 && (
+                  <p className="text-xs text-muted-foreground">No custom attributes yet.</p>
+                )}
+                {Object.entries(editingCustomAttributes).map(([key, value]) => (
+                  <div key={key} className="grid grid-cols-1 sm:grid-cols-[120px_1fr_auto] gap-2 items-center">
+                    <div className="flex flex-col">
+                      <span className="text-xs font-semibold text-slate-600 uppercase">{formatAttributeLabel(key)}</span>
+                      <span className="text-[10px] text-muted-foreground">{key}</span>
+                    </div>
+                    <Input
+                      value={value}
+                      onChange={(e) => handleCustomAttributeChange(key, e.target.value)}
+                      placeholder="Value"
+                    />
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleRemoveCustomAttribute(key)}
+                    >
+                      Remove
+                    </Button>
+                  </div>
+                ))}
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-[140px_1fr_auto] gap-2 items-center">
+                <Input
+                  value={newAttributeKey}
+                  onChange={(e) => setNewAttributeKey(e.target.value)}
+                  placeholder="Attribute name"
+                />
+                <Input
+                  value={newAttributeValue}
+                  onChange={(e) => setNewAttributeValue(e.target.value)}
+                  placeholder="Attribute value"
+                />
+                <Button type="button" variant="outline" size="sm" onClick={addNewCustomAttribute}>
+                  Add
+                </Button>
+              </div>
+            </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setEditDialogOpen(false)}>
