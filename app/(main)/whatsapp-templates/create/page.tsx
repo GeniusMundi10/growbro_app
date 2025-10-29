@@ -13,7 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { toast } from "sonner";
-import { ArrowLeft, Save, Type, Image as ImageIcon, Video, FileText, MapPin, Bold, Italic, Code, UploadCloud, Loader2, Trash2, Plus } from "lucide-react";
+import { ArrowLeft, Save, Type, Image as ImageIcon, Video, FileText, MapPin, Bold, Italic, Code, UploadCloud, Loader2, Trash2, Plus, CurlyBraces } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { createClientComponentClient } from "@supabase/auth-helpers-nextjs";
@@ -44,6 +44,7 @@ export default function CreateTemplatePage() {
   const [headerMediaUrl, setHeaderMediaUrl] = useState("");
   const [bodyText, setBodyText] = useState("");
   const [footerText, setFooterText] = useState("");
+  const [bodyVariableExamples, setBodyVariableExamples] = useState<Record<string, string>>({});
   const [buttonLayout, setButtonLayout] = useState<ButtonLayout>("NONE");
   const [quickReplies, setQuickReplies] = useState<string[]>([""]);
   const [ctaPhoneEnabled, setCtaPhoneEnabled] = useState(false);
@@ -57,6 +58,7 @@ export default function CreateTemplatePage() {
   const [headerMediaFileName, setHeaderMediaFileName] = useState<string | null>(null);
   const [headerMediaContentType, setHeaderMediaContentType] = useState<string | null>(null);
   const headerFileInputRef = useRef<HTMLInputElement | null>(null);
+  const bodyTextareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   useEffect(() => {
     const loadAis = async () => {
@@ -124,6 +126,63 @@ export default function CreateTemplatePage() {
       setCtaWebsiteUrl("");
     }
   }, [buttonLayout]);
+
+  const bodyPlaceholderNumbers = useMemo(() => {
+    const matches = Array.from(bodyText.matchAll(/{{\s*(\d+)\s*}}/g));
+    const numbers = Array.from(new Set(matches.map((match) => Number(match[1])))).filter((value) => !Number.isNaN(value));
+    numbers.sort((a, b) => a - b);
+    return numbers;
+  }, [bodyText]);
+
+  const bodyPlaceholders = useMemo(() => bodyPlaceholderNumbers.map((num) => `{{${num}}}`), [bodyPlaceholderNumbers]);
+
+  useEffect(() => {
+    setBodyVariableExamples((prev) => {
+      const next: Record<string, string> = {};
+      bodyPlaceholders.forEach((placeholder) => {
+        next[placeholder] = prev[placeholder] ?? "";
+      });
+      return next;
+    });
+  }, [bodyPlaceholders]);
+
+  const bodyPlaceholdersSequential = useMemo(
+    () => bodyPlaceholderNumbers.every((num, index) => num === index + 1),
+    [bodyPlaceholderNumbers]
+  );
+
+  const nextBodyPlaceholderLabel = useMemo(() => {
+    const last = bodyPlaceholderNumbers.length > 0 ? Math.max(...bodyPlaceholderNumbers) : 0;
+    return `{{${last + 1}}}`;
+  }, [bodyPlaceholderNumbers]);
+
+  const insertBodyVariable = () => {
+    const nextIndex = bodyPlaceholderNumbers.length > 0 ? Math.max(...bodyPlaceholderNumbers) + 1 : 1;
+    const placeholder = `{{${nextIndex}}}`;
+    const textarea = bodyTextareaRef.current;
+
+    if (textarea) {
+      const start = textarea.selectionStart ?? bodyText.length;
+      const end = textarea.selectionEnd ?? start;
+      const newValue = `${bodyText.slice(0, start)}${placeholder}${bodyText.slice(end)}`;
+      setBodyText(newValue);
+
+      requestAnimationFrame(() => {
+        const caretPosition = start + placeholder.length;
+        textarea.setSelectionRange(caretPosition, caretPosition);
+        textarea.focus();
+      });
+    } else {
+      setBodyText((prev) => prev + placeholder);
+    }
+  };
+
+  const handleBodyExampleChange = (placeholder: string, value: string) => {
+    setBodyVariableExamples((prev) => ({
+      ...prev,
+      [placeholder]: value,
+    }));
+  };
 
   const headerAcceptMap: Record<TemplateType, string> = {
     TEXT: "",
@@ -224,6 +283,19 @@ export default function CreateTemplatePage() {
     if (["IMAGE", "VIDEO", "DOCUMENT"].includes(templateType) && !headerMediaUrl.trim()) {
       toast.error("Provide a publicly accessible media URL for the header");
       return;
+    }
+
+    if (bodyPlaceholders.length > 0 && !bodyPlaceholdersSequential) {
+      toast.error("Body variables must be sequential like {{1}}, {{2}}, ...");
+      return;
+    }
+
+    if (bodyPlaceholders.length > 0) {
+      const missingExample = bodyPlaceholders.some((placeholder) => !bodyVariableExamples[placeholder]?.trim());
+      if (missingExample) {
+        toast.error("Provide example values for each body variable");
+        return;
+      }
     }
 
     let buttonType: ButtonLayout | null = buttonLayout === "NONE" ? null : buttonLayout;
@@ -336,6 +408,8 @@ export default function CreateTemplatePage() {
         header_media_url: headerMediaUrl || null,
         body_text: bodyText,
         footer_text: footerText || null,
+        body_examples: bodyPlaceholders.length > 0 ? bodyPlaceholders.map((placeholder) => bodyVariableExamples[placeholder].trim()) : [],
+        parameter_format: bodyPlaceholders.length > 0 ? "positional" : null,
         button_type: buttonType,
         buttons: buttonsPayload,
       };
@@ -650,8 +724,18 @@ export default function CreateTemplatePage() {
                   <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
                     <Code className="h-4 w-4" />
                   </Button>
-                  <div className="ml-auto text-xs text-gray-500">
-                    Add variables: {"{{1}}"}, {"{{2}}"}
+                  <div className="ml-auto flex items-center gap-3 text-xs text-gray-500">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 px-2"
+                      onClick={insertBodyVariable}
+                    >
+                      <CurlyBraces className="h-4 w-4 mr-1" />
+                      Insert variable
+                    </Button>
+                    <span>Next: {nextBodyPlaceholderLabel}</span>
                   </div>
                 </div>
                 <Textarea
@@ -660,8 +744,33 @@ export default function CreateTemplatePage() {
                   onChange={(e) => setBodyText(e.target.value)}
                   rows={6}
                   maxLength={1024}
+                  ref={bodyTextareaRef}
                 />
                 <p className="text-xs text-gray-500">{bodyText.length}/1024 characters</p>
+                {bodyPlaceholders.length > 0 && (
+                  <div className="space-y-3 rounded-md border border-emerald-100 bg-emerald-50/60 p-3">
+                    <div className="text-xs text-gray-700">
+                      Provide example values for Meta review. These are required for template approval.
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      {bodyPlaceholders.map((placeholder) => (
+                        <div key={placeholder} className="space-y-1">
+                          <Label className="text-xs font-medium text-gray-600">Example for {placeholder}</Label>
+                          <Input
+                            value={bodyVariableExamples[placeholder] ?? ""}
+                            onChange={(e) => handleBodyExampleChange(placeholder, e.target.value)}
+                            placeholder="e.g., Jessica"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                    {!bodyPlaceholdersSequential && (
+                      <p className="text-xs text-red-600">
+                        Variables must be numbered sequentially starting from {"{{1}}"}. Adjust your message before submitting.
+                      </p>
+                    )}
+                  </div>
+                )}
               </CardContent>
             </Card>
 

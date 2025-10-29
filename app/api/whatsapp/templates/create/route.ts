@@ -26,6 +26,8 @@ export async function POST(req: NextRequest) {
       header_text,
       header_media_url,
       footer_text,
+      body_examples,
+      parameter_format,
       button_type,
       buttons
     } = body;
@@ -103,10 +105,36 @@ export async function POST(req: NextRequest) {
     }
 
     // Add body component (required)
-    components.push({
+    const bodyComponent: any = {
       type: "BODY",
       text: body_text
-    });
+    };
+
+    const bodyExampleValues = Array.isArray(body_examples) ? body_examples.filter((value) => typeof value === "string" && value.trim() !== "") : [];
+    const normalizedParameterFormat = typeof parameter_format === "string" ? parameter_format.toLowerCase() : null;
+
+    if (bodyExampleValues.length > 0) {
+      if (normalizedParameterFormat === "named") {
+        bodyComponent.example = {
+          body_text_named_params: bodyExampleValues.map((example) => {
+            const [paramName, paramValue] = example.split(":");
+            if (!paramName || typeof paramValue === "undefined") {
+              return null;
+            }
+            return {
+              param_name: paramName.trim(),
+              example: paramValue.trim()
+            };
+          }).filter(Boolean)
+        };
+      } else {
+        bodyComponent.example = {
+          body_text: [bodyExampleValues]
+        };
+      }
+    }
+
+    components.push(bodyComponent);
 
     // Add footer component if provided
     if (footer_text) {
@@ -156,12 +184,16 @@ export async function POST(req: NextRequest) {
 
     // Submit template to Meta
     const metaUrl = `https://graph.facebook.com/v19.0/${integration.waba_id}/message_templates`;
-    const metaPayload = {
+    const metaPayload: Record<string, any> = {
       name: template_name,
       language,
       category: category.toUpperCase(),
       components
     };
+
+    if (normalizedParameterFormat) {
+      metaPayload.parameter_format = normalizedParameterFormat;
+    }
 
     const metaResponse = await fetch(metaUrl, {
       method: "POST",
@@ -187,6 +219,8 @@ export async function POST(req: NextRequest) {
         header_media_url,
         body_text,
         footer_text,
+        body_examples: bodyExampleValues,
+        parameter_format: normalizedParameterFormat,
         button_type,
         buttons,
         status: "DRAFT",
@@ -219,6 +253,8 @@ export async function POST(req: NextRequest) {
         header_media_url,
         body_text,
         footer_text,
+        body_examples: bodyExampleValues,
+        parameter_format: normalizedParameterFormat,
         button_type,
         buttons,
         status: "PENDING",
