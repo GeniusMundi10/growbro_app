@@ -321,33 +321,39 @@ export async function POST(req: NextRequest) {
     }
 
     // Store template in DB with PENDING status
+    const submissionTimestamp = new Date().toISOString();
+
+    const templateRecord = {
+      user_id: user.id,
+      ai_id,
+      template_name,
+      template_id: metaData.id,
+      category: category.toUpperCase(),
+      language,
+      header_type,
+      header_text,
+      header_media_url,
+      body_text,
+      footer_text,
+      body_examples: bodyExampleValues,
+      parameter_format: normalizedParameterFormat,
+      button_type,
+      buttons,
+      status: "PENDING",
+      meta_status: metaData.status || "PENDING",
+      rejection_reason: null,
+      submitted_at: submissionTimestamp,
+      updated_at: submissionTimestamp
+    };
+
     const { data: template, error: dbError } = await supabase
       .from("whatsapp_templates")
-      .insert({
-        user_id: user.id,
-        ai_id,
-        template_name,
-        template_id: metaData.id,
-        category: category.toUpperCase(),
-        language,
-        header_type,
-        header_text,
-        header_media_url,
-        body_text,
-        footer_text,
-        body_examples: bodyExampleValues,
-        parameter_format: normalizedParameterFormat,
-        button_type,
-        buttons,
-        status: "PENDING",
-        meta_status: metaData.status || "PENDING",
-        submitted_at: new Date().toISOString()
-      })
+      .upsert(templateRecord, { onConflict: "user_id,ai_id,template_name" })
       .select()
       .single();
 
     if (dbError) {
-      console.error("[Templates] DB insert error:", dbError);
+      console.error("[Templates] DB upsert error:", dbError);
       return NextResponse.json(
         { success: false, error: "Template created on Meta but failed to save locally" },
         { status: 500 }
