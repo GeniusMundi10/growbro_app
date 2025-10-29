@@ -346,16 +346,37 @@ export async function POST(req: NextRequest) {
       updated_at: submissionTimestamp
     };
 
-    const { data: template, error: dbError } = await supabase
+    const { data: upsertData, error: dbError } = await supabase
       .from("whatsapp_templates")
       .upsert(templateRecord, { onConflict: "user_id,ai_id,template_name" })
-      .select()
-      .single();
+      .select();
 
     if (dbError) {
       console.error("[Templates] DB upsert error:", dbError);
       return NextResponse.json(
         { success: false, error: "Template created on Meta but failed to save locally" },
+        { status: 500 }
+      );
+    }
+
+    let template = Array.isArray(upsertData) ? upsertData[0] : null;
+
+    if (!template) {
+      const { data: fetchedTemplate } = await supabase
+        .from("whatsapp_templates")
+        .select("*")
+        .eq("user_id", user.id)
+        .eq("ai_id", ai_id)
+        .eq("template_name", template_name)
+        .order("updated_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      template = fetchedTemplate ?? null;
+    }
+
+    if (!template) {
+      return NextResponse.json(
+        { success: false, error: "Template saved but could not be retrieved" },
         { status: 500 }
       );
     }
