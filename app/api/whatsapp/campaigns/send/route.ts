@@ -126,6 +126,7 @@ export async function POST(req: NextRequest) {
           body_text,
           header_type,
           header_text,
+          header_media_url,
           footer_text,
           buttons
         )
@@ -247,6 +248,50 @@ export async function POST(req: NextRequest) {
 
     const metaUrl = `https://graph.facebook.com/v19.0/${integration.phone_number_id}/messages`;
 
+    const resolveHeaderComponent = () => {
+      if (!template) return null;
+      const mediaUrl = template.header_media_url;
+      if (!mediaUrl) return null;
+      const headerType = (template.header_type || "").toUpperCase();
+      if (headerType === "IMAGE") {
+        return {
+          type: "header",
+          parameters: [
+            {
+              type: "image",
+              image: { link: mediaUrl }
+            }
+          ]
+        };
+      }
+      if (headerType === "VIDEO") {
+        return {
+          type: "header",
+          parameters: [
+            {
+              type: "video",
+              video: { link: mediaUrl }
+            }
+          ]
+        };
+      }
+      if (headerType === "DOCUMENT") {
+        const fileName = mediaUrl.split("/").pop() || "document.pdf";
+        return {
+          type: "header",
+          parameters: [
+            {
+              type: "document",
+              document: { link: mediaUrl, filename: fileName }
+            }
+          ]
+        };
+      }
+      return null;
+    };
+
+    const headerComponent = resolveHeaderComponent();
+
     for (const message of messages) {
       try {
         // Format phone number (remove + if present, ensure it starts with country code)
@@ -295,13 +340,21 @@ export async function POST(req: NextRequest) {
           }
         };
 
+        const templateComponents: any[] = [];
+
+        if (headerComponent) {
+          templateComponents.push(headerComponent);
+        }
+
         if (personalization.parameters.length > 0) {
-          payload.template.components = [
-            {
-              type: "body",
-              parameters: personalization.parameters
-            }
-          ];
+          templateComponents.push({
+            type: "body",
+            parameters: personalization.parameters
+          });
+        }
+
+        if (templateComponents.length > 0) {
+          payload.template.components = templateComponents;
         }
 
         const response = await fetch(metaUrl, {

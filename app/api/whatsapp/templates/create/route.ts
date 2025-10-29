@@ -2,6 +2,61 @@ import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { createRouteHandlerClient } from "@supabase/auth-helpers-nextjs";
 
+const MEDIA_HEADER_TYPES = new Set(["IMAGE", "VIDEO", "DOCUMENT"]);
+
+const inferFileNameFromUrl = (url: string, fallback: string): string => {
+  try {
+    const parsed = new URL(url);
+    const pathname = parsed.pathname;
+    const name = pathname.split("/").filter(Boolean).pop();
+    if (!name) return fallback;
+    return name;
+  } catch {
+    const sanitized = url.split("?")[0];
+    const name = sanitized.split("/").filter(Boolean).pop();
+    return name || fallback;
+  }
+};
+
+const uploadHeaderMediaToMeta = async (
+  mediaUrl: string,
+  headerType: "IMAGE" | "VIDEO" | "DOCUMENT",
+  wabaId: string,
+  businessToken: string
+): Promise<string> => {
+  const response = await fetch(mediaUrl);
+  if (!response.ok) {
+    throw new Error("Failed to download header media from storage");
+  }
+
+  const arrayBuffer = await response.arrayBuffer();
+  const contentType = response.headers.get("content-type") ||
+    (headerType === "IMAGE" ? "image/jpeg" : headerType === "VIDEO" ? "video/mp4" : "application/pdf");
+  const fileName = inferFileNameFromUrl(mediaUrl, `sample.${headerType.toLowerCase()}`);
+
+  const blob = new Blob([arrayBuffer], { type: contentType });
+  const formData = new FormData();
+  formData.append("messaging_product", "whatsapp");
+  formData.append("type", headerType.toLowerCase());
+  formData.append("file", blob, fileName);
+
+  const uploadResponse = await fetch(`https://graph.facebook.com/v19.0/${wabaId}/uploads`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${businessToken}`
+    },
+    body: formData
+  });
+
+  const uploadData = await uploadResponse.json().catch(() => ({}));
+
+  if (!uploadResponse.ok || !uploadData?.id) {
+    throw new Error(uploadData?.error?.message || "Failed to upload header media sample to Meta");
+  }
+
+  return uploadData.id as string;
+};
+
 /**
  * POST /api/whatsapp/templates/create
  * Creates a new WhatsApp message template and submits it to Meta for approval
@@ -86,21 +141,40 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Build Meta API template payload
     const components: any[] = [];
+    let headerUploadHandle: string | null = null;
 
-    // Add header component if provided
+    if (header_type && MEDIA_HEADER_TYPES.has(header_type) && header_media_url) {
+      try {
+        headerUploadHandle = await uploadHeaderMediaToMeta(
+          header_media_url,
+          header_type as "IMAGE" | "VIDEO" | "DOCUMENT",
+          integration.waba_id,
+          integration.business_token
+        );
+      } catch (uploadError: any) {
+        console.error("[Templates] Header sample upload failed", uploadError);
+        return NextResponse.json(
+          { success: false, error: uploadError?.message || "Failed to provide sample media for header" },
+          { status: 400 }
+        );
+      }
+    }
+
+    // Build Meta API template payload
     if (header_type && (header_text || header_media_url)) {
       const headerComponent: any = { type: "HEADER" };
-      
+
       if (header_type === "TEXT" && header_text) {
         headerComponent.format = "TEXT";
         headerComponent.text = header_text;
-      } else if (["IMAGE", "VIDEO", "DOCUMENT"].includes(header_type) && header_media_url) {
+      } else if (MEDIA_HEADER_TYPES.has(header_type) && header_media_url) {
         headerComponent.format = header_type;
-        headerComponent.example = { header_handle: [header_media_url] };
+        if (headerUploadHandle) {
+          headerComponent.example = { header_handle: [headerUploadHandle] };
+        }
       }
-      
+
       components.push(headerComponent);
     }
 
