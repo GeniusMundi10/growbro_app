@@ -280,6 +280,7 @@ export async function POST(req: NextRequest) {
     const metaResponse = await fetch(metaUrl.toString(), {
       method: "POST",
       headers: {
+        "Authorization": `Bearer ${integration.business_token}`,
         "Content-Type": "application/json"
       },
       body: JSON.stringify(metaPayload)
