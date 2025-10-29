@@ -37,6 +37,7 @@ interface Chat {
   last_customer_message_at?: string;
   last_message?: string; // Last message preview
   last_message_at?: string; // Timestamp of last message
+  channel?: "whatsapp" | "website";
   [key: string]: any; // Allow additional properties
 }
 
@@ -47,17 +48,46 @@ const WhatsAppIcon = ({ className = "h-4 w-4" }: { className?: string }) => (
   </svg>
 );
 
+const extractPlatformFromMetadata = (metadata: any): string | null => {
+  if (!metadata) return null;
+  let metaObj: any = metadata;
+  if (typeof metadata === "string") {
+    try {
+      metaObj = JSON.parse(metadata);
+    } catch {
+      metaObj = null;
+    }
+  }
+  if (!metaObj || typeof metaObj !== "object") return null;
+  const platform = metaObj.platform || metaObj.source;
+  return typeof platform === "string" ? platform.toLowerCase() : null;
+};
+
+const determineChannel = (chat: Chat | null, messages: any[] = []): "whatsapp" | "website" => {
+  const existingChannel = chat?.channel?.toLowerCase();
+  if (existingChannel === "whatsapp") {
+    return "whatsapp";
+  }
+
+  if (messages.length > 0) {
+    if (messages.some((m: any) => (m?.message_type || "").toLowerCase() === "whatsapp")) {
+      return "whatsapp";
+    }
+    if (messages.some((m: any) => extractPlatformFromMetadata(m?.metadata) === "whatsapp")) {
+      return "whatsapp";
+    }
+  }
+
+  if (chat?.phone && chat.phone !== "Anonymous" && (!chat?.email || chat.email === "Anonymous")) {
+    return "whatsapp";
+  }
+
+  return "website";
+};
+
 // Helper to check if conversation is from WhatsApp
 const isWhatsAppConversation = (chat: Chat | null, messages: any[] = []) => {
-  // Check if any message has message_type === 'whatsapp'
-  if (messages.length > 0 && messages.some((m: any) => m.message_type === 'whatsapp')) {
-    return true;
-  }
-  // Check if phone number exists and no email (WhatsApp users typically don't have email)
-  if (chat?.phone && chat.phone !== 'Anonymous' && (!chat?.email || chat.email === 'Anonymous')) {
-    return true;
-  }
-  return false;
+  return determineChannel(chat, messages) === "whatsapp";
 };
 
 function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, onInterventionToggle }: { chat: Chat | null; onBack?: () => void; onEmailSummary?: (chat: Chat) => void; sendingSummaryId?: string | null; onInterventionToggle?: (chatId: string, enabled: boolean) => void }) {
@@ -917,7 +947,30 @@ export default function ChatHistoryPage() {
               .select("*")
               .eq("client_id", user.id)
               .order("date", { ascending: false });
-            if (freshChats) setChats(freshChats);
+            if (freshChats) {
+              const chatsWithChannels = await Promise.all(
+                freshChats.map(async (chat) => {
+                  const { data: lastMessage } = await (await import("@/lib/supabase")).supabase
+                    .from("messages")
+                    .select("content, message_type, metadata, timestamp")
+                    .eq("conversation_id", chat.chat_id)
+                    .order("timestamp", { ascending: false })
+                    .limit(1)
+                    .maybeSingle();
+
+                  const derivedChannel = determineChannel(chat as Chat, lastMessage ? [lastMessage] : []);
+
+                  return {
+                    ...chat,
+                    channel: derivedChannel,
+                    last_message: lastMessage?.content || chat.last_message || "No messages yet...",
+                    last_message_at: lastMessage?.timestamp || chat.last_message_at || chat.date
+                  } as Chat;
+                })
+              );
+
+              setChats(chatsWithChannels);
+            }
           }
         }
       } catch (error) {
@@ -947,15 +1000,20 @@ export default function ChatHistoryPage() {
           data.updated_conversations.map(async (chat: any) => {
             const { data: messages } = await (await import("@/lib/supabase")).supabase
               .from("messages")
-              .select("content")
+              .select("content, message_type, metadata, timestamp")
               .eq("conversation_id", chat.chat_id)
               .order("timestamp", { ascending: false })
               .limit(1);
-            
+
+            const lastMessage = messages?.[0];
+            const derivedChannel = determineChannel(chat as Chat, lastMessage ? [lastMessage] : []);
+
             return {
               ...chat,
-              last_message: messages?.[0]?.content || "No messages yet..."
-            };
+              channel: derivedChannel,
+              last_message: lastMessage?.content || "No messages yet...",
+              last_message_at: lastMessage?.timestamp || chat.last_message_at || chat.date
+            } as Chat;
           })
         );
         
@@ -978,6 +1036,8 @@ export default function ChatHistoryPage() {
                 unread_count: updated.unread_count,
                 last_customer_message_at: updated.last_customer_message_at,
                 last_message: updated.last_message,
+                last_message_at: updated.last_message_at || chat.last_message_at,
+                channel: updated.channel || chat.channel,
               };
             }
             return chat;
@@ -1021,6 +1081,9 @@ export default function ChatHistoryPage() {
               intervened_by: updatedSelected.intervened_by,
               unread_count: updatedSelected.unread_count,
               last_customer_message_at: updatedSelected.last_customer_message_at,
+              channel: updatedSelected.channel || selectedChat.channel,
+              last_message: updatedSelected.last_message || selectedChat.last_message,
+              last_message_at: updatedSelected.last_message_at || selectedChat.last_message_at,
             });
           }
         }
@@ -1050,16 +1113,20 @@ export default function ChatHistoryPage() {
           data.map(async (chat) => {
             const { data: messages } = await (await import("@/lib/supabase")).supabase
               .from("messages")
-              .select("content, timestamp")
+              .select("content, message_type, metadata, timestamp")
               .eq("conversation_id", chat.chat_id)
               .order("timestamp", { ascending: false })
               .limit(1);
+
+            const lastMessage = messages?.[0];
+            const derivedChannel = determineChannel(chat as Chat, lastMessage ? [lastMessage] : []);
             
             return {
               ...chat,
-              last_message: messages?.[0]?.content || "No messages yet...",
-              last_message_at: messages?.[0]?.timestamp || chat.date
-            };
+              channel: derivedChannel,
+              last_message: lastMessage?.content || "No messages yet...",
+              last_message_at: lastMessage?.timestamp || chat.date
+            } as Chat;
           })
         );
         
