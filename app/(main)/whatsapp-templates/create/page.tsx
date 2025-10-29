@@ -1,7 +1,7 @@
 "use client";
 export const dynamic = "force-dynamic";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useUser } from "@/context/UserContext";
 import { useRouter } from "next/navigation";
 import Header from "@/components/header";
@@ -56,6 +56,7 @@ export default function CreateTemplatePage() {
   const [headerUploadError, setHeaderUploadError] = useState<string | null>(null);
   const [headerMediaFileName, setHeaderMediaFileName] = useState<string | null>(null);
   const [headerMediaContentType, setHeaderMediaContentType] = useState<string | null>(null);
+  const headerFileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     const loadAis = async () => {
@@ -130,6 +131,14 @@ export default function CreateTemplatePage() {
     VIDEO: "video/mp4,video/3gpp,video/quicktime",
     DOCUMENT: "application/pdf",
     LOCATION: "",
+  };
+
+  const openHeaderFilePicker = () => {
+    if (!selectedAi) {
+      toast.error("Select a WhatsApp number before uploading media");
+      return;
+    }
+    headerFileInputRef.current?.click();
   };
 
   const handleHeaderFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -554,6 +563,15 @@ export default function CreateTemplatePage() {
 
                 {["IMAGE", "VIDEO", "DOCUMENT"].includes(templateType) && (
                   <div className="space-y-3">
+                    <input
+                      key={templateType}
+                      ref={headerFileInputRef}
+                      type="file"
+                      accept={headerAcceptMap[templateType]}
+                      onChange={handleHeaderFileChange}
+                      className="hidden"
+                      disabled={headerUploadLoading}
+                    />
                     <div className="border border-dashed border-gray-300 rounded-lg p-4">
                       <div className="flex items-center justify-between">
                         <div>
@@ -564,28 +582,19 @@ export default function CreateTemplatePage() {
                             {templateType === "DOCUMENT" && "Allowed: PDF up to 100MB"}
                           </p>
                         </div>
-                        <label className="relative inline-flex items-center">
-                          <input
-                            type="file"
-                            accept={headerAcceptMap[templateType]}
-                            onChange={handleHeaderFileChange}
-                            disabled={headerUploadLoading || !selectedAi}
-                            className="hidden"
-                          />
-                          <Button type="button" variant="outline" size="sm" disabled={headerUploadLoading || !selectedAi}>
-                            {headerUploadLoading ? (
-                              <>
-                                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                                Uploading...
-                              </>
-                            ) : (
-                              <>
-                                <UploadCloud className="h-4 w-4 mr-2" />
-                                Upload
-                              </>
-                            )}
-                          </Button>
-                        </label>
+                        <Button type="button" variant="outline" size="sm" disabled={headerUploadLoading} onClick={openHeaderFilePicker}>
+                          {headerUploadLoading ? (
+                            <>
+                              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                              Uploading...
+                            </>
+                          ) : (
+                            <>
+                              <UploadCloud className="h-4 w-4 mr-2" />
+                              Upload
+                            </>
+                          )}
+                        </Button>
                       </div>
                       {headerUploadError && (
                         <p className="text-xs text-red-500 mt-3">{headerUploadError}</p>
