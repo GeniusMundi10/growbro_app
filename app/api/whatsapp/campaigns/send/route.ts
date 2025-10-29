@@ -169,7 +169,6 @@ export async function POST(req: NextRequest) {
             .eq("id", message.id);
 
           sentCount++;
-          deliveredCount++; // Optimistically count as delivered (webhook will update)
 
           // Create or update conversation record
           const { data: existingConv } = await supabase
