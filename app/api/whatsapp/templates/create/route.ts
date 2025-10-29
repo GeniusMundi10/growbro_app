@@ -117,30 +117,38 @@ export async function POST(req: NextRequest) {
     }
 
     // Add buttons if provided
-    if (buttons && Array.isArray(buttons) && buttons.length > 0) {
+    if (button_type && Array.isArray(buttons) && buttons.length > 0) {
       const buttonComponent: any = { type: "BUTTONS", buttons: [] };
-      
-      buttons.forEach((btn: any) => {
-        if (btn.type === "QUICK_REPLY") {
-          buttonComponent.buttons.push({
-            type: "QUICK_REPLY",
-            text: btn.text
-          });
-        } else if (btn.type === "URL" && btn.url) {
-          buttonComponent.buttons.push({
-            type: "URL",
-            text: btn.text,
-            url: btn.url
-          });
-        } else if (btn.type === "PHONE_NUMBER" && btn.phone_number) {
-          buttonComponent.buttons.push({
-            type: "PHONE_NUMBER",
-            text: btn.text,
-            phone_number: btn.phone_number
-          });
-        }
-      });
-      
+
+      if (button_type === "QUICK_REPLY") {
+        buttons.forEach((btn: any) => {
+          if ((btn?.type || "").toUpperCase() === "QUICK_REPLY" && btn?.text) {
+            buttonComponent.buttons.push({
+              type: "QUICK_REPLY",
+              text: btn.text
+            });
+          }
+        });
+      } else if (button_type === "CALL_TO_ACTION") {
+        buttons.forEach((btn: any) => {
+          const normalizedType = (btn?.type || "").toUpperCase();
+          if (normalizedType === "PHONE_NUMBER" && btn?.text && btn?.phone_number) {
+            buttonComponent.buttons.push({
+              type: "PHONE_NUMBER",
+              text: btn.text,
+              phone_number: btn.phone_number
+            });
+          }
+          if (normalizedType === "URL" && btn?.text && btn?.url) {
+            buttonComponent.buttons.push({
+              type: "URL",
+              text: btn.text,
+              url: btn.url
+            });
+          }
+        });
+      }
+
       if (buttonComponent.buttons.length > 0) {
         components.push(buttonComponent);
       }

@@ -13,13 +13,14 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { toast } from "sonner";
-import { ArrowLeft, Save, Type, Image as ImageIcon, Video, FileText, MapPin, Bold, Italic, Code } from "lucide-react";
+import { ArrowLeft, Save, Type, Image as ImageIcon, Video, FileText, MapPin, Bold, Italic, Code, UploadCloud, Loader2, Trash2, Plus } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { createClientComponentClient } from "@supabase/auth-helpers-nextjs";
 
 type TemplateCategory = "UTILITY" | "MARKETING" | "AUTHENTICATION";
 type TemplateType = "TEXT" | "IMAGE" | "VIDEO" | "DOCUMENT" | "LOCATION";
-type ButtonAction = "NONE" | "CALL_TO_ACTION" | "QUICK_REPLY" | "PHONE_NUMBER" | "URL";
+type ButtonLayout = "NONE" | "QUICK_REPLY" | "CALL_TO_ACTION";
 
 interface WhatsAppNumber {
   id: string;
@@ -43,9 +44,18 @@ export default function CreateTemplatePage() {
   const [headerMediaUrl, setHeaderMediaUrl] = useState("");
   const [bodyText, setBodyText] = useState("");
   const [footerText, setFooterText] = useState("");
-  const [buttonAction, setButtonAction] = useState<ButtonAction>("NONE");
-  const [buttonText, setButtonText] = useState("");
-  const [buttonValue, setButtonValue] = useState("");
+  const [buttonLayout, setButtonLayout] = useState<ButtonLayout>("NONE");
+  const [quickReplies, setQuickReplies] = useState<string[]>([""]);
+  const [ctaPhoneEnabled, setCtaPhoneEnabled] = useState(false);
+  const [ctaPhoneText, setCtaPhoneText] = useState("");
+  const [ctaPhoneNumber, setCtaPhoneNumber] = useState("");
+  const [ctaWebsiteEnabled, setCtaWebsiteEnabled] = useState(false);
+  const [ctaWebsiteText, setCtaWebsiteText] = useState("");
+  const [ctaWebsiteUrl, setCtaWebsiteUrl] = useState("");
+  const [headerUploadLoading, setHeaderUploadLoading] = useState(false);
+  const [headerUploadError, setHeaderUploadError] = useState<string | null>(null);
+  const [headerMediaFileName, setHeaderMediaFileName] = useState<string | null>(null);
+  const [headerMediaContentType, setHeaderMediaContentType] = useState<string | null>(null);
 
   useEffect(() => {
     const loadAis = async () => {
@@ -82,10 +92,103 @@ export default function CreateTemplatePage() {
   useEffect(() => {
     if (templateType === "TEXT") {
       setHeaderMediaUrl("");
+      setHeaderMediaFileName(null);
+      setHeaderMediaContentType(null);
     } else if (["IMAGE", "VIDEO", "DOCUMENT"].includes(templateType)) {
       setHeaderText("");
     }
+    setHeaderUploadError(null);
   }, [templateType]);
+
+  useEffect(() => {
+    if (buttonLayout === "QUICK_REPLY") {
+      setCtaPhoneEnabled(false);
+      setCtaPhoneText("");
+      setCtaPhoneNumber("");
+      setCtaWebsiteEnabled(false);
+      setCtaWebsiteText("");
+      setCtaWebsiteUrl("");
+      if (quickReplies.length === 0) {
+        setQuickReplies([""]);
+      }
+    } else if (buttonLayout === "CALL_TO_ACTION") {
+      setQuickReplies([""]);
+    } else {
+      setQuickReplies([""]);
+      setCtaPhoneEnabled(false);
+      setCtaPhoneText("");
+      setCtaPhoneNumber("");
+      setCtaWebsiteEnabled(false);
+      setCtaWebsiteText("");
+      setCtaWebsiteUrl("");
+    }
+  }, [buttonLayout]);
+
+  const headerAcceptMap: Record<TemplateType, string> = {
+    TEXT: "",
+    IMAGE: "image/jpeg,image/png",
+    VIDEO: "video/mp4,video/3gpp,video/quicktime",
+    DOCUMENT: "application/pdf",
+    LOCATION: "",
+  };
+
+  const handleHeaderFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    if (!selectedAi) {
+      toast.error("Select a WhatsApp number before uploading media");
+      event.target.value = "";
+      return;
+    }
+
+    if (!headerAcceptMap[templateType]) {
+      toast.error("Selected template type does not support media uploads");
+      event.target.value = "";
+      return;
+    }
+
+    setHeaderUploadLoading(true);
+    setHeaderUploadError(null);
+
+    try {
+      const formData = new FormData();
+      formData.append("ai_id", selectedAi);
+      formData.append("header_type", templateType);
+      formData.append("file", file);
+
+      const uploadResp = await fetch("/api/whatsapp/templates/upload", {
+        method: "POST",
+        body: formData,
+      });
+
+      const uploadData = await uploadResp.json().catch(() => ({}));
+
+      if (!uploadResp.ok || !uploadData?.success || !uploadData?.url) {
+        const msg = uploadData?.error || "Failed to upload media";
+        throw new Error(msg);
+      }
+
+      setHeaderMediaUrl(uploadData.url);
+      setHeaderMediaFileName(uploadData.file_name || file.name);
+      setHeaderMediaContentType(uploadData.content_type || file.type);
+      toast.success("Media uploaded successfully");
+      event.target.value = "";
+    } catch (err: any) {
+      console.error("Media upload failed", err);
+      setHeaderUploadError(err?.message || "Failed to upload media");
+      toast.error(err?.message || "Failed to upload media");
+    } finally {
+      setHeaderUploadLoading(false);
+    }
+  };
+
+  const clearHeaderMedia = () => {
+    setHeaderMediaUrl("");
+    setHeaderMediaFileName(null);
+    setHeaderMediaContentType(null);
+    setHeaderUploadError(null);
+  };
 
   const handleSubmit = async () => {
     // Validation
@@ -114,6 +217,103 @@ export default function CreateTemplatePage() {
       return;
     }
 
+    let buttonType: ButtonLayout | null = buttonLayout === "NONE" ? null : buttonLayout;
+    let buttonsPayload: any[] | null = null;
+
+    if (buttonLayout === "QUICK_REPLY") {
+      const replies = quickReplies
+        .map((reply) => reply.trim())
+        .filter((reply) => reply.length > 0);
+
+      if (replies.length === 0) {
+        toast.error("Add at least one quick reply button");
+        return;
+      }
+
+      if (replies.length > 3) {
+        toast.error("You can add up to 3 quick reply buttons");
+        return;
+      }
+
+      if (replies.some((text) => text.length > 20)) {
+        toast.error("Quick reply text must be 20 characters or fewer");
+        return;
+      }
+
+      buttonsPayload = replies.map((text) => ({ type: "QUICK_REPLY", text }));
+    } else if (buttonLayout === "CALL_TO_ACTION") {
+      const ctaButtons: any[] = [];
+
+      if (ctaPhoneEnabled) {
+        const phoneLabel = ctaPhoneText.trim();
+        const phoneNumber = ctaPhoneNumber.trim();
+
+        if (!phoneLabel) {
+          toast.error("Provide button text for the phone call action");
+          return;
+        }
+
+        if (phoneLabel.length > 20) {
+          toast.error("Phone call button text must be 20 characters or fewer");
+          return;
+        }
+
+        if (!phoneNumber) {
+          toast.error("Provide a phone number for the call action");
+          return;
+        }
+
+        ctaButtons.push({
+          type: "PHONE_NUMBER",
+          text: phoneLabel,
+          phone_number: phoneNumber,
+        });
+      }
+
+      if (ctaWebsiteEnabled) {
+        const websiteLabel = ctaWebsiteText.trim();
+        const websiteUrl = ctaWebsiteUrl.trim();
+
+        if (!websiteLabel) {
+          toast.error("Provide button text for the website action");
+          return;
+        }
+
+        if (websiteLabel.length > 20) {
+          toast.error("Website button text must be 20 characters or fewer");
+          return;
+        }
+
+        if (!websiteUrl) {
+          toast.error("Provide a URL for the website action");
+          return;
+        }
+
+        if (!/^https?:\/\//i.test(websiteUrl)) {
+          toast.error("Website URL must start with http:// or https://");
+          return;
+        }
+
+        ctaButtons.push({
+          type: "URL",
+          text: websiteLabel,
+          url: websiteUrl,
+        });
+      }
+
+      if (ctaButtons.length === 0) {
+        toast.error("Enable at least one call-to-action button");
+        return;
+      }
+
+      if (ctaButtons.length > 2) {
+        toast.error("Call-to-action templates support up to 2 buttons (phone and website)");
+        return;
+      }
+
+      buttonsPayload = ctaButtons;
+    }
+
     setCreating(true);
     try {
       // Build payload for backend API
@@ -127,13 +327,8 @@ export default function CreateTemplatePage() {
         header_media_url: headerMediaUrl || null,
         body_text: bodyText,
         footer_text: footerText || null,
-        button_type: buttonAction === "NONE" ? null : buttonAction,
-        buttons: buttonAction === "NONE" ? null : [{
-          type: buttonAction === "CALL_TO_ACTION" ? "URL" : buttonAction === "PHONE_NUMBER" ? "PHONE_NUMBER" : "QUICK_REPLY",
-          text: buttonText,
-          url: buttonAction === "CALL_TO_ACTION" ? buttonValue : undefined,
-          phone_number: buttonAction === "PHONE_NUMBER" ? buttonValue : undefined
-        }]
+        button_type: buttonType,
+        buttons: buttonsPayload,
       };
 
       const resp = await fetch("/api/whatsapp/templates/create", {
@@ -358,14 +553,65 @@ export default function CreateTemplatePage() {
                 )}
 
                 {["IMAGE", "VIDEO", "DOCUMENT"].includes(templateType) && (
-                  <div className="space-y-2">
-                    <Input
-                      placeholder="https://example.com/path/to/file"
-                      value={headerMediaUrl}
-                      onChange={(e) => setHeaderMediaUrl(e.target.value)}
-                    />
-                    <p className="text-xs text-gray-500">
-                      Ensure the file is hosted over HTTPS and accessible to Meta for template review.
+                  <div className="space-y-3">
+                    <div className="border border-dashed border-gray-300 rounded-lg p-4">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-sm font-medium text-gray-700">Upload media file</p>
+                          <p className="text-xs text-gray-500 mt-1">
+                            {templateType === "IMAGE" && "Allowed: JPG, PNG up to 5MB"}
+                            {templateType === "VIDEO" && "Allowed: MP4, 3GPP, MOV up to 16MB"}
+                            {templateType === "DOCUMENT" && "Allowed: PDF up to 100MB"}
+                          </p>
+                        </div>
+                        <label className="relative inline-flex items-center">
+                          <input
+                            type="file"
+                            accept={headerAcceptMap[templateType]}
+                            onChange={handleHeaderFileChange}
+                            disabled={headerUploadLoading || !selectedAi}
+                            className="hidden"
+                          />
+                          <Button type="button" variant="outline" size="sm" disabled={headerUploadLoading || !selectedAi}>
+                            {headerUploadLoading ? (
+                              <>
+                                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                                Uploading...
+                              </>
+                            ) : (
+                              <>
+                                <UploadCloud className="h-4 w-4 mr-2" />
+                                Upload
+                              </>
+                            )}
+                          </Button>
+                        </label>
+                      </div>
+                      {headerUploadError && (
+                        <p className="text-xs text-red-500 mt-3">{headerUploadError}</p>
+                      )}
+                      {headerMediaUrl && (
+                        <div className="mt-4 rounded-md border border-gray-200 bg-gray-50 p-3 text-sm flex items-start justify-between">
+                          <div>
+                            <p className="font-medium text-gray-800">{headerMediaFileName || "Uploaded media"}</p>
+                            <p className="text-xs text-gray-500">{headerMediaContentType}</p>
+                            <a
+                              href={headerMediaUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="text-xs text-emerald-600 underline"
+                            >
+                              View uploaded file
+                            </a>
+                          </div>
+                          <Button type="button" variant="ghost" size="icon" onClick={clearHeaderMedia}>
+                            <Trash2 className="h-4 w-4 text-gray-500" />
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                    <p className="text-xs text-gray-400">
+                      Meta requires a publicly accessible HTTPS URL. Uploaded files are stored securely and made public for review.
                     </p>
                   </div>
                 )}
@@ -434,7 +680,7 @@ export default function CreateTemplatePage() {
                 <CardDescription>Add interactive buttons to your template</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                <RadioGroup value={buttonAction} onValueChange={(value) => setButtonAction(value as ButtonAction)}>
+                <RadioGroup value={buttonLayout} onValueChange={(value) => setButtonLayout(value as ButtonLayout)}>
                   <div className="space-y-2">
                     <div className="flex items-center space-x-2">
                       <RadioGroupItem value="NONE" id="none" />
@@ -442,44 +688,124 @@ export default function CreateTemplatePage() {
                     </div>
                     <div className="flex items-center space-x-2">
                       <RadioGroupItem value="CALL_TO_ACTION" id="cta" />
-                      <Label htmlFor="cta">Call to Action</Label>
+                      <Label htmlFor="cta">Call to Action (Phone / Website)</Label>
                     </div>
                     <div className="flex items-center space-x-2">
                       <RadioGroupItem value="QUICK_REPLY" id="quick" />
-                      <Label htmlFor="quick">Quick Reply</Label>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <RadioGroupItem value="PHONE_NUMBER" id="phone" />
-                      <Label htmlFor="phone">Phone Number</Label>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <RadioGroupItem value="URL" id="url" />
-                      <Label htmlFor="url">Website URL</Label>
+                      <Label htmlFor="quick">Quick Reply (up to 3 responses)</Label>
                     </div>
                   </div>
                 </RadioGroup>
 
-                {buttonAction !== "NONE" && (
-                  <div className="space-y-3 pt-3 border-t">
-                    <div className="space-y-2">
-                      <Label>Button Text</Label>
-                      <Input
-                        placeholder="Enter button text"
-                        value={buttonText}
-                        onChange={(e) => setButtonText(e.target.value)}
-                        maxLength={25}
-                      />
+                {buttonLayout === "QUICK_REPLY" && (
+                  <div className="space-y-4 pt-3 border-t">
+                    <div className="space-y-3">
+                      {quickReplies.map((reply, index) => (
+                        <div key={index} className="flex flex-col sm:flex-row sm:items-center sm:gap-3">
+                          <Input
+                            placeholder={`Quick reply ${index + 1}`}
+                            value={reply}
+                            onChange={(e) => {
+                              const value = e.target.value;
+                              setQuickReplies((prev) => prev.map((r, i) => (i === index ? value : r)));
+                            }}
+                            maxLength={20}
+                          />
+                          {quickReplies.length > 1 && (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              className="mt-2 sm:mt-0"
+                              onClick={() => setQuickReplies((prev) => prev.filter((_, i) => i !== index))}
+                            >
+                              <Trash2 className="h-4 w-4 text-gray-500" />
+                            </Button>
+                          )}
+                        </div>
+                      ))}
+                      {quickReplies.length < 3 && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="flex items-center"
+                          onClick={() => setQuickReplies((prev) => [...prev, ""])}
+                        >
+                          <Plus className="h-4 w-4 mr-2" />
+                          Add quick reply
+                        </Button>
+                      )}
                     </div>
-                    {(buttonAction === "PHONE_NUMBER" || buttonAction === "URL") && (
-                      <div className="space-y-2">
-                        <Label>{buttonAction === "PHONE_NUMBER" ? "Phone Number" : "URL"}</Label>
-                        <Input
-                          placeholder={buttonAction === "PHONE_NUMBER" ? "+1234567890" : "https://example.com"}
-                          value={buttonValue}
-                          onChange={(e) => setButtonValue(e.target.value)}
-                        />
+                    <p className="text-xs text-gray-500">
+                      Up to 3 quick replies are allowed. Each label must be 20 characters or fewer.
+                    </p>
+                  </div>
+                )}
+
+                {buttonLayout === "CALL_TO_ACTION" && (
+                  <div className="space-y-4 pt-3 border-t">
+                    <div className="flex items-start justify-between gap-4 border rounded-lg p-4">
+                      <div>
+                        <p className="text-sm font-medium text-gray-700">Phone call button</p>
+                        <p className="text-xs text-gray-500">Launches the dialer with the number you provide. Label max 20 characters.</p>
+                      </div>
+                      <Switch checked={ctaPhoneEnabled} onCheckedChange={setCtaPhoneEnabled} />
+                    </div>
+                    {ctaPhoneEnabled && (
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <div className="space-y-2">
+                          <Label>Button Text</Label>
+                          <Input
+                            placeholder="Call us"
+                            value={ctaPhoneText}
+                            onChange={(e) => setCtaPhoneText(e.target.value)}
+                            maxLength={20}
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Phone Number</Label>
+                          <Input
+                            placeholder="+1234567890"
+                            value={ctaPhoneNumber}
+                            onChange={(e) => setCtaPhoneNumber(e.target.value)}
+                          />
+                        </div>
                       </div>
                     )}
+
+                    <div className="flex items-start justify-between gap-4 border rounded-lg p-4">
+                      <div>
+                        <p className="text-sm font-medium text-gray-700">Website button</p>
+                        <p className="text-xs text-gray-500">Opens a webpage. Provide a full URL (http:// or https://). Label max 20 characters.</p>
+                      </div>
+                      <Switch checked={ctaWebsiteEnabled} onCheckedChange={setCtaWebsiteEnabled} />
+                    </div>
+                    {ctaWebsiteEnabled && (
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <div className="space-y-2">
+                          <Label>Button Text</Label>
+                          <Input
+                            placeholder="View offer"
+                            value={ctaWebsiteText}
+                            onChange={(e) => setCtaWebsiteText(e.target.value)}
+                            maxLength={20}
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Website URL</Label>
+                          <Input
+                            placeholder="https://example.com"
+                            value={ctaWebsiteUrl}
+                            onChange={(e) => setCtaWebsiteUrl(e.target.value)}
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    <p className="text-xs text-gray-500">
+                      Meta allows up to one call phone button and one website button per template.
+                    </p>
                   </div>
                 )}
               </CardContent>
@@ -536,11 +862,33 @@ export default function CreateTemplatePage() {
                       {footerText && (
                         <div className="pt-2 text-xs text-gray-500 border-t">{footerText}</div>
                       )}
-                      {buttonAction !== "NONE" && buttonText && (
-                        <div className="pt-2">
-                          <button className="w-full py-2 px-4 bg-white border border-gray-300 rounded text-sm font-medium text-blue-600 hover:bg-gray-50">
-                            {buttonText}
-                          </button>
+                      {buttonLayout === "QUICK_REPLY" && quickReplies.some((reply) => reply.trim()) && (
+                        <div className="pt-2 grid gap-2 sm:grid-cols-3">
+                          {quickReplies
+                            .map((reply) => reply.trim())
+                            .filter(Boolean)
+                            .map((reply, idx) => (
+                              <button
+                                key={`${reply}-${idx}`}
+                                className="w-full py-2 px-4 bg-white border border-gray-300 rounded text-sm font-medium text-blue-600 hover:bg-gray-50"
+                              >
+                                {reply}
+                              </button>
+                            ))}
+                        </div>
+                      )}
+                      {buttonLayout === "CALL_TO_ACTION" && (
+                        <div className="pt-2 grid gap-2 sm:grid-cols-2">
+                          {ctaPhoneEnabled && ctaPhoneText.trim() && (
+                            <button className="w-full py-2 px-4 bg-white border border-gray-300 rounded text-sm font-medium text-blue-600 hover:bg-gray-50">
+                              {ctaPhoneText.trim()}
+                            </button>
+                          )}
+                          {ctaWebsiteEnabled && ctaWebsiteText.trim() && (
+                            <button className="w-full py-2 px-4 bg-white border border-gray-300 rounded text-sm font-medium text-blue-600 hover:bg-gray-50">
+                              {ctaWebsiteText.trim()}
+                            </button>
+                          )}
                         </div>
                       )}
                     </div>
