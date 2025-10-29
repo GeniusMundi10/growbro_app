@@ -342,8 +342,7 @@ export async function POST(req: NextRequest) {
       status: "PENDING",
       meta_status: metaData.status || "PENDING",
       rejection_reason: null,
-      submitted_at: submissionTimestamp,
-      updated_at: submissionTimestamp
+      submitted_at: submissionTimestamp
     };
 
     const { data: upsertData, error: dbError } = await supabase
@@ -354,7 +353,11 @@ export async function POST(req: NextRequest) {
     if (dbError) {
       console.error("[Templates] DB upsert error:", dbError);
       return NextResponse.json(
-        { success: false, error: "Template created on Meta but failed to save locally" },
+        {
+          success: false,
+          error: "Template created on Meta but failed to save locally",
+          details: dbError.message || dbError.code || dbError
+        },
         { status: 500 }
       );
     }
@@ -368,7 +371,7 @@ export async function POST(req: NextRequest) {
         .eq("user_id", user.id)
         .eq("ai_id", ai_id)
         .eq("template_name", template_name)
-        .order("updated_at", { ascending: false })
+        .order("submitted_at", { ascending: false })
         .limit(1)
         .maybeSingle();
       template = fetchedTemplate ?? null;
