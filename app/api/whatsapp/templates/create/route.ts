@@ -261,11 +261,15 @@ export async function POST(req: NextRequest) {
     }
 
     // Submit template to Meta
-    const metaUrl = `https://graph.facebook.com/v19.0/${integration.waba_id}/message_templates`;
+    const metaUrl = new URL(`https://graph.facebook.com/v19.0/${integration.waba_id}/message_templates`);
+    metaUrl.searchParams.set("access_token", integration.business_token);
+
     const metaPayload: Record<string, any> = {
+      messaging_product: "whatsapp",
       name: template_name,
       language,
       category: category.toUpperCase(),
+      allow_category_change: true,
       components
     };
 
@@ -273,10 +277,9 @@ export async function POST(req: NextRequest) {
       metaPayload.parameter_format = normalizedParameterFormat;
     }
 
-    const metaResponse = await fetch(metaUrl, {
+    const metaResponse = await fetch(metaUrl.toString(), {
       method: "POST",
       headers: {
-        "Authorization": `Bearer ${integration.business_token}`,
         "Content-Type": "application/json"
       },
       body: JSON.stringify(metaPayload)
