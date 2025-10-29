@@ -520,6 +520,10 @@ export default function SalesLeadsPage() {
 
   // Function to open edit dialog for a lead
   const openEditDialog = (lead: any) => {
+    if (!lead?.end_user_id) {
+      toast.error("This lead cannot be edited because it is missing an end user record.");
+      return;
+    }
     setEditingLead(lead);
     setSelectedAiForEdit(lead.ai_id || "none");
     setEditingName(lead.name || "");
@@ -823,7 +827,7 @@ export default function SalesLeadsPage() {
                                     <MessageSquare className="h-4 w-4 mr-1" /> View
                                   </Button>
                                 </Link>
-                                {lead.source === 'end_users' && (
+                                {lead.end_user_id && (
                                   <Tooltip>
                                     <TooltipTrigger asChild>
                                       <Button
