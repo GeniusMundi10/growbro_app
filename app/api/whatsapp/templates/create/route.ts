@@ -23,7 +23,7 @@ const uploadHeaderMediaToMeta = async (
   headerType: "IMAGE" | "VIDEO" | "DOCUMENT",
   wabaId: string,
   businessToken: string
-): Promise<string> => {
+): Promise<{ handle: string; fileName: string; contentType: string }> => {
   const response = await fetch(mediaUrl);
   if (!response.ok) {
     throw new Error("Failed to download header media from storage");
@@ -79,7 +79,11 @@ const uploadHeaderMediaToMeta = async (
     throw new Error(uploadData?.error?.message || "Failed to upload header media sample to Meta");
   }
 
-  return String(handleId);
+  return {
+    handle: String(handleId),
+    fileName,
+    contentType
+  };
 };
 
 /**
@@ -168,15 +172,17 @@ export async function POST(req: NextRequest) {
 
     const components: any[] = [];
     let headerUploadHandle: string | null = null;
+    let headerMediaMeta: { handle: string; fileName: string; contentType: string } | null = null;
 
     if (header_type && MEDIA_HEADER_TYPES.has(header_type) && header_media_url) {
       try {
-        headerUploadHandle = await uploadHeaderMediaToMeta(
+        headerMediaMeta = await uploadHeaderMediaToMeta(
           header_media_url,
           header_type as "IMAGE" | "VIDEO" | "DOCUMENT",
           integration.waba_id,
           integration.business_token
         );
+        headerUploadHandle = headerMediaMeta.handle;
       } catch (uploadError: any) {
         console.error("[Templates] Header sample upload failed", uploadError);
         return NextResponse.json(
@@ -320,6 +326,7 @@ export async function POST(req: NextRequest) {
         header_type,
         header_text,
         header_media_url,
+        header_media_handle: headerMediaMeta?.handle || null,
         body_text,
         footer_text,
         body_examples: bodyExampleValues,
@@ -360,6 +367,9 @@ export async function POST(req: NextRequest) {
       parameter_format: normalizedParameterFormat,
       button_type,
       buttons,
+      header_media_handle: headerMediaMeta?.handle || null,
+      header_media_file_name: headerMediaMeta?.fileName || null,
+      header_media_content_type: headerMediaMeta?.contentType || null,
       status: "PENDING",
       meta_status: metaData.status || "PENDING",
       rejection_reason: null,

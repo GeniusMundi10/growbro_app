@@ -107,9 +107,11 @@ export async function POST(req: NextRequest) {
 
       const headerType = header?.format || header?.type || null;
       const headerText = header?.text || header?.example?.header_text?.[0] || null;
-      const headerMediaUrl = header?.example?.header_handle?.[0] || null;
+      const headerMediaHandle = header?.example?.header_handle?.[0] || null;
 
       const buttonPayload = Array.isArray(buttons?.buttons) ? buttons.buttons : null;
+
+      const existing = dbMap.get(metaTpl?.id);
 
       const record = {
         user_id: user.id,
@@ -120,7 +122,10 @@ export async function POST(req: NextRequest) {
         language: metaTpl?.language || "en",
         header_type: headerType,
         header_text: headerText,
-        header_media_url: headerMediaUrl,
+        header_media_url: existing?.header_media_url || null,
+        header_media_handle: headerMediaHandle || existing?.header_media_handle || null,
+        header_media_file_name: existing?.header_media_file_name || null,
+        header_media_content_type: existing?.header_media_content_type || null,
         body_text: body?.text || "",
         footer_text: footer?.text || null,
         button_type: buttonPayload?.[0]?.type || null,
@@ -133,7 +138,6 @@ export async function POST(req: NextRequest) {
         updated_at: nowIso
       };
 
-      const existing = dbMap.get(metaTpl?.id);
       if (existing) {
         updates.push({
           ...record,

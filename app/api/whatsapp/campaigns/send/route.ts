@@ -127,6 +127,9 @@ export async function POST(req: NextRequest) {
           header_type,
           header_text,
           header_media_url,
+          header_media_handle,
+          header_media_file_name,
+          header_media_content_type,
           footer_text,
           buttons
         )
@@ -251,16 +254,19 @@ export async function POST(req: NextRequest) {
 
     const resolveHeaderComponent = () => {
       if (!template) return null;
-      const mediaUrl = template.header_media_url;
-      if (!mediaUrl) return null;
       const headerType = (template.header_type || "").toUpperCase();
+
+      const mediaHandle: string | null = template.header_media_handle || null;
+      const mediaUrl: string | null = template.header_media_url || null;
+      if (!mediaHandle && !mediaUrl) return null;
+
       if (headerType === "IMAGE") {
         return {
           type: "header",
           parameters: [
             {
               type: "image",
-              image: { link: mediaUrl }
+              image: mediaHandle ? { id: mediaHandle } : { link: mediaUrl as string }
             }
           ]
         };
@@ -271,19 +277,23 @@ export async function POST(req: NextRequest) {
           parameters: [
             {
               type: "video",
-              video: { link: mediaUrl }
+              video: mediaHandle ? { id: mediaHandle } : { link: mediaUrl as string }
             }
           ]
         };
       }
       if (headerType === "DOCUMENT") {
-        const fileName = mediaUrl.split("/").pop() || "document.pdf";
+        const fileName = template.header_media_file_name
+          || (mediaUrl ? mediaUrl.split("/").pop() : null)
+          || "document.pdf";
         return {
           type: "header",
           parameters: [
             {
               type: "document",
-              document: { link: mediaUrl, filename: fileName }
+              document: mediaHandle
+                ? { id: mediaHandle, filename: fileName }
+                : { link: mediaUrl as string, filename: fileName }
             }
           ]
         };
