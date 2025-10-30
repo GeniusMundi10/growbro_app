@@ -23,7 +23,7 @@ const uploadHeaderMediaToMeta = async (
   headerType: "IMAGE" | "VIDEO" | "DOCUMENT",
   wabaId: string,
   businessToken: string
-): Promise<{ handle: string; fileName: string; contentType: string }> => {
+): Promise<{ handle: string; fileName: string; contentType: string; blob: Blob }> => {
   const response = await fetch(mediaUrl);
   if (!response.ok) {
     throw new Error("Failed to download header media from storage");
@@ -38,6 +38,8 @@ const uploadHeaderMediaToMeta = async (
   if (!APP_ID) {
     throw new Error("NEXT_PUBLIC_FB_APP_ID not configured");
   }
+
+  const blob = new Blob([arrayBuffer], { type: contentType });
 
   // Step 1: Start upload session using Resumable Upload API
   const sessionParams = new URLSearchParams({
@@ -82,8 +84,39 @@ const uploadHeaderMediaToMeta = async (
   return {
     handle: String(handleId),
     fileName,
-    contentType
+    contentType,
+    blob
   };
+};
+
+const uploadHeaderMediaAttachment = async (
+  blob: Blob,
+  headerType: "IMAGE" | "VIDEO" | "DOCUMENT",
+  phoneNumberId: string,
+  businessToken: string,
+  fileName: string
+): Promise<string> => {
+  const formData = new FormData();
+  formData.append("messaging_product", "whatsapp");
+  formData.append("type", headerType.toLowerCase());
+  formData.append("file", blob, fileName);
+
+  const mediaResponse = await fetch(`https://graph.facebook.com/v19.0/${phoneNumberId}/media`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${businessToken}`
+    },
+    body: formData
+  });
+
+  const mediaData = await mediaResponse.json().catch(() => ({}));
+  const mediaId = mediaData?.id;
+
+  if (!mediaResponse.ok || !mediaId) {
+    throw new Error(mediaData?.error?.message || "Failed to upload header media attachment to Meta");
+  }
+
+  return String(mediaId);
 };
 
 /**
@@ -158,7 +191,7 @@ export async function POST(req: NextRequest) {
     // Get WhatsApp integration credentials
     const { data: integration } = await supabase
       .from("whatsapp_integrations")
-      .select("waba_id, business_token")
+      .select("waba_id, business_token, phone_number_id")
       .eq("user_id", user.id)
       .eq("ai_id", ai_id)
       .maybeSingle();
@@ -172,7 +205,8 @@ export async function POST(req: NextRequest) {
 
     const components: any[] = [];
     let headerUploadHandle: string | null = null;
-    let headerMediaMeta: { handle: string; fileName: string; contentType: string } | null = null;
+    let headerMediaMeta: { handle: string; fileName: string; contentType: string; blob: Blob } | null = null;
+    let headerMediaAttachmentId: string | null = null;
 
     if (header_type && MEDIA_HEADER_TYPES.has(header_type) && header_media_url) {
       try {
@@ -183,6 +217,18 @@ export async function POST(req: NextRequest) {
           integration.business_token
         );
         headerUploadHandle = headerMediaMeta.handle;
+
+        if (!integration.phone_number_id) {
+          throw new Error("WhatsApp phone_number_id missing for media upload");
+        }
+
+        headerMediaAttachmentId = await uploadHeaderMediaAttachment(
+          headerMediaMeta.blob,
+          header_type as "IMAGE" | "VIDEO" | "DOCUMENT",
+          integration.phone_number_id,
+          integration.business_token,
+          headerMediaMeta.fileName
+        );
       } catch (uploadError: any) {
         console.error("[Templates] Header sample upload failed", uploadError);
         return NextResponse.json(
@@ -327,6 +373,7 @@ export async function POST(req: NextRequest) {
         header_text,
         header_media_url,
         header_media_handle: headerMediaMeta?.handle || null,
+        header_media_media_id: headerMediaAttachmentId,
         body_text,
         footer_text,
         body_examples: bodyExampleValues,
@@ -368,6 +415,7 @@ export async function POST(req: NextRequest) {
       button_type,
       buttons,
       header_media_handle: headerMediaMeta?.handle || null,
+      header_media_media_id: headerMediaAttachmentId,
       header_media_file_name: headerMediaMeta?.fileName || null,
       header_media_content_type: headerMediaMeta?.contentType || null,
       status: "PENDING",

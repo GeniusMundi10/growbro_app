@@ -130,6 +130,7 @@ export async function POST(req: NextRequest) {
           header_media_handle,
           header_media_file_name,
           header_media_content_type,
+          header_media_media_id,
           footer_text,
           buttons
         )
@@ -258,7 +259,8 @@ export async function POST(req: NextRequest) {
 
       const mediaHandle: string | null = template.header_media_handle || null;
       const mediaUrl: string | null = template.header_media_url || null;
-      if (!mediaHandle && !mediaUrl) return null;
+      const mediaId: string | null = template.header_media_media_id || null;
+      if (!mediaId && !mediaHandle && !mediaUrl) return null;
 
       if (headerType === "IMAGE") {
         return {
@@ -266,7 +268,11 @@ export async function POST(req: NextRequest) {
           parameters: [
             {
               type: "image",
-              image: mediaHandle ? { id: mediaHandle } : { link: mediaUrl as string }
+              image: mediaId
+                ? { id: mediaId }
+                : mediaHandle
+                ? { id: mediaHandle }
+                : { link: mediaUrl as string }
             }
           ]
         };
@@ -277,7 +283,11 @@ export async function POST(req: NextRequest) {
           parameters: [
             {
               type: "video",
-              video: mediaHandle ? { id: mediaHandle } : { link: mediaUrl as string }
+              video: mediaId
+                ? { id: mediaId }
+                : mediaHandle
+                ? { id: mediaHandle }
+                : { link: mediaUrl as string }
             }
           ]
         };
@@ -291,7 +301,9 @@ export async function POST(req: NextRequest) {
           parameters: [
             {
               type: "document",
-              document: mediaHandle
+              document: mediaId
+                ? { id: mediaId, filename: fileName }
+                : mediaHandle
                 ? { id: mediaHandle, filename: fileName }
                 : { link: mediaUrl as string, filename: fileName }
             }

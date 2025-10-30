@@ -126,6 +126,7 @@ export async function POST(req: NextRequest) {
         header_media_handle: headerMediaHandle || existing?.header_media_handle || null,
         header_media_file_name: existing?.header_media_file_name || null,
         header_media_content_type: existing?.header_media_content_type || null,
+        header_media_media_id: existing?.header_media_media_id || null,
         body_text: body?.text || "",
         footer_text: footer?.text || null,
         button_type: buttonPayload?.[0]?.type || null,
