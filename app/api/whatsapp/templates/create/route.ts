@@ -34,25 +34,46 @@ const uploadHeaderMediaToMeta = async (
     (headerType === "IMAGE" ? "image/jpeg" : headerType === "VIDEO" ? "video/mp4" : "application/pdf");
   const fileName = inferFileNameFromUrl(mediaUrl, `sample.${headerType.toLowerCase()}`);
 
-  const blob = new Blob([arrayBuffer], { type: contentType });
-  const formData = new FormData();
-  formData.append("messaging_product", "whatsapp");
-  formData.append("type", headerType.toLowerCase());
-  formData.append("file_length", arrayBuffer.byteLength.toString());
-  formData.append("file_name", fileName);
-  formData.append("file", blob, fileName);
+  const APP_ID = process.env.NEXT_PUBLIC_FB_APP_ID;
+  if (!APP_ID) {
+    throw new Error("NEXT_PUBLIC_FB_APP_ID not configured");
+  }
 
-  const uploadResponse = await fetch(`https://graph.facebook.com/v19.0/${wabaId}/uploads`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${businessToken}`
-    },
-    body: formData
+  // Step 1: Start upload session using Resumable Upload API
+  const sessionParams = new URLSearchParams({
+    file_name: fileName,
+    file_length: arrayBuffer.byteLength.toString(),
+    file_type: contentType,
+    access_token: businessToken
   });
 
-  const uploadData = await uploadResponse.json().catch(() => ({}));
+  const sessionResponse = await fetch(
+    `https://graph.facebook.com/v19.0/${APP_ID}/uploads?${sessionParams}`,
+    { method: "POST" }
+  );
 
-  const handleId = uploadData?.h || uploadData?.handle || uploadData?.id;
+  const sessionData = await sessionResponse.json().catch(() => ({}));
+  const uploadSessionId = sessionData?.id?.replace("upload:", "");
+
+  if (!sessionResponse.ok || !uploadSessionId) {
+    throw new Error(sessionData?.error?.message || "Failed to start upload session");
+  }
+
+  // Step 2: Upload file data
+  const uploadResponse = await fetch(
+    `https://graph.facebook.com/v19.0/upload:${uploadSessionId}`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `OAuth ${businessToken}`,
+        file_offset: "0"
+      },
+      body: arrayBuffer
+    }
+  );
+
+  const uploadData = await uploadResponse.json().catch(() => ({}));
+  const handleId = uploadData?.h;
 
   if (!uploadResponse.ok || !handleId) {
     throw new Error(uploadData?.error?.message || "Failed to upload header media sample to Meta");
