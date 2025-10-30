@@ -288,11 +288,41 @@ export default function SalesLeadsPage() {
         setHubspotConnectionByAi({});
       }
 
-      const aiSet = new Set<string>();
-      deduped.forEach((row: any) => {
-        if (row.ai_name) aiSet.add(row.ai_name);
-      });
-      setAIOptions([{ value: "all", label: "All AI" }, ...Array.from(aiSet).map(ai => ({ value: ai, label: ai }))]);
+      // Build AI options using actual AI IDs so selections map to valid UUIDs
+      let aiOptionEntries: { value: string; label: string }[] = [];
+
+      const { data: businessAIs, error: businessAIsError } = await supabase
+        .from("business_info")
+        .select("id, ai_name")
+        .eq("user_id", user.id);
+
+      if (!businessAIsError && businessAIs) {
+        aiOptionEntries = businessAIs
+          .filter((ai: any) => typeof ai?.id === "string" && ai.id.length > 0)
+          .map((ai: any) => ({
+            value: ai.id,
+            label: ai.ai_name || "Unnamed AI"
+          }));
+      } else {
+        console.error("Failed to load AI options:", businessAIsError);
+        // Fallback to options inferred from leads if business_info lookup fails
+        const inferred = new Map<string, string>();
+        deduped.forEach((row: any) => {
+          const aiId = row.ai_id || row.aiId || row.aiID;
+          if (typeof aiId === "string" && aiId.length > 0) {
+            inferred.set(aiId, row.ai_name || "Unnamed AI");
+          }
+        });
+        aiOptionEntries = Array.from(inferred.entries()).map(([id, name]) => ({
+          value: id,
+          label: name
+        }));
+      }
+
+      // Sort alphabetically by label for consistent UX
+      aiOptionEntries.sort((a, b) => a.label.localeCompare(b.label));
+
+      setAIOptions([{ value: "all", label: "All AI" }, ...aiOptionEntries]);
 
     } catch (error) {
       console.error("Unexpected error:", error);
