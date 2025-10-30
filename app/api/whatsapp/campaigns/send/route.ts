@@ -460,17 +460,29 @@ export async function POST(req: NextRequest) {
           let conversationId: string | null = existingConv?.id || null;
 
           if (!conversationId) {
-            const { data: newConv } = await supabase
+            const timestamp = new Date().toISOString();
+            const { data: newConv, error: conversationInsertError } = await supabase
               .from("conversations")
               .insert({
                 ai_id: campaign.ai_id,
                 client_id: user.id,
                 end_user_id: message.end_user_id,
-                platform: "whatsapp",
-                status: "active"
+                started_at: timestamp,
+                ended_at: timestamp,
+                metadata: {
+                  source: "whatsapp_campaign"
+                },
+                unread_count: 0
               })
               .select("id")
               .single();
+
+            if (conversationInsertError) {
+              console.error(
+                `[Campaign] Failed to create conversation for campaign message ${message.id}:`,
+                conversationInsertError
+              );
+            }
 
             conversationId = newConv?.id || null;
           }
@@ -507,7 +519,7 @@ export async function POST(req: NextRequest) {
             await supabase
               .from("conversations")
               .update({
-                last_customer_message_at: new Date().toISOString(),
+                ended_at: new Date().toISOString(),
                 unread_count: 0
               })
               .eq("id", conversationId);
