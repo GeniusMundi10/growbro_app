@@ -91,6 +91,51 @@ const buildBodyParameters = (
   return { success: true, parameters };
 };
 
+const renderTemplateBodyText = (bodyText: string | null | undefined, parameters: any[]): string => {
+  if (!bodyText) return "";
+
+  let rendered = bodyText;
+  parameters.forEach((param, index) => {
+    const placeholder = `{{${index + 1}}}`;
+    const value = typeof param?.text === "string" ? param.text : "";
+    if (!value) {
+      rendered = rendered.split(placeholder).join("");
+    } else {
+      rendered = rendered.split(placeholder).join(value);
+    }
+  });
+
+  return rendered;
+};
+
+const composeCampaignMessageContent = (
+  template: any,
+  bodyParameters: any[]
+): string => {
+  const segments: string[] = [];
+  const headerType = (template?.header_type || "").toUpperCase();
+
+  if (headerType === "TEXT" && template?.header_text) {
+    segments.push(template.header_text);
+  } else if (["IMAGE", "VIDEO", "DOCUMENT"].includes(headerType)) {
+    segments.push(`[${headerType} HEADER]`);
+    if (template?.header_text) {
+      segments.push(template.header_text);
+    }
+  }
+
+  const body = renderTemplateBodyText(template?.body_text || "", bodyParameters);
+  if (body) {
+    segments.push(body);
+  }
+
+  if (template?.footer_text) {
+    segments.push(template.footer_text);
+  }
+
+  return segments.join("\n").trim();
+};
+
 /**
  * POST /api/whatsapp/campaigns/send
  * Sends WhatsApp template messages to all recipients in a campaign
@@ -412,7 +457,9 @@ export async function POST(req: NextRequest) {
             .eq("end_user_id", message.end_user_id)
             .maybeSingle();
 
-          if (!existingConv) {
+          let conversationId: string | null = existingConv?.id || null;
+
+          if (!conversationId) {
             const { data: newConv } = await supabase
               .from("conversations")
               .insert({
@@ -425,17 +472,45 @@ export async function POST(req: NextRequest) {
               .select("id")
               .single();
 
-            if (newConv) {
-              await supabase
-                .from("campaign_messages")
-                .update({ conversation_id: newConv.id })
-                .eq("id", message.id);
-            }
-          } else {
+            conversationId = newConv?.id || null;
+          }
+
+          if (conversationId) {
             await supabase
               .from("campaign_messages")
-              .update({ conversation_id: existingConv.id })
+              .update({ conversation_id: conversationId })
               .eq("id", message.id);
+
+            const bodyParams = personalization.parameters;
+            const content = composeCampaignMessageContent(template, bodyParams);
+
+            const metadata = {
+              source: "whatsapp_campaign",
+              campaign_id: campaign.id,
+              campaign_message_id: message.id,
+              template_name: template.template_name,
+              language_code: payload.template.language?.code || "en",
+              personalization: bodyParams
+            } as Record<string, any>;
+
+            await supabase.from("messages").insert({
+              conversation_id: conversationId,
+              ai_id: campaign.ai_id,
+              client_id: user.id,
+              sender: "bot",
+              content,
+              message_type: "whatsapp",
+              timestamp: new Date().toISOString(),
+              metadata
+            });
+
+            await supabase
+              .from("conversations")
+              .update({
+                last_customer_message_at: new Date().toISOString(),
+                unread_count: 0
+              })
+              .eq("id", conversationId);
           }
 
         } else {
