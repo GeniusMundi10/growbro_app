@@ -331,7 +331,7 @@ export default function SalesLeadsPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [user?.id]);
 
   // Function to upload and process leads from CSV
   const uploadLeads = async (file: File) => {
@@ -514,17 +514,55 @@ export default function SalesLeadsPage() {
         custom_attributes: Object.keys(normalizedCustomAttrs).length > 0 ? normalizedCustomAttrs : {}
       };
 
-      const { error } = await supabase
+      const { data: updatedRows, error } = await supabase
         .from('end_users')
         .update(updatePayload)
         .eq('id', editingLead.end_user_id)
-        .eq('client_id', user.id);
+        .eq('client_id', user.id)
+        .select('id, ai_id, custom_attributes');
 
       if (error) {
         console.error('Error updating lead:', error);
         toast.error('Failed to update lead');
         return;
       }
+
+      const updatedRow = updatedRows?.[0];
+      const updatedCustomAttributes: Record<string, any> = (updatedRow?.custom_attributes as Record<string, any>) || {};
+      const updatedAiId = updatedRow?.ai_id ?? aiIdToAssign ?? null;
+      const updatedAiName = updatedAiId
+        ? (aiOptions.find((opt) => opt.value === updatedAiId)?.label || editingLead.ai_name || null)
+        : null;
+
+      setLeads((prevLeads) =>
+        prevLeads.map((lead) =>
+          lead.end_user_id === editingLead.end_user_id
+            ? {
+                ...lead,
+                ai_id: updatedAiId,
+                ai_name: updatedAiName,
+                custom_attributes: updatedCustomAttributes,
+              }
+            : lead
+        )
+      );
+
+      if (updatedAiId !== null) {
+        setHubspotConnectionByAi((prev) => {
+          if (prev.hasOwnProperty(updatedAiId)) {
+            return prev;
+          }
+          return prev;
+        });
+      }
+
+      setCustomColumns((prevColumns) => {
+        const next = new Set(prevColumns);
+        Object.keys(updatedCustomAttributes || {}).forEach((key) => {
+          if (key) next.add(key);
+        });
+        return Array.from(next).sort((a, b) => a.localeCompare(b));
+      });
 
       toast.success('Lead updated successfully!');
       setEditDialogOpen(false);
