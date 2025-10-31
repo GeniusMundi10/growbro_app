@@ -29,14 +29,24 @@ import { toast } from "sonner";
 import { 
   ArrowLeft, Plus, Eye, Send, Search, 
   MoreVertical, Type, Image as ImageIcon, Video, 
-  FileText, MapPin
+  FileText, MapPin, Trash
 } from "lucide-react";
-import {
+import { 
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle
+} from "@/components/ui/alert-dialog";
 import { format, parseISO } from "date-fns";
 
 type TemplateStatus = "APPROVED" | "PENDING" | "REJECTED" | "DRAFT";
@@ -44,6 +54,8 @@ type TemplateCategory = "UTILITY" | "MARKETING" | "AUTHENTICATION";
 
 interface Template {
   id: string;
+  template_id?: string;
+  db_id?: string;
   name: string;
   category: TemplateCategory;
   status: TemplateStatus;
@@ -68,6 +80,8 @@ function TemplatesListContent() {
   const [selectedTemplate, setSelectedTemplate] = useState<Template | null>(null);
   const [syncing, setSyncing] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [templateDeleting, setTemplateDeleting] = useState(false);
   useEffect(() => {
     if (user?.id && ai_id) loadTemplates();
   }, [user, ai_id]);
@@ -114,8 +128,22 @@ function TemplatesListContent() {
           ? 'DRAFT'
           : 'PENDING';
 
+        const hasGraphId = typeof t.id === "string" && typeof t.db_id === "string"
+          ? t.id !== t.db_id
+          : typeof t.id === "string" && typeof t.db_id === "undefined";
+
+        const metaTemplateId = hasGraphId
+          ? t.id
+          : (typeof t.template_id === "string" ? t.template_id : null);
+
+        const dbId = typeof t.db_id === "string"
+          ? t.db_id
+          : (!hasGraphId && typeof t.id === "string" ? t.id : null);
+
         return {
-          id: t.id || t.name || crypto.randomUUID(),
+          id: metaTemplateId ? `meta:${metaTemplateId}` : `db:${dbId || crypto.randomUUID()}`,
+          template_id: metaTemplateId || null,
+          db_id: dbId || null,
           name: t.name || t.template_name || 'template',
           category: ((t.category || 'UTILITY') as string).toUpperCase() as TemplateCategory,
           status,
@@ -214,6 +242,41 @@ function TemplatesListContent() {
     if (hasFooter) info.push("Footer");
     
     return info;
+  };
+
+  const handleDeleteTemplate = async () => {
+    if (!selectedTemplate || !ai_id) return;
+    setTemplateDeleting(true);
+    try {
+      const payload: Record<string, any> = {
+        ai_id,
+        name: selectedTemplate.name,
+        template_id: selectedTemplate.template_id,
+        db_id: selectedTemplate.db_id
+      };
+
+      const resp = await fetch("/api/whatsapp/templates/delete", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      const data = await resp.json().catch(() => ({}));
+
+      if (!resp.ok || !data?.success) {
+        throw new Error(data?.error || "Failed to delete template");
+      }
+
+      toast.success(`Template "${selectedTemplate.name}" deleted`);
+      setDeleteConfirmOpen(false);
+      setSelectedTemplate(null);
+      await loadTemplates();
+    } catch (error: any) {
+      console.error("[Templates] Delete error", error);
+      toast.error(error?.message || "Failed to delete template");
+    } finally {
+      setTemplateDeleting(false);
+    }
   };
 
   return (
@@ -361,6 +424,16 @@ function TemplatesListContent() {
                                 <Send className="h-4 w-4 mr-2" />
                                 Send
                               </DropdownMenuItem>
+                              <DropdownMenuItem
+                                className="text-red-600 focus:text-red-600"
+                                onClick={() => {
+                                  setSelectedTemplate(template);
+                                  setDeleteConfirmOpen(true);
+                                }}
+                              >
+                                <Trash className="h-4 w-4 mr-2" />
+                                Delete
+                              </DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>
                         </TableCell>
@@ -446,6 +519,27 @@ function TemplatesListContent() {
           )}
         </DialogContent>
       </Dialog>
+
+      <AlertDialog open={deleteConfirmOpen} onOpenChange={setDeleteConfirmOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete template</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will remove the template from Meta and from your CRM. You won't be able to recreate a template with the same name for 30 days.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={templateDeleting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDeleteTemplate}
+              disabled={templateDeleting}
+              className="bg-red-600 hover:bg-red-700"
+            >
+              {templateDeleting ? "Deleting..." : "Delete"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
