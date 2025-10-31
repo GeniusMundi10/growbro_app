@@ -54,6 +54,20 @@ export async function DELETE(req: NextRequest) {
       );
     }
 
+    const { count: campaignUsageCount, error: campaignUsageError } = await supabase
+      .from("whatsapp_campaigns")
+      .select("id", { count: "exact", head: true })
+      .eq("template_id", template.id)
+      .eq("user_id", user.id);
+
+    if (campaignUsageError) {
+      console.error("[Templates Delete] Failed to check campaign usage", campaignUsageError);
+      return NextResponse.json(
+        { success: false, error: "Unable to verify template usage in campaigns" },
+        { status: 500 }
+      );
+    }
+
     const { data: integration } = await supabase
       .from("whatsapp_integrations")
       .select("waba_id, business_token")
@@ -75,6 +89,8 @@ export async function DELETE(req: NextRequest) {
         { status: 400 }
       );
     }
+
+    let metaDeleted = false;
 
     if (template.template_id) {
       const graphUrl = new URL(
@@ -113,7 +129,39 @@ export async function DELETE(req: NextRequest) {
           name: nameToDelete,
           meta_error: metaError
         });
+      } else {
+        metaDeleted = true;
       }
+    }
+
+    const templateInUse = (campaignUsageCount ?? 0) > 0;
+
+    if (templateInUse) {
+      const updatePayload: Record<string, any> = {
+        status: "ARCHIVED",
+        updated_at: new Date().toISOString()
+      };
+
+      const { error: archiveError } = await supabase
+        .from("whatsapp_templates")
+        .update(updatePayload)
+        .eq("id", template.id)
+        .eq("user_id", user.id);
+
+      if (archiveError) {
+        console.error("[Templates Delete] Archive update failed", archiveError);
+        return NextResponse.json(
+          { success: false, error: archiveError.message || "Failed to archive template" },
+          { status: 500 }
+        );
+      }
+
+      return NextResponse.json({
+        success: true,
+        archived: true,
+        meta_deleted: metaDeleted,
+        message: "Template archived because it is referenced by existing campaigns."
+      });
     }
 
     const { error: deleteError } = await supabase
@@ -123,14 +171,14 @@ export async function DELETE(req: NextRequest) {
       .eq("user_id", user.id);
 
     if (deleteError) {
-      console.error("[Templates Delete] Supabase delete failed", deleteError);
-      return NextResponse.json(
-        { success: false, error: deleteError.message || "Failed to delete template locally" },
-        { status: 500 }
-      );
+        console.error("[Templates Delete] Supabase delete failed", deleteError);
+        return NextResponse.json(
+          { success: false, error: deleteError.message || "Failed to delete template locally" },
+          { status: 500 }
+        );
     }
 
-    return NextResponse.json({ success: true });
+    return NextResponse.json({ success: true, deleted: true, meta_deleted: metaDeleted });
   } catch (error: any) {
     console.error("[Templates Delete] Unexpected error", error);
     return NextResponse.json(

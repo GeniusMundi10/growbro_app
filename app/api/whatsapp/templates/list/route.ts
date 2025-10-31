@@ -131,9 +131,18 @@ export async function GET(req: NextRequest) {
 
     // Apply status filter if provided
     const statusFilter = url.searchParams.get("status");
-    const filtered = statusFilter
-      ? allTemplates.filter((t: any) => t.status?.toUpperCase() === statusFilter.toUpperCase())
+    const includeArchivedQuery = url.searchParams.get("include_archived") === "true";
+    const normalizedStatusFilter = statusFilter?.toUpperCase() || null;
+
+    const baseFiltered = normalizedStatusFilter
+      ? allTemplates.filter((t: any) => (t.status || "").toUpperCase() === normalizedStatusFilter)
       : allTemplates;
+
+    const includeArchived = includeArchivedQuery || normalizedStatusFilter === "ARCHIVED";
+
+    const filtered = includeArchived
+      ? baseFiltered
+      : baseFiltered.filter((t: any) => (t.status || "").toUpperCase() !== "ARCHIVED");
 
     return NextResponse.json({
       success: true,

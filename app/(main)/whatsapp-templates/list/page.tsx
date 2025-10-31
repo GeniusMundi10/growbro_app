@@ -2,6 +2,7 @@
 export const dynamic = "force-dynamic";
 
 import { useState, useEffect, Suspense } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { useUser } from "@/context/UserContext";
 import { useRouter, useSearchParams } from "next/navigation";
 import Header from "@/components/header";
@@ -29,7 +30,7 @@ import { toast } from "sonner";
 import { 
   ArrowLeft, Plus, Eye, Send, Search, 
   MoreVertical, Type, Image as ImageIcon, Video, 
-  FileText, MapPin, Trash
+  FileText, MapPin, Archive
 } from "lucide-react";
 import { 
   DropdownMenu,
@@ -49,7 +50,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { format, parseISO } from "date-fns";
 
-type TemplateStatus = "APPROVED" | "PENDING" | "REJECTED" | "DRAFT";
+type TemplateStatus = "APPROVED" | "PENDING" | "REJECTED" | "DRAFT" | "ARCHIVED";
 type TemplateCategory = "UTILITY" | "MARKETING" | "AUTHENTICATION";
 
 interface Template {
@@ -80,8 +81,8 @@ function TemplatesListContent() {
   const [selectedTemplate, setSelectedTemplate] = useState<Template | null>(null);
   const [syncing, setSyncing] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
-  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
-  const [templateDeleting, setTemplateDeleting] = useState(false);
+  const [archiveConfirmOpen, setArchiveConfirmOpen] = useState(false);
+  const [templateArchiving, setTemplateArchiving] = useState(false);
   useEffect(() => {
     if (user?.id && ai_id) loadTemplates();
   }, [user, ai_id]);
@@ -93,7 +94,7 @@ function TemplatesListContent() {
   const loadTemplates = async () => {
     setLoading(true);
     try {
-      const resp = await fetch(`/api/whatsapp/templates/list?ai_id=${encodeURIComponent(ai_id!)}`);
+      const resp = await fetch(`/api/whatsapp/templates/list?ai_id=${encodeURIComponent(ai_id!)}&include_archived=true`);
       const data = await resp.json().catch(() => ({}));
       if (!resp.ok) {
         const msg = data?.error || data?.message || data?.body || "Failed";
@@ -120,7 +121,9 @@ function TemplatesListContent() {
 
         // Map status to our union
         const s = (t?.status || '').toString().toUpperCase();
-        const status: TemplateStatus = s.includes('APPROVED')
+        const status: TemplateStatus = s.includes('ARCHIVE')
+          ? 'ARCHIVED'
+          : s.includes('APPROVED')
           ? 'APPROVED'
           : s.includes('REJECT')
           ? 'REJECTED'
@@ -197,6 +200,8 @@ function TemplatesListContent() {
     // Status filter
     if (statusFilter !== "ALL") {
       filtered = filtered.filter(t => t.status === statusFilter);
+    } else {
+      filtered = filtered.filter(t => t.status !== "ARCHIVED");
     }
 
     // Search filter
@@ -211,11 +216,12 @@ function TemplatesListContent() {
   };
 
   const getStatusBadge = (status: TemplateStatus) => {
-    const badges = {
+    const badges: Record<TemplateStatus, ReactElement> = {
       APPROVED: <Badge className="bg-orange-500 hover:bg-orange-600 text-white">Approved</Badge>,
       PENDING: <Badge className="bg-yellow-500 hover:bg-yellow-600 text-white">Pending</Badge>,
       REJECTED: <Badge className="bg-red-500 hover:bg-red-600 text-white">Rejected</Badge>,
       DRAFT: <Badge className="bg-gray-500 hover:bg-gray-600 text-white">Draft</Badge>,
+      ARCHIVED: <Badge className="bg-gray-400 hover:bg-gray-500 text-white">Archived</Badge>
     };
     return badges[status];
   };
@@ -236,7 +242,7 @@ function TemplatesListContent() {
     const hasHeader = template.header_text || template.template_type !== "TEXT";
     const hasFooter = !!template.footer_text;
     
-    const info = [];
+    const info: ReactNode[] = [];
     if (hasHeader) info.push(getTypeIcon(template.template_type));
     if (variableCount > 0) info.push(`${variableCount} var`);
     if (hasFooter) info.push("Footer");
@@ -244,9 +250,9 @@ function TemplatesListContent() {
     return info;
   };
 
-  const handleDeleteTemplate = async () => {
+  const handleArchiveTemplate = async () => {
     if (!selectedTemplate || !ai_id) return;
-    setTemplateDeleting(true);
+    setTemplateArchiving(true);
     try {
       const payload: Record<string, any> = {
         ai_id,
@@ -267,15 +273,15 @@ function TemplatesListContent() {
         throw new Error(data?.error || "Failed to delete template");
       }
 
-      toast.success(`Template "${selectedTemplate.name}" deleted`);
-      setDeleteConfirmOpen(false);
+      toast.success(`Template "${selectedTemplate.name}" archived`);
+      setArchiveConfirmOpen(false);
       setSelectedTemplate(null);
       await loadTemplates();
     } catch (error: any) {
       console.error("[Templates] Delete error", error);
       toast.error(error?.message || "Failed to delete template");
     } finally {
-      setTemplateDeleting(false);
+      setTemplateArchiving(false);
     }
   };
 
@@ -341,6 +347,7 @@ function TemplatesListContent() {
                   <TabsTrigger value="PENDING">Pending</TabsTrigger>
                   <TabsTrigger value="REJECTED">Rejected</TabsTrigger>
                   <TabsTrigger value="DRAFT">Draft</TabsTrigger>
+                  <TabsTrigger value="ARCHIVED">Archived</TabsTrigger>
                 </TabsList>
               </Tabs>
             </div>
@@ -426,13 +433,14 @@ function TemplatesListContent() {
                               </DropdownMenuItem>
                               <DropdownMenuItem
                                 className="text-red-600 focus:text-red-600"
+                                disabled={template.status === "ARCHIVED"}
                                 onClick={() => {
                                   setSelectedTemplate(template);
-                                  setDeleteConfirmOpen(true);
+                                  setArchiveConfirmOpen(true);
                                 }}
                               >
-                                <Trash className="h-4 w-4 mr-2" />
-                                Delete
+                                <Archive className="h-4 w-4 mr-2" />
+                                Archive
                               </DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>
@@ -520,22 +528,22 @@ function TemplatesListContent() {
         </DialogContent>
       </Dialog>
 
-      <AlertDialog open={deleteConfirmOpen} onOpenChange={setDeleteConfirmOpen}>
+      <AlertDialog open={archiveConfirmOpen} onOpenChange={setArchiveConfirmOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete template</AlertDialogTitle>
+            <AlertDialogTitle>Archive template</AlertDialogTitle>
             <AlertDialogDescription>
-              This will remove the template from Meta and from your CRM. You won't be able to recreate a template with the same name for 30 days.
+              Archiving removes the template from Meta and hides it from new campaigns, but keeps past campaign history. You can recreate the template later if needed.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={templateDeleting}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={templateArchiving}>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              onClick={handleDeleteTemplate}
-              disabled={templateDeleting}
+              onClick={handleArchiveTemplate}
+              disabled={templateArchiving}
               className="bg-red-600 hover:bg-red-700"
             >
-              {templateDeleting ? "Deleting..." : "Delete"}
+              {templateArchiving ? "Archiving..." : "Archive"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
