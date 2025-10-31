@@ -125,7 +125,6 @@ const composeCampaignMessageContent = (
   if (headerType === "TEXT" && template?.header_text) {
     segments.push(template.header_text);
   } else if (["IMAGE", "VIDEO", "DOCUMENT"].includes(headerType)) {
-    segments.push(`[${headerType} HEADER]`);
     if (template?.header_text) {
       segments.push(template.header_text);
     }
