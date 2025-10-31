@@ -341,7 +341,7 @@ function TemplatesListContent() {
               </div>
               
               <Tabs value={statusFilter} onValueChange={setStatusFilter}>
-                <TabsList className="grid w-full grid-cols-5">
+                <TabsList className="grid w-full grid-cols-6 gap-2">
                   <TabsTrigger value="ALL">All</TabsTrigger>
                   <TabsTrigger value="APPROVED">Approved</TabsTrigger>
                   <TabsTrigger value="PENDING">Pending</TabsTrigger>
