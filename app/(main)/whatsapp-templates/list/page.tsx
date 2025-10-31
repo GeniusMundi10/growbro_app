@@ -51,6 +51,7 @@ import {
 import { format, parseISO } from "date-fns";
 
 type TemplateStatus = "APPROVED" | "PENDING" | "REJECTED" | "DRAFT" | "ARCHIVED";
+type StatusFilter = TemplateStatus | "ALL";
 type TemplateCategory = "UTILITY" | "MARKETING" | "AUTHENTICATION";
 
 interface Template {
@@ -76,7 +77,7 @@ function TemplatesListContent() {
   const [loading, setLoading] = useState(true);
   const [templates, setTemplates] = useState<Template[]>([]);
   const [filteredTemplates, setFilteredTemplates] = useState<Template[]>([]);
-  const [statusFilter, setStatusFilter] = useState<string>("ALL");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTemplate, setSelectedTemplate] = useState<Template | null>(null);
   const [syncing, setSyncing] = useState(false);
@@ -195,22 +196,22 @@ function TemplatesListContent() {
   };
 
   const filterTemplates = () => {
-    let filtered = [...templates];
+    const query = searchQuery.trim().toLowerCase();
 
-    // Status filter
-    if (statusFilter !== "ALL") {
-      filtered = filtered.filter(t => t.status === statusFilter);
-    } else {
-      filtered = filtered.filter(t => t.status !== "ARCHIVED");
-    }
+    const filtered = templates.filter((template) => {
+      const matchesStatus = statusFilter === "ALL"
+        ? true
+        : template.status === statusFilter;
 
-    // Search filter
-    if (searchQuery) {
-      filtered = filtered.filter(t => 
-        t.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        t.body_text.toLowerCase().includes(searchQuery.toLowerCase())
+      if (!matchesStatus) return false;
+
+      if (!query) return true;
+
+      return (
+        template.name.toLowerCase().includes(query) ||
+        template.body_text.toLowerCase().includes(query)
       );
-    }
+    });
 
     setFilteredTemplates(filtered);
   };
