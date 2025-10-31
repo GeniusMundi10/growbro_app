@@ -92,23 +92,43 @@ export async function DELETE(req: NextRequest) {
 
       if (!metaResp.ok) {
         const metaError = await metaResp.json().catch(() => ({}));
-        console.error("[Templates Delete] Meta delete failed", metaError);
-        return NextResponse.json(
-          {
-            success: false,
-            error: metaError?.error?.message || "Failed to delete template on Meta",
-            meta_error: metaError
-          },
-          { status: metaResp.status }
-        );
+        const errorCode = metaError?.error?.code;
+        const errorSubcode = metaError?.error?.error_subcode;
+        const alreadyMissing = errorCode === 100 && errorSubcode === 2593002;
+
+        if (!alreadyMissing) {
+          console.error("[Templates Delete] Meta delete failed", metaError);
+          return NextResponse.json(
+            {
+              success: false,
+              error: metaError?.error?.message || "Failed to delete template on Meta",
+              meta_error: metaError
+            },
+            { status: metaResp.status }
+          );
+        }
+
+        console.warn("[Templates Delete] Template missing on Meta, continuing with local cleanup", {
+          template_id: template.template_id,
+          name: nameToDelete,
+          meta_error: metaError
+        });
       }
     }
 
-    await supabase
+    const { error: deleteError } = await supabase
       .from("whatsapp_templates")
       .delete()
       .eq("id", template.id)
       .eq("user_id", user.id);
+
+    if (deleteError) {
+      console.error("[Templates Delete] Supabase delete failed", deleteError);
+      return NextResponse.json(
+        { success: false, error: deleteError.message || "Failed to delete template locally" },
+        { status: 500 }
+      );
+    }
 
     return NextResponse.json({ success: true });
   } catch (error: any) {
