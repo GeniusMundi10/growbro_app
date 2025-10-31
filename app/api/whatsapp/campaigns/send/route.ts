@@ -18,6 +18,13 @@ type VariableMappingEntry = {
   fallback_value?: string | null;
 };
 
+type CampaignMessageRecord = {
+  id: string;
+  phone_number: string;
+  end_user_id: string;
+  conversation_id: string | null;
+};
+
 const resolvePlaceholderValue = (config: VariableMappingEntry, lead: LeadRecord): string | null => {
   let rawValue: unknown = null;
 
@@ -243,7 +250,7 @@ export async function POST(req: NextRequest) {
     // Fetch pending campaign messages
     const { data: messages } = await supabase
       .from("campaign_messages")
-      .select("id, phone_number, end_user_id")
+      .select("id, phone_number, end_user_id, conversation_id")
       .eq("campaign_id", campaign_id)
       .eq("status", "PENDING");
 
@@ -259,6 +266,8 @@ export async function POST(req: NextRequest) {
         sent_count: 0
       });
     }
+
+    const campaignMessages: CampaignMessageRecord[] = (messages as CampaignMessageRecord[]) || [];
 
     const rawMapping = campaign.variable_mapping;
     const campaignVariableMapping: Record<string, VariableMappingEntry> =
@@ -360,7 +369,7 @@ export async function POST(req: NextRequest) {
 
     const headerComponent = resolveHeaderComponent();
 
-    for (const message of messages) {
+    for (const message of campaignMessages) {
       try {
         // Format phone number (remove + if present, ensure it starts with country code)
         const toPhone = message.phone_number.replace(/\+/g, '').replace(/\s/g, '');
@@ -450,14 +459,18 @@ export async function POST(req: NextRequest) {
           sentCount++;
 
           // Create or update conversation record
-          const { data: existingConv } = await supabase
+          let conversationId: string | null = message.conversation_id || null;
+
+          if (!conversationId) {
+            const { data: existingConv } = await supabase
             .from("conversations")
             .select("id")
             .eq("ai_id", campaign.ai_id)
             .eq("end_user_id", message.end_user_id)
             .maybeSingle();
 
-          let conversationId: string | null = existingConv?.id || null;
+            conversationId = existingConv?.id || null;
+          }
 
           if (!conversationId) {
             const timestamp = new Date().toISOString();
@@ -496,14 +509,28 @@ export async function POST(req: NextRequest) {
             const bodyParams = personalization.parameters;
             const content = composeCampaignMessageContent(template, bodyParams);
 
-            const metadata = {
+            const headerType = (template?.header_type || "").toUpperCase();
+            const hasMedia = ["IMAGE", "VIDEO", "DOCUMENT"].includes(headerType);
+            
+            const metadata: Record<string, any> = {
               source: "whatsapp_campaign",
               campaign_id: campaign.id,
               campaign_message_id: message.id,
               template_name: template.template_name,
               language_code: payload.template.language?.code || "en",
               personalization: bodyParams
-            } as Record<string, any>;
+            };
+
+            if (hasMedia) {
+              metadata.media = {
+                type: headerType,
+                url: template.header_media_url || null,
+                media_id: template.header_media_media_id || null,
+                handle: template.header_media_handle || null,
+                file_name: template.header_media_file_name || null,
+                content_type: template.header_media_content_type || null
+              };
+            }
 
             await supabase.from("messages").insert({
               conversation_id: conversationId,
