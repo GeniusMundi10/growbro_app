@@ -4,7 +4,7 @@
 export const dynamic = 'force-dynamic';
 export const dynamicParams = true;
 
-import React, { useState, useEffect } from "react"
+import React, { useState, useEffect, useMemo } from "react"
 import { useUser } from "@/context/UserContext"
 import { toast } from "sonner"
 import {
@@ -17,6 +17,7 @@ import {
   RefreshCw,
   Search,
   Upload,
+  Tag,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -51,6 +52,8 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { Badge } from "@/components/ui/badge"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { Checkbox } from "@/components/ui/checkbox"
 import { formatDistanceToNow } from "date-fns"
 import Header from "@/components/header"
 // Remove direct Supabase imports
@@ -67,6 +70,22 @@ type LeadRow = {
   hubspot_contact_id?: string;
   source?: string; // 'chat' or 'end_users'
   custom_attributes?: Record<string, any> | null;
+  tags?: LeadTag[];
+};
+
+type LeadTag = {
+  id: string;
+  name: string;
+  color?: string | null;
+};
+
+const TAG_COLOR_CLASSES: Record<string, string> = {
+  default: "bg-slate-100 text-slate-700",
+  emerald: "bg-emerald-100 text-emerald-700",
+  blue: "bg-sky-100 text-sky-700",
+  purple: "bg-violet-100 text-violet-700",
+  orange: "bg-orange-100 text-orange-700",
+  rose: "bg-rose-100 text-rose-700"
 };
 
 import { supabase } from "@/lib/supabase";
@@ -125,6 +144,14 @@ export default function SalesLeadsPage() {
   const [newAttributeKey, setNewAttributeKey] = useState<string>("");
   const [newAttributeValue, setNewAttributeValue] = useState<string>("");
 
+  // Tag management state
+  const [allTags, setAllTags] = useState<LeadTag[]>([]);
+  const [tagDialogOpen, setTagDialogOpen] = useState(false);
+  const [newTagName, setNewTagName] = useState("");
+  const [newTagColor, setNewTagColor] = useState("default");
+  const [editingLeadForTags, setEditingLeadForTags] = useState<LeadRow | null>(null);
+  const [tagAssignmentOpen, setTagAssignmentOpen] = useState(false);
+
   // Memoized fetch function for use in both useEffect and refresh button
   const fetchLeadsAndAIs = React.useCallback(async () => {
     if (!user?.id) return;
@@ -132,7 +159,7 @@ export default function SalesLeadsPage() {
 
     try {
       // Query both sources: chat_history (existing conversations) and end_users (direct uploads + synced)
-      const [chatHistoryResult, endUsersResult] = await Promise.all([
+      const [chatHistoryResult, endUsersResult, tagsResult, tagMappingsResult] = await Promise.all([
         supabase
           .from("chat_history")
           .select("name,email,phone,chat_id,ai_name,ai_id,end_user_id")
@@ -140,7 +167,16 @@ export default function SalesLeadsPage() {
         supabase
           .from("end_users")
           .select("id, name, email, phone, ai_id, hubspot_synched, hubspot_contact_id, created_at, custom_attributes")
-          .eq("client_id", user.id)
+          .eq("client_id", user.id),
+        supabase
+          .from("lead_tags")
+          .select("id, name, color")
+          .eq("user_id", user.id)
+          .order("name"),
+        supabase
+          .from("lead_tag_map")
+          .select("lead_id, tag_id")
+          .eq("user_id", user.id)
       ]);
 
       // Combine results from both sources
@@ -237,6 +273,31 @@ export default function SalesLeadsPage() {
         }
         return;
       }
+
+      // Process tags
+      const tags: LeadTag[] = tagsResult.data || [];
+      setAllTags(tags);
+
+      // Build tag map: lead_id -> tag[]
+      const tagMap: Record<string, LeadTag[]> = {};
+      if (!tagMappingsResult.error && tagMappingsResult.data) {
+        tagMappingsResult.data.forEach((mapping: any) => {
+          const tag = tags.find(t => t.id === mapping.tag_id);
+          if (tag) {
+            if (!tagMap[mapping.lead_id]) tagMap[mapping.lead_id] = [];
+            tagMap[mapping.lead_id].push(tag);
+          }
+        });
+      }
+
+      // Attach tags to leads
+      allLeads.forEach((lead: any) => {
+        if (lead.end_user_id && tagMap[lead.end_user_id]) {
+          lead.tags = tagMap[lead.end_user_id];
+        } else {
+          lead.tags = [];
+        }
+      });
 
       // Filter leads that have at least one contact field
       const filtered = allLeads.filter((row: any) => row.name || row.email || row.phone);
@@ -660,6 +721,124 @@ export default function SalesLeadsPage() {
     setNewAttributeValue("");
   };
 
+  // Tag management functions
+  const createTag = async () => {
+    if (!user?.id || !newTagName.trim()) {
+      toast.error("Tag name is required");
+      return;
+    }
+
+    try {
+      const { data, error } = await supabase
+        .from("lead_tags")
+        .insert({
+          user_id: user.id,
+          name: newTagName.trim(),
+          color: newTagColor
+        })
+        .select()
+        .single();
+
+      if (error) {
+        if (error.code === '23505') {
+          toast.error("A tag with this name already exists");
+        } else {
+          toast.error("Failed to create tag");
+        }
+        return;
+      }
+
+      setAllTags(prev => [...prev, data].sort((a, b) => a.name.localeCompare(b.name)));
+      toast.success("Tag created successfully");
+      setNewTagName("");
+      setNewTagColor("default");
+      setTagDialogOpen(false);
+    } catch (error) {
+      console.error("Error creating tag:", error);
+      toast.error("Failed to create tag");
+    }
+  };
+
+  const deleteTag = async (tagId: string) => {
+    if (!user?.id) return;
+
+    try {
+      const { error } = await supabase
+        .from("lead_tags")
+        .delete()
+        .eq("id", tagId)
+        .eq("user_id", user.id);
+
+      if (error) {
+        toast.error("Failed to delete tag");
+        return;
+      }
+
+      setAllTags(prev => prev.filter(t => t.id !== tagId));
+      // Remove from all leads
+      setLeads(prev => prev.map(lead => ({
+        ...lead,
+        tags: (lead.tags || []).filter(t => t.id !== tagId)
+      })));
+      toast.success("Tag deleted");
+    } catch (error) {
+      console.error("Error deleting tag:", error);
+      toast.error("Failed to delete tag");
+    }
+  };
+
+  const toggleLeadTag = async (lead: LeadRow, tag: LeadTag) => {
+    if (!user?.id || !lead.end_user_id) return;
+
+    const hasTag = (lead.tags || []).some(t => t.id === tag.id);
+
+    try {
+      if (hasTag) {
+        // Remove tag
+        const { error } = await supabase
+          .from("lead_tag_map")
+          .delete()
+          .eq("lead_id", lead.end_user_id)
+          .eq("tag_id", tag.id)
+          .eq("user_id", user.id);
+
+        if (error) {
+          toast.error("Failed to remove tag");
+          return;
+        }
+
+        setLeads(prev => prev.map(l => 
+          l.chat_id === lead.chat_id
+            ? { ...l, tags: (l.tags || []).filter(t => t.id !== tag.id) }
+            : l
+        ));
+      } else {
+        // Add tag
+        const { error } = await supabase
+          .from("lead_tag_map")
+          .insert({
+            user_id: user.id,
+            lead_id: lead.end_user_id,
+            tag_id: tag.id
+          });
+
+        if (error) {
+          toast.error("Failed to add tag");
+          return;
+        }
+
+        setLeads(prev => prev.map(l => 
+          l.chat_id === lead.chat_id
+            ? { ...l, tags: [...(l.tags || []), tag] }
+            : l
+        ));
+      }
+    } catch (error) {
+      console.error("Error toggling tag:", error);
+      toast.error("Failed to update tag");
+    }
+  };
+
   useEffect(() => {
     if (!userLoading && user?.id) {
       fetchLeadsAndAIs();
@@ -702,7 +881,7 @@ export default function SalesLeadsPage() {
   const totalLeads = filteredLeads.length;
   const syncedCount = filteredLeads.filter((l) => !!l.hubspot_synched).length;
   const unsyncedCount = totalLeads - syncedCount;
-  const totalColumns = customColumns.length + 6;
+  const totalColumns = customColumns.length + 7; // Name, Email, Phone, AI, Tags, Status, Actions
 
   if (loading || hubspotConnected === null) {
     return <div className="p-6 text-center">Loading leads...</div>;
@@ -787,6 +966,18 @@ export default function SalesLeadsPage() {
                         <Button
                           variant="outline"
                           size="sm"
+                          onClick={() => setTagDialogOpen(true)}
+                        >
+                          <Tag className="h-4 w-4 mr-1" /> Manage Tags
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>Create and manage lead tags</TooltipContent>
+                    </Tooltip>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          variant="outline"
+                          size="sm"
                           onClick={() => setUploadDialogOpen(true)}
                         >
                           <Upload className="h-4 w-4 mr-1" /> Upload Leads
@@ -853,6 +1044,7 @@ export default function SalesLeadsPage() {
                         <TableHead className="bg-white sticky top-0 z-10">Email</TableHead>
                         <TableHead className="bg-white sticky top-0 z-10">Phone</TableHead>
                         <TableHead className="bg-white sticky top-0 z-10">AI</TableHead>
+                        <TableHead className="bg-white sticky top-0 z-10">Tags</TableHead>
                         {customColumns.map((column) => (
                           <TableHead key={column} className="bg-white sticky top-0 z-10">
                             {formatAttributeLabel(column)}
@@ -877,6 +1069,59 @@ export default function SalesLeadsPage() {
                             <TableCell>{lead.phone || "-"}</TableCell>
                             <TableCell>
                               {lead.ai_name ? <Badge variant="outline">{lead.ai_name}</Badge> : "-"}
+                            </TableCell>
+                            <TableCell>
+                              <div className="flex items-center gap-1 flex-wrap">
+                                {(lead.tags || []).slice(0, 2).map(tag => (
+                                  <Badge
+                                    key={tag.id}
+                                    className={TAG_COLOR_CLASSES[tag.color || "default"] || TAG_COLOR_CLASSES.default}
+                                    variant="secondary"
+                                  >
+                                    {tag.name}
+                                  </Badge>
+                                ))}
+                                {(lead.tags || []).length > 2 && (
+                                  <Badge variant="outline" className="text-xs">+{(lead.tags || []).length - 2}</Badge>
+                                )}
+                                {lead.end_user_id && (
+                                  <Popover>
+                                    <PopoverTrigger asChild>
+                                      <Button variant="ghost" size="sm" className="h-6 w-6 p-0">
+                                        <Plus className="h-3 w-3" />
+                                      </Button>
+                                    </PopoverTrigger>
+                                    <PopoverContent className="w-64" align="start">
+                                      <div className="space-y-2">
+                                        <h4 className="font-medium text-sm">Assign Tags</h4>
+                                        <div className="space-y-1 max-h-48 overflow-y-auto">
+                                          {allTags.length === 0 ? (
+                                            <p className="text-xs text-muted-foreground">No tags created yet</p>
+                                          ) : (
+                                            allTags.map(tag => {
+                                              const isAssigned = (lead.tags || []).some(t => t.id === tag.id);
+                                              return (
+                                                <div key={tag.id} className="flex items-center gap-2">
+                                                  <Checkbox
+                                                    checked={isAssigned}
+                                                    onCheckedChange={() => toggleLeadTag(lead, tag)}
+                                                  />
+                                                  <Badge
+                                                    className={TAG_COLOR_CLASSES[tag.color || "default"] || TAG_COLOR_CLASSES.default}
+                                                    variant="secondary"
+                                                  >
+                                                    {tag.name}
+                                                  </Badge>
+                                                </div>
+                                              );
+                                            })
+                                          )}
+                                        </div>
+                                      </div>
+                                    </PopoverContent>
+                                  </Popover>
+                                )}
+                              </div>
                             </TableCell>
                             {customColumns.map((column) => (
                               <TableCell key={column}>{formatAttributeValue(lead.custom_attributes?.[column])}</TableCell>
@@ -1167,6 +1412,85 @@ export default function SalesLeadsPage() {
             </Button>
             <Button onClick={editLead} disabled={loading}>
               Update Lead
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Tag Management Dialog */}
+      <Dialog open={tagDialogOpen} onOpenChange={setTagDialogOpen}>
+        <DialogContent className="sm:max-w-[500px]">
+          <DialogHeader>
+            <DialogTitle>Manage Tags</DialogTitle>
+            <DialogDescription>
+              Create and manage tags to organize your leads for targeted campaigns.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            {/* Create New Tag */}
+            <div className="space-y-3 p-4 border rounded-lg bg-slate-50">
+              <h4 className="font-medium text-sm">Create New Tag</h4>
+              <div className="flex gap-2">
+                <Input
+                  placeholder="Tag name"
+                  value={newTagName}
+                  onChange={(e) => setNewTagName(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && createTag()}
+                />
+                <Select value={newTagColor} onValueChange={setNewTagColor}>
+                  <SelectTrigger className="w-[140px]">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="default">Default</SelectItem>
+                    <SelectItem value="emerald">Emerald</SelectItem>
+                    <SelectItem value="blue">Blue</SelectItem>
+                    <SelectItem value="purple">Purple</SelectItem>
+                    <SelectItem value="orange">Orange</SelectItem>
+                    <SelectItem value="rose">Rose</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Button onClick={createTag} size="sm">
+                  <Plus className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+
+            {/* Existing Tags */}
+            <div className="space-y-2">
+              <h4 className="font-medium text-sm">Existing Tags ({allTags.length})</h4>
+              <div className="space-y-2 max-h-64 overflow-y-auto">
+                {allTags.length === 0 ? (
+                  <p className="text-sm text-muted-foreground py-4 text-center">No tags created yet</p>
+                ) : (
+                  allTags.map(tag => (
+                    <div key={tag.id} className="flex items-center justify-between p-2 border rounded hover:bg-slate-50">
+                      <Badge
+                        className={TAG_COLOR_CLASSES[tag.color || "default"] || TAG_COLOR_CLASSES.default}
+                        variant="secondary"
+                      >
+                        {tag.name}
+                      </Badge>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          if (confirm(`Delete tag "${tag.name}"? This will remove it from all leads.`)) {
+                            deleteTag(tag.id);
+                          }
+                        }}
+                      >
+                        Delete
+                      </Button>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setTagDialogOpen(false)}>
+              Close
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -18,7 +18,7 @@ import { toast } from "sonner";
 import { 
   Plus, Send, Search, CheckCircle2, Clock, 
   Users, TrendingUp, MessageSquare, Eye, Trash2,
-  Upload, Download, Filter, AlertCircle
+  Upload, Download, Filter, AlertCircle, Tag
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { format, parseISO } from "date-fns";
@@ -73,6 +73,12 @@ interface AI {
   ai_name: string;
 }
 
+interface LeadTag {
+  id: string;
+  name: string;
+  color?: string | null;
+}
+
 const leadFieldOptions: { label: string; value: "name" | "email" | "phone" }[] = [
   { label: "Lead name", value: "name" },
   { label: "Email", value: "email" },
@@ -112,6 +118,10 @@ export default function WhatsAppCampaignsPage() {
   const [templatePlaceholders, setTemplatePlaceholders] = useState<string[]>([]);
   const [variableMapping, setVariableMapping] = useState<Record<string, VariableMappingEntry>>({});
   const [customAttributeKeys, setCustomAttributeKeys] = useState<string[]>([]);
+  
+  // Tag-based recipient selection
+  const [allTags, setAllTags] = useState<LeadTag[]>([]);
+  const [selectedTags, setSelectedTags] = useState<Set<string>>(new Set());
 
   const fetchAIs = async () => {
     if (!user?.id) return;
@@ -213,6 +223,23 @@ export default function WhatsAppCampaignsPage() {
     }
   };
 
+  const fetchTags = async () => {
+    if (!user?.id) return;
+    try {
+      const { data, error } = await supabase
+        .from("lead_tags")
+        .select("id, name, color")
+        .eq("user_id", user.id)
+        .order("name");
+
+      if (!error && data) {
+        setAllTags(data);
+      }
+    } catch (error) {
+      console.error("Error fetching tags:", error);
+    }
+  };
+
   useEffect(() => {
     if (!selectedTemplate) {
       setTemplateBodyText("");
@@ -263,6 +290,7 @@ export default function WhatsAppCampaignsPage() {
     if (user?.id) {
       fetchAIs();
       fetchLeads();
+      fetchTags();
     }
   }, [user]);
 
@@ -287,6 +315,30 @@ export default function WhatsAppCampaignsPage() {
       setSelectedLeads(new Set(filteredLeads.map(l => l.id)));
     }
   };
+
+  // Auto-populate leads when tags are selected
+  useEffect(() => {
+    if (selectedTags.size === 0 || !user?.id) return;
+
+    const fetchLeadsByTags = async () => {
+      try {
+        const { data, error } = await supabase
+          .from("lead_tag_map")
+          .select("lead_id")
+          .eq("user_id", user.id)
+          .in("tag_id", Array.from(selectedTags));
+
+        if (!error && data) {
+          const leadIds = new Set(data.map((mapping: any) => mapping.lead_id));
+          setSelectedLeads(leadIds);
+        }
+      } catch (error) {
+        console.error("Error fetching leads by tags:", error);
+      }
+    };
+
+    fetchLeadsByTags();
+  }, [selectedTags, user]);
 
   const updateMappingEntry = (placeholder: string, entry: VariableMappingEntry) => {
     setVariableMapping((prev) => ({
@@ -729,6 +781,52 @@ export default function WhatsAppCampaignsPage() {
                         );
                       })}
                     </div>
+                  </div>
+                )}
+
+                {/* Tag Filter */}
+                {allTags.length > 0 && (
+                  <div className="space-y-3 p-4 border rounded-lg bg-slate-50">
+                    <div className="flex items-center gap-2">
+                      <Tag className="h-4 w-4 text-slate-600" />
+                      <Label className="text-sm font-medium">Filter by Tags (Optional)</Label>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      Select tags to auto-populate recipients. You can still manually adjust selections below.
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {allTags.map(tag => {
+                        const isSelected = selectedTags.has(tag.id);
+                        return (
+                          <Badge
+                            key={tag.id}
+                            variant={isSelected ? "default" : "outline"}
+                            className="cursor-pointer hover:opacity-80 transition-opacity"
+                            onClick={() => {
+                              const newTags = new Set(selectedTags);
+                              if (isSelected) {
+                                newTags.delete(tag.id);
+                              } else {
+                                newTags.add(tag.id);
+                              }
+                              setSelectedTags(newTags);
+                            }}
+                          >
+                            {tag.name}
+                          </Badge>
+                        );
+                      })}
+                    </div>
+                    {selectedTags.size > 0 && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setSelectedTags(new Set())}
+                        className="text-xs"
+                      >
+                        Clear tag filters
+                      </Button>
+                    )}
                   </div>
                 )}
 
