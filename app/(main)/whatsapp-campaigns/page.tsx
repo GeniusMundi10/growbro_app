@@ -22,7 +22,9 @@ import {
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { format, parseISO } from "date-fns";
-import { supabase } from "@/lib/supabase";
+import { createClientComponentClient } from "@supabase/auth-helpers-nextjs";
+
+const supabase = createClientComponentClient();
 
 interface Campaign {
   id: string;
