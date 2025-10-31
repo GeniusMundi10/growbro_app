@@ -84,6 +84,7 @@ function TemplatesListContent() {
   const [previewOpen, setPreviewOpen] = useState(false);
   const [archiveConfirmOpen, setArchiveConfirmOpen] = useState(false);
   const [templateArchiving, setTemplateArchiving] = useState(false);
+  const handleStatusChange = (value: string) => setStatusFilter(value as StatusFilter);
   useEffect(() => {
     if (user?.id && ai_id) loadTemplates();
   }, [user, ai_id]);
@@ -341,7 +342,7 @@ function TemplatesListContent() {
                 />
               </div>
               
-              <Tabs value={statusFilter} onValueChange={setStatusFilter}>
+              <Tabs value={statusFilter} onValueChange={handleStatusChange}>
                 <TabsList className="grid w-full grid-cols-6 gap-2">
                   <TabsTrigger value="ALL">All</TabsTrigger>
                   <TabsTrigger value="APPROVED">Approved</TabsTrigger>

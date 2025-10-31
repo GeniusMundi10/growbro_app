@@ -18,7 +18,7 @@ import { toast } from "sonner";
 import { 
   Plus, Send, Search, CheckCircle2, Clock, 
   Users, TrendingUp, MessageSquare, Eye, Trash2,
-  Upload, Download, Filter
+  Upload, Download, Filter, AlertCircle
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { format, parseISO } from "date-fns";
@@ -503,6 +503,13 @@ export default function WhatsAppCampaignsPage() {
               </CardContent>
             </Card>
           </motion.div>
+        </div>
+
+        <div className="mb-6 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 flex items-start gap-3">
+          <AlertCircle className="h-5 w-5 shrink-0 text-amber-500" />
+          <p>
+            <span className="font-semibold">Reminder:</span> WhatsApp only reports message reads for recipients with read receipts enabled. Read counts may stay at zero even when recipients view your message but have receipts turned off.
+          </p>
         </div>
 
         {/* Create Campaign Button */}
