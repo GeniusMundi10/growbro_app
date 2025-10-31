@@ -88,7 +88,9 @@ const TAG_COLOR_CLASSES: Record<string, string> = {
   rose: "bg-rose-100 text-rose-700"
 };
 
-import { supabase } from "@/lib/supabase";
+import { createClientComponentClient } from "@supabase/auth-helpers-nextjs"
+
+const supabase = createClientComponentClient()
 
 const sanitizeAttributeKey = (header: string) => {
   const normalized = header.trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
