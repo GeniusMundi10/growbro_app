@@ -9,14 +9,26 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Search, Download, Mail, MessageCircle, Clock, User, Phone, AtSign, Calendar, Bot, MoreVertical, ArrowLeft, UserCheck, Send } from "lucide-react";
+import { Search, Download, Mail, MessageCircle, Clock, User, Phone, AtSign, Calendar, Bot, MoreVertical, ArrowLeft, UserCheck, Send, Tag, Plus } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Checkbox } from "@/components/ui/checkbox";
 import { format, parseISO } from "date-fns";
 import { siWhatsapp } from 'simple-icons';
 import { useConversationPolling } from "@/hooks/useConversationPolling";
+import { createClientComponentClient } from "@supabase/auth-helpers-nextjs";
+import { toast } from "sonner";
+
+const supabase = createClientComponentClient();
 
 // Chat type definition
+interface LeadTag {
+  id: string;
+  name: string;
+  color?: string | null;
+}
+
 interface Chat {
   chat_id: string;
   name: string;
@@ -38,6 +50,8 @@ interface Chat {
   last_message?: string; // Last message preview
   last_message_at?: string; // Timestamp of last message
   channel?: "whatsapp" | "website";
+  end_user_id?: string; // Link to end_users table for tagging
+  tags?: LeadTag[]; // Tags assigned to this lead
   [key: string]: any; // Allow additional properties
 }
 
@@ -478,6 +492,64 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
                   <Phone className="h-3 w-3 mr-1" />
                   {chat.phone}
                 </Badge>
+              )}
+              
+              {/* Tags Display & Assignment */}
+              {chat.end_user_id && (
+                <>
+                  {(chat.tags || []).slice(0, 2).map(tag => (
+                    <Badge 
+                      key={tag.id} 
+                      className={`${TAG_COLOR_CLASSES[tag.color || "default"]} border-0 px-2 sm:px-3 py-1 text-xs`}
+                    >
+                      <Tag className="h-3 w-3 mr-1" />
+                      {tag.name}
+                    </Badge>
+                  ))}
+                  {(chat.tags || []).length > 2 && (
+                    <Badge className="bg-slate-200 text-slate-700 border-0 px-2 py-1 text-xs">
+                      +{(chat.tags || []).length - 2}
+                    </Badge>
+                  )}
+                  <Popover open={tagPopoverOpen} onOpenChange={setTagPopoverOpen}>
+                    <PopoverTrigger asChild>
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        className="h-7 px-2 text-xs border-dashed"
+                      >
+                        <Plus className="h-3 w-3" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-64 p-3" align="end">
+                      <div className="space-y-2">
+                        <div className="font-semibold text-sm">Assign Tags</div>
+                        <div className="space-y-2 max-h-64 overflow-y-auto">
+                          {allTags.map(tag => {
+                            const isAssigned = (chat.tags || []).some(t => t.id === tag.id);
+                            return (
+                              <div key={tag.id} className="flex items-center space-x-2">
+                                <Checkbox
+                                  id={`tag-${tag.id}`}
+                                  checked={isAssigned}
+                                  onCheckedChange={() => toggleChatTag(chat, tag)}
+                                />
+                                <label
+                                  htmlFor={`tag-${tag.id}`}
+                                  className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer flex-1"
+                                >
+                                  <Badge className={`${TAG_COLOR_CLASSES[tag.color || "default"]} text-xs`}>
+                                    {tag.name}
+                                  </Badge>
+                                </label>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </PopoverContent>
+                  </Popover>
+                </>
               )}
             </div>
             <Button
@@ -954,6 +1026,15 @@ function ChatListItem({ chat, isSelected, onClick, onDownload, onEmailSummary, s
   );
 }
 
+const TAG_COLOR_CLASSES: Record<string, string> = {
+  default: "bg-slate-100 text-slate-700",
+  emerald: "bg-emerald-100 text-emerald-700",
+  blue: "bg-sky-100 text-sky-700",
+  purple: "bg-violet-100 text-violet-700",
+  orange: "bg-orange-100 text-orange-700",
+  rose: "bg-rose-100 text-rose-700"
+};
+
 export default function ChatHistoryPage() {
   const { user, loading: userLoading } = useUser();
   const [sendingSummaryId, setSendingSummaryId] = useState<string | null>(null);
@@ -965,6 +1046,10 @@ export default function ChatHistoryPage() {
   const [selectedChat, setSelectedChat] = useState<Chat | null>(null);
   const searchParams = useSearchParams();
   const deepLinkChatId = searchParams.get('chatId');
+  
+  // Tag management state
+  const [allTags, setAllTags] = useState<LeadTag[]>([]);
+  const [tagPopoverOpen, setTagPopoverOpen] = useState(false);
 
   // Check for stale interventions on mount and periodically
   useEffect(() => {
@@ -1128,69 +1213,125 @@ export default function ChatHistoryPage() {
     },
   });
 
+  // Fetch all tags once on mount
+  useEffect(() => {
+    async function fetchTags() {
+      if (!user?.id) return;
+      
+      try {
+        const { data, error } = await supabase
+          .from("lead_tags")
+          .select("id, name, color")
+          .eq("user_id", user.id)
+          .order("name");
+
+        if (!error && data) {
+          setAllTags(data);
+        }
+      } catch (error) {
+        console.error("Error fetching tags:", error);
+      }
+    }
+
+    if (!userLoading && user?.id) {
+      fetchTags();
+    }
+  }, [userLoading, user]);
+
   // Move fetchChats inside useEffect to fix dependency issue
   useEffect(() => {
     async function fetchChats() {
       if (!user?.id) return;
       setLoading(true);
-      let query = (await import("@/lib/supabase")).supabase.from("chat_history").select("*").eq("client_id", user.id);
-      if (aiFilter !== "all") {
-        query = query.eq("ai_name", aiFilter);
-      }
-      if (dateRange.from) {
-        query = query.gte("date", dateRange.from);
-      }
-      if (dateRange.to) {
-        query = query.lte("date", dateRange.to);
-      }
-      const { data, error } = await query;
-      if (!error && data) {
-        // Fetch last message and timestamp for each chat
-        const chatsWithMessages = await Promise.all(
-          data.map(async (chat) => {
-            const { data: messages } = await (await import("@/lib/supabase")).supabase
-              .from("messages")
-              .select("content, message_type, metadata, timestamp")
-              .eq("conversation_id", chat.chat_id)
-              .order("timestamp", { ascending: false })
-              .limit(1);
+      
+      try {
+        // Fetch tag mappings for this user
+        const { data: tagMappings } = await supabase
+          .from("lead_tag_map")
+          .select("lead_id, tag_id")
+          .eq("user_id", user.id);
 
-            const lastMessage = messages?.[0];
-            const derivedChannel = determineChannel(chat as Chat, lastMessage ? [lastMessage] : []);
+        // Build tag map for quick lookup
+        const tagMap = new Map<string, string[]>();
+        if (tagMappings) {
+          tagMappings.forEach((mapping: any) => {
+            if (!tagMap.has(mapping.lead_id)) {
+              tagMap.set(mapping.lead_id, []);
+            }
+            tagMap.get(mapping.lead_id)!.push(mapping.tag_id);
+          });
+        }
+
+        let query = (await import("@/lib/supabase")).supabase.from("chat_history").select("*").eq("client_id", user.id);
+        if (aiFilter !== "all") {
+          query = query.eq("ai_name", aiFilter);
+        }
+        if (dateRange.from) {
+          query = query.gte("date", dateRange.from);
+        }
+        if (dateRange.to) {
+          query = query.lte("date", dateRange.to);
+        }
+        const { data, error } = await query;
+        if (!error && data) {
+          // Fetch last message and timestamp for each chat, and attach tags
+          const chatsWithMessages = await Promise.all(
+            data.map(async (chat) => {
+              const { data: messages } = await (await import("@/lib/supabase")).supabase
+                .from("messages")
+                .select("content, message_type, metadata, timestamp")
+                .eq("conversation_id", chat.chat_id)
+                .order("timestamp", { ascending: false })
+                .limit(1);
+
+              const lastMessage = messages?.[0];
+              const derivedChannel = determineChannel(chat as Chat, lastMessage ? [lastMessage] : []);
+              
+              // Attach tags if this chat has an end_user_id
+              let chatTags: LeadTag[] = [];
+              if (chat.end_user_id) {
+                const tagIds = tagMap.get(chat.end_user_id) || [];
+                chatTags = allTags.filter(tag => tagIds.includes(tag.id));
+              }
+              
+              return {
+                ...chat,
+                channel: derivedChannel,
+                last_message: lastMessage?.content || "No messages yet...",
+                last_message_at: lastMessage?.timestamp || chat.date,
+                tags: chatTags
+              } as Chat;
+            })
+          );
+          
+          // Sort: Intervened conversations first, then by last message timestamp
+          chatsWithMessages.sort((a, b) => {
+            // Priority 1: Intervened conversations always at top
+            const aIntervening = a.intervention_enabled === true;
+            const bIntervening = b.intervention_enabled === true;
             
-            return {
-              ...chat,
-              channel: derivedChannel,
-              last_message: lastMessage?.content || "No messages yet...",
-              last_message_at: lastMessage?.timestamp || chat.date
-            } as Chat;
-          })
-        );
-        
-        // Sort: Intervened conversations first, then by last message timestamp
-        chatsWithMessages.sort((a, b) => {
-          // Priority 1: Intervened conversations always at top
-          const aIntervening = a.intervention_enabled === true;
-          const bIntervening = b.intervention_enabled === true;
+            if (aIntervening && !bIntervening) return -1; // a comes first
+            if (!aIntervening && bIntervening) return 1;  // b comes first
+            
+            // Priority 2: If both intervening or both not intervening, sort by timestamp
+            const timeA = new Date(a.last_message_at || a.date).getTime();
+            const timeB = new Date(b.last_message_at || b.date).getTime();
+            return timeB - timeA;
+          });
           
-          if (aIntervening && !bIntervening) return -1; // a comes first
-          if (!aIntervening && bIntervening) return 1;  // b comes first
-          
-          // Priority 2: If both intervening or both not intervening, sort by timestamp
-          const timeA = new Date(a.last_message_at || a.date).getTime();
-          const timeB = new Date(b.last_message_at || b.date).getTime();
-          return timeB - timeA;
-        });
-        
-        setChats(chatsWithMessages);
+          setChats(chatsWithMessages);
+        }
+      } catch (error) {
+        console.error("Error fetching chats:", error);
       }
+      
       setLoading(false);
     }
 
     if (!userLoading && user?.id) {
       fetchChats();
     }
-  }, [aiFilter, dateRange.from, dateRange.to, userLoading, user]);
+  }, [aiFilter, dateRange.from, dateRange.to, userLoading, user, allTags]);
 
   // Deep link: select chat by chatId from URL when chats are loaded
   useEffect(() => {
@@ -1239,6 +1380,76 @@ export default function ChatHistoryPage() {
       alert(`Failed to send summary email for conversation ${chat.chat_id}: ${e instanceof Error ? e.message : 'Unknown error'}`);
     } finally {
       setSendingSummaryId(null);
+    }
+  };
+
+  const toggleChatTag = async (chat: Chat, tag: LeadTag) => {
+    if (!user?.id || !chat.end_user_id) return;
+
+    const hasTag = (chat.tags || []).some(t => t.id === tag.id);
+
+    try {
+      if (hasTag) {
+        // Remove tag
+        const { error } = await supabase
+          .from("lead_tag_map")
+          .delete()
+          .eq("lead_id", chat.end_user_id)
+          .eq("tag_id", tag.id)
+          .eq("user_id", user.id);
+
+        if (error) {
+          toast.error("Failed to remove tag");
+          return;
+        }
+
+        // Update local state
+        setChats(prevChats => prevChats.map(c => 
+          c.chat_id === chat.chat_id 
+            ? { ...c, tags: (c.tags || []).filter(t => t.id !== tag.id) }
+            : c
+        ));
+        
+        // Update selected chat if it's the current one
+        if (selectedChat?.chat_id === chat.chat_id) {
+          setSelectedChat(prev => prev ? {
+            ...prev,
+            tags: (prev.tags || []).filter(t => t.id !== tag.id)
+          } : null);
+        }
+      } else {
+        // Add tag
+        const { error } = await supabase
+          .from("lead_tag_map")
+          .insert({
+            user_id: user.id,
+            lead_id: chat.end_user_id,
+            tag_id: tag.id
+          });
+
+        if (error) {
+          toast.error("Failed to add tag");
+          return;
+        }
+
+        // Update local state
+        setChats(prevChats => prevChats.map(c => 
+          c.chat_id === chat.chat_id 
+            ? { ...c, tags: [...(c.tags || []), tag] }
+            : c
+        ));
+        
+        // Update selected chat if it's the current one
+        if (selectedChat?.chat_id === chat.chat_id) {
+          setSelectedChat(prev => prev ? {
+            ...prev,
+            tags: [...(prev.tags || []), tag]
+          } : null);
+        }
+      }
+    } catch (error) {
+      console.error("Error toggling tag:", error);
+      toast.error("Failed to update tag");
     }
   };
 
