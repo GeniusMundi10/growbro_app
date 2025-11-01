@@ -671,39 +671,121 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
                       }`}>
                         {/* Render media if present */}
                         {metadata?.media && metadata.media.type === "IMAGE" && metadata.media.url && (
-                          <div className="mb-2">
-                            <img 
-                              src={metadata.media.url} 
-                              alt="Campaign image" 
-                              className="rounded-lg max-w-full h-auto max-h-64 object-cover"
-                              onError={(e) => {
-                                (e.target as HTMLImageElement).style.display = 'none';
-                              }}
-                            />
+                          <div className="mb-2 relative group">
+                            <a 
+                              href={metadata.media.url} 
+                              target="_blank" 
+                              rel="noopener noreferrer"
+                              className="block relative overflow-hidden rounded-lg"
+                            >
+                              <img 
+                                src={metadata.media.url} 
+                                alt={metadata.media.caption || metadata.media.file_name || "Image"} 
+                                className="rounded-lg max-w-full h-auto max-h-64 object-cover cursor-pointer transition-transform hover:scale-105"
+                                onError={(e) => {
+                                  (e.target as HTMLImageElement).style.display = 'none';
+                                }}
+                              />
+                              {/* Hover overlay with actions */}
+                              <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                                <Button
+                                  size="sm"
+                                  variant="secondary"
+                                  className="bg-white/90 hover:bg-white text-gray-900 shadow-lg"
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    window.open(metadata.media.url, '_blank');
+                                  }}
+                                >
+                                  View
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="secondary"
+                                  className="bg-white/90 hover:bg-white text-gray-900 shadow-lg"
+                                  asChild
+                                >
+                                  <a href={metadata.media.url} download={metadata.media.file_name || 'image'}>
+                                    <Download className="h-4 w-4 mr-1" />
+                                    Download
+                                  </a>
+                                </Button>
+                              </div>
+                            </a>
+                            {metadata.media.caption && (
+                              <p className="text-xs text-gray-500 mt-1 italic">{metadata.media.caption}</p>
+                            )}
                           </div>
                         )}
                         {metadata?.media && metadata.media.type === "VIDEO" && metadata.media.url && (
-                          <div className="mb-2">
+                          <div className="mb-2 relative group">
                             <video 
                               src={metadata.media.url} 
                               controls 
                               className="rounded-lg max-w-full h-auto max-h-64"
                             />
+                            <div className="mt-2 flex gap-2">
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => window.open(metadata.media.url, '_blank')}
+                              >
+                                Open in New Tab
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                asChild
+                              >
+                                <a href={metadata.media.url} download={metadata.media.file_name || 'video'}>
+                                  <Download className="h-4 w-4 mr-1" />
+                                  Download
+                                </a>
+                              </Button>
+                            </div>
+                            {metadata.media.caption && (
+                              <p className="text-xs text-gray-500 mt-1 italic">{metadata.media.caption}</p>
+                            )}
                           </div>
                         )}
                         {metadata?.media && metadata.media.type === "DOCUMENT" && metadata.media.url && (
-                          <div className="mb-2 p-2 bg-gray-100 rounded-lg flex items-center gap-2">
-                            <svg className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
-                            </svg>
-                            <a 
-                              href={metadata.media.url} 
-                              target="_blank" 
-                              rel="noopener noreferrer"
-                              className="text-sm text-blue-600 hover:underline truncate"
-                            >
-                              {metadata.media.file_name || 'Download document'}
-                            </a>
+                          <div className="mb-2">
+                            <div className="p-3 bg-gray-100 rounded-lg flex items-center gap-3 hover:bg-gray-200 transition-colors">
+                              <svg className="w-6 h-6 text-gray-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                              </svg>
+                              <div className="flex-1 min-w-0">
+                                <p className="text-sm font-medium text-gray-900 truncate">
+                                  {metadata.media.file_name || 'Document'}
+                                </p>
+                                {metadata.media.mime_type && (
+                                  <p className="text-xs text-gray-500">{metadata.media.mime_type}</p>
+                                )}
+                              </div>
+                              <div className="flex gap-2 flex-shrink-0">
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={() => window.open(metadata.media.url, '_blank')}
+                                  className="h-8"
+                                >
+                                  View
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  asChild
+                                  className="h-8"
+                                >
+                                  <a href={metadata.media.url} download={metadata.media.file_name || 'document'}>
+                                    <Download className="h-4 w-4" />
+                                  </a>
+                                </Button>
+                              </div>
+                            </div>
+                            {metadata.media.caption && (
+                              <p className="text-xs text-gray-500 mt-1 italic">{metadata.media.caption}</p>
+                            )}
                           </div>
                         )}
                         <div className="whitespace-pre-line text-sm sm:text-base leading-relaxed break-words">{msg.content}</div>
