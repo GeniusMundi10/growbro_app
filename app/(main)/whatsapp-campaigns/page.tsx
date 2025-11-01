@@ -320,7 +320,12 @@ export default function WhatsAppCampaignsPage() {
 
   // Auto-populate leads when tags are selected
   useEffect(() => {
-    if (selectedTags.size === 0 || !user?.id) return;
+    if (!user?.id) return;
+
+    if (selectedTags.size === 0) {
+      setSelectedLeads(new Set());
+      return;
+    }
 
     const fetchLeadsByTags = async () => {
       try {
