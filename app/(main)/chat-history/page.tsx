@@ -691,7 +691,7 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
                                 <Button
                                   size="sm"
                                   variant="secondary"
-                                  className="bg-white/90 hover:bg-white text-gray-900 shadow-lg"
+                                  className="bg-white/90 hover:bg-white text-gray-900 shadow-lg text-xs px-3"
                                   onClick={(e) => {
                                     e.preventDefault();
                                     window.open(metadata.media.url, '_blank');
@@ -702,13 +702,29 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
                                 <Button
                                   size="sm"
                                   variant="secondary"
-                                  className="bg-white/90 hover:bg-white text-gray-900 shadow-lg"
-                                  asChild
+                                  className="bg-white/90 hover:bg-white text-gray-900 shadow-lg text-xs px-3"
+                                  onClick={async (e) => {
+                                    e.preventDefault();
+                                    try {
+                                      const response = await fetch(metadata.media.url);
+                                      const blob = await response.blob();
+                                      const url = window.URL.createObjectURL(blob);
+                                      const a = document.createElement('a');
+                                      a.href = url;
+                                      a.download = metadata.media.file_name || 'image.jpg';
+                                      document.body.appendChild(a);
+                                      a.click();
+                                      window.URL.revokeObjectURL(url);
+                                      document.body.removeChild(a);
+                                    } catch (error) {
+                                      console.error('Download failed:', error);
+                                      // Fallback to opening in new tab
+                                      window.open(metadata.media.url, '_blank');
+                                    }
+                                  }}
                                 >
-                                  <a href={metadata.media.url} download={metadata.media.file_name || 'image'}>
-                                    <Download className="h-4 w-4 mr-1" />
-                                    Download
-                                  </a>
+                                  <Download className="h-3 w-3 mr-1" />
+                                  Save
                                 </Button>
                               </div>
                             </a>
@@ -728,19 +744,35 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
                               <Button
                                 size="sm"
                                 variant="outline"
+                                className="text-xs"
                                 onClick={() => window.open(metadata.media.url, '_blank')}
                               >
-                                Open in New Tab
+                                View
                               </Button>
                               <Button
                                 size="sm"
                                 variant="outline"
-                                asChild
+                                className="text-xs"
+                                onClick={async () => {
+                                  try {
+                                    const response = await fetch(metadata.media.url);
+                                    const blob = await response.blob();
+                                    const url = window.URL.createObjectURL(blob);
+                                    const a = document.createElement('a');
+                                    a.href = url;
+                                    a.download = metadata.media.file_name || 'video.mp4';
+                                    document.body.appendChild(a);
+                                    a.click();
+                                    window.URL.revokeObjectURL(url);
+                                    document.body.removeChild(a);
+                                  } catch (error) {
+                                    console.error('Download failed:', error);
+                                    window.open(metadata.media.url, '_blank');
+                                  }
+                                }}
                               >
-                                <a href={metadata.media.url} download={metadata.media.file_name || 'video'}>
-                                  <Download className="h-4 w-4 mr-1" />
-                                  Download
-                                </a>
+                                <Download className="h-3 w-3 mr-1" />
+                                Download
                               </Button>
                             </div>
                             {metadata.media.caption && (
@@ -767,19 +799,33 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
                                   size="sm"
                                   variant="ghost"
                                   onClick={() => window.open(metadata.media.url, '_blank')}
-                                  className="h-8"
+                                  className="h-8 text-xs"
                                 >
                                   View
                                 </Button>
                                 <Button
                                   size="sm"
                                   variant="ghost"
-                                  asChild
-                                  className="h-8"
+                                  className="h-8 text-xs"
+                                  onClick={async () => {
+                                    try {
+                                      const response = await fetch(metadata.media.url);
+                                      const blob = await response.blob();
+                                      const url = window.URL.createObjectURL(blob);
+                                      const a = document.createElement('a');
+                                      a.href = url;
+                                      a.download = metadata.media.file_name || 'document';
+                                      document.body.appendChild(a);
+                                      a.click();
+                                      window.URL.revokeObjectURL(url);
+                                      document.body.removeChild(a);
+                                    } catch (error) {
+                                      console.error('Download failed:', error);
+                                      window.open(metadata.media.url, '_blank');
+                                    }
+                                  }}
                                 >
-                                  <a href={metadata.media.url} download={metadata.media.file_name || 'document'}>
-                                    <Download className="h-4 w-4" />
-                                  </a>
+                                  <Download className="h-3 w-3" />
                                 </Button>
                               </div>
                             </div>
