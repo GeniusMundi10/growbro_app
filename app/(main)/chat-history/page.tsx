@@ -104,7 +104,7 @@ const isWhatsAppConversation = (chat: Chat | null, messages: any[] = []) => {
   return determineChannel(chat, messages) === "whatsapp";
 };
 
-function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, onInterventionToggle }: { chat: Chat | null; onBack?: () => void; onEmailSummary?: (chat: Chat) => void; sendingSummaryId?: string | null; onInterventionToggle?: (chatId: string, enabled: boolean) => void }) {
+function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, onInterventionToggle, allTags, tagPopoverOpen, setTagPopoverOpen, toggleChatTag }: { chat: Chat | null; onBack?: () => void; onEmailSummary?: (chat: Chat) => void; sendingSummaryId?: string | null; onInterventionToggle?: (chatId: string, enabled: boolean) => void; allTags: LeadTag[]; tagPopoverOpen: boolean; setTagPopoverOpen: (open: boolean) => void; toggleChatTag: (chat: Chat, tag: LeadTag) => void }) {
   const { user } = useUser();
   const [messages, setMessages] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -1677,11 +1677,11 @@ export default function ChatHistoryPage() {
                     : c
                 )
               );
-              // Update selected chat
-              if (selectedChat?.chat_id === chatId) {
-                setSelectedChat({ ...selectedChat, intervention_enabled: enabled, unread_count: 0 });
-              }
             }}
+            allTags={allTags}
+            tagPopoverOpen={tagPopoverOpen}
+            setTagPopoverOpen={setTagPopoverOpen}
+            toggleChatTag={toggleChatTag}
           />
         </div>
       </div>
