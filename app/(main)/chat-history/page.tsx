@@ -417,8 +417,8 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
         </div>
       </div>
 
-      {/* Desktop Conversation Header - Compact */}
-      <div className={`hidden lg:block border-b ${isWhatsApp ? 'border-green-200 bg-gradient-to-r from-green-50/50 to-emerald-50/50' : 'border-blue-200 bg-gradient-to-r from-blue-50/50 to-indigo-50/50'} px-4 py-2.5 shadow-sm overflow-x-auto`}>
+      {/* Desktop Conversation Header - Full */}
+      <div className={`hidden lg:block border-b-2 ${isWhatsApp ? 'border-green-200 bg-gradient-to-r from-green-50 to-emerald-50' : 'border-blue-200 bg-gradient-to-r from-blue-50 to-indigo-50'} p-6 shadow-sm overflow-x-auto`}>
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center space-x-2 sm:space-x-4">
             {/* Mobile back button */}
@@ -432,55 +432,66 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
                 <ArrowLeft className={`h-4 w-4 ${isWhatsApp ? 'text-green-600' : 'text-blue-600'}`} />
               </Button>
             )}
-            <Avatar className={`h-9 w-9 shadow-md ring-2 ${isWhatsApp ? 'ring-green-300' : 'ring-blue-300'}`}>
-              <AvatarFallback className={`text-white font-semibold text-sm ${isWhatsApp ? 'bg-gradient-to-br from-[#25D366] to-[#128C7E]' : 'bg-gradient-to-br from-blue-500 to-indigo-600'}`}>
+            <Avatar className={`h-14 w-14 shadow-xl ring-3 ${isWhatsApp ? 'ring-green-300' : 'ring-blue-300'}`}>
+              <AvatarFallback className={`text-white font-bold text-xl ${isWhatsApp ? 'bg-gradient-to-br from-[#25D366] to-[#128C7E]' : 'bg-gradient-to-br from-blue-500 to-indigo-600'}`}>
                 {chat.name && chat.name !== "Anonymous" ? chat.name.charAt(0).toUpperCase() : <User className="h-5 w-5 sm:h-6 sm:w-6" />}
               </AvatarFallback>
             </Avatar>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="font-bold text-base bg-gradient-to-r from-gray-900 to-gray-700 bg-clip-text text-transparent">
+                <h2 className="font-bold text-xl sm:text-2xl bg-gradient-to-r from-gray-900 to-gray-700 bg-clip-text text-transparent">
                   {chat.name || "Anonymous Visitor"}
                 </h2>
                 {isWhatsApp ? (
-                  <Badge className="bg-[#25D366] text-white border-0 px-2 py-0.5 text-xs">
-                    <WhatsAppIcon className="h-3 w-3 mr-1" />
-                    WA
+                  <Badge className="bg-gradient-to-r from-[#25D366] to-[#128C7E] text-white border-0 px-3 py-1.5 shadow-lg text-sm font-semibold">
+                    <WhatsAppIcon className="h-4 w-4 mr-1.5" />
+                    WhatsApp
                   </Badge>
                 ) : (
-                  <Badge className="bg-blue-500 text-white border-0 px-2 py-0.5 text-xs">
-                    <MessageCircle className="h-3 w-3 mr-1" />
-                    Web
+                  <Badge className="bg-gradient-to-r from-blue-500 to-indigo-600 text-white border-0 px-3 py-1.5 shadow-lg text-sm font-semibold">
+                    <MessageCircle className="h-4 w-4 mr-1.5" />
+                    Website
                   </Badge>
                 )}
               </div>
-              <div className="flex items-center flex-wrap gap-2 text-xs text-gray-600 mt-0.5">
-                <span className="flex items-center">
-                  <Bot className="h-3 w-3 mr-1" />
-                  {chat.ai_name}
+              <div className="flex items-center flex-wrap gap-2 text-sm text-gray-700 mt-2">
+                <span className={`flex items-center px-3 py-1.5 rounded-lg shadow-sm ${isWhatsApp ? 'bg-green-100 border border-green-200' : 'bg-blue-100 border border-blue-200'}`}>
+                  <Bot className={`h-4 w-4 mr-1.5 ${isWhatsApp ? 'text-green-600' : 'text-blue-600'}`} />
+                  <span className={`font-semibold ${isWhatsApp ? 'text-green-700' : 'text-blue-700'}`}>{chat.ai_name}</span>
                 </span>
                 {isWhatsApp && chat.phone && chat.phone !== 'Anonymous' && (
-                  <span className="flex items-center">
-                    <Phone className="h-3 w-3 mr-1" />
-                    {chat.phone}
+                  <span className="flex items-center px-2 py-1 bg-green-50 rounded-lg">
+                    <Phone className="h-3 w-3 mr-1 text-green-600" />
+                    <span className="font-medium text-green-700">{chat.phone}</span>
                   </span>
                 )}
                 <span className="flex items-center">
-                  <MessageCircle className="h-3 w-3 mr-1" />
-                  {chat.messages_count}
+                  <Calendar className="h-3 w-3 mr-1 text-emerald-600" />
+                  <span className="font-medium">{format(parseISO(chat.date), "MMM dd, yyyy")}</span>
+                </span>
+                <span className="flex items-center">
+                  <MessageCircle className="h-3 w-3 mr-1 text-purple-600" />
+                  <span className="font-medium">{chat.messages_count} messages</span>
                 </span>
               </div>
             </div>
           </div>
           
-          {/* Compact Actions */}
-          <div className="flex items-center gap-2">
-            <div className="flex items-center gap-1.5">
+          {/* Premium Contact Info Pills + Actions */}
+          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3">
+            <div className="flex items-center flex-wrap gap-2">
               {chat.email && chat.email !== "Anonymous" && (
-                <span className="text-xs text-gray-600 flex items-center truncate max-w-[180px]">
-                  <AtSign className="h-3 w-3 mr-1 flex-shrink-0" />
-                  {chat.email}
-                </span>
+                <Badge className="bg-gradient-to-r from-emerald-50 to-emerald-100 text-emerald-700 border-emerald-200 px-2 sm:px-3 py-1 text-xs">
+                  <AtSign className="h-3 w-3 mr-1" />
+                  <span className="hidden sm:inline">{chat.email.length > 25 ? `${chat.email.substring(0, 25)}...` : chat.email}</span>
+                  <span className="sm:hidden">{chat.email.length > 15 ? `${chat.email.substring(0, 15)}...` : chat.email}</span>
+                </Badge>
+              )}
+              {chat.phone && chat.phone !== "Anonymous" && !isWhatsApp && (
+                <Badge className="bg-gradient-to-r from-orange-50 to-orange-100 text-orange-700 border-orange-200 px-2 sm:px-3 py-1 text-xs">
+                  <Phone className="h-3 w-3 mr-1" />
+                  {chat.phone}
+                </Badge>
               )}
               
               {/* Tags Display & Assignment */}
