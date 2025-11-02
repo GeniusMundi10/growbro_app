@@ -1454,6 +1454,16 @@ export default function ChatHistoryPage() {
   }, [deepLinkChatId, chats]);
 
   useEffect(() => {
+    if (!selectedChat) return;
+    console.log('🔍 CHAT CLICKED:', {
+      name: selectedChat.name,
+      isFirst: chats[0]?.chat_id === selectedChat.chat_id,
+      index: chats.findIndex(c => c.chat_id === selectedChat.chat_id),
+      windowWidth: window.innerWidth
+    });
+  }, [selectedChat]);
+
+  useEffect(() => {
     async function fetchAIs() {
       if (!user || !user.id) return;
       const { data, error } = await (await import("@/lib/supabase")).supabase
@@ -1724,18 +1734,7 @@ export default function ChatHistoryPage() {
           const widthClass = selectedChat ? "w-[280px] xl:w-[320px] 2xl:w-[380px]" : "w-full md:w-[280px] xl:w-[320px] 2xl:w-[380px]";
           const finalClass = `${displayClass} flex-col bg-white rounded-none shadow-none border-r border-slate-200 flex-shrink-0 ${widthClass}`;
           
-          console.log('🔍 CHAT LIST DEBUG:', {
-            selectedChat: selectedChat ? {
-              chat_id: selectedChat.chat_id,
-              name: selectedChat.name,
-              isFirstInList: chats[0]?.chat_id === selectedChat.chat_id
-            } : null,
-            displayClass,
-            widthClass,
-            finalClass,
-            windowWidth: typeof window !== 'undefined' ? window.innerWidth : 'SSR',
-            chatsCount: chats.length
-          });
+          // Logging moved to useEffect
           
           return finalClass;
         })()}>
