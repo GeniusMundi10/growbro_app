@@ -13,9 +13,7 @@ function MainLayoutInner({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const locked = isTrialExpired(user);
-  const [sidebarExpanded, setSidebarExpanded] = useState(
-    typeof window !== 'undefined' ? window.innerWidth >= 768 : true
-  );
+  const [sidebarExpanded, setSidebarExpanded] = useState(true);
 
   useEffect(() => {
     if (!loading && locked && pathname !== "/billing/pricing-plans") {
@@ -29,23 +27,17 @@ function MainLayoutInner({ children }: { children: React.ReactNode }) {
       <div className="flex flex-1">
         <Sidebar locked={locked} onExpandedChange={setSidebarExpanded} />
         <main 
-          className="flex-1 overflow-auto transition-all duration-300 bg-gray-50 dark:bg-black/40"
-          style={{ 
-            marginLeft: typeof window !== 'undefined' && window.innerWidth >= 768 
-              ? (sidebarExpanded ? '280px' : '70px')
-              : '70px'
-          }}
+          className={`flex-1 overflow-auto transition-all duration-300 bg-gray-50 dark:bg-black/40 ${
+            sidebarExpanded ? 'ml-[70px] md:ml-[280px]' : 'ml-[70px]'
+          }`}
         >
           {children}
         </main>
       </div>
       <footer 
-        className="py-4 px-6 border-t border-gray-200 dark:border-gray-800 bg-white dark:bg-black/40 transition-all duration-300"
-        style={{ 
-          marginLeft: typeof window !== 'undefined' && window.innerWidth >= 768 
-            ? (sidebarExpanded ? '280px' : '70px')
-            : '70px'
-        }}
+        className={`py-4 px-6 border-t border-gray-200 dark:border-gray-800 bg-white dark:bg-black/40 transition-all duration-300 ${
+          sidebarExpanded ? 'ml-[70px] md:ml-[280px]' : 'ml-[70px]'
+        }`}
       >
         <div className="flex items-center justify-center gap-4 text-sm text-gray-600 dark:text-gray-400">
           <a 
