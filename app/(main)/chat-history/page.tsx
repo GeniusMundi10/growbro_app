@@ -128,7 +128,7 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
       return;
     }
     
-    // Removed log
+    console.log('[fetchMessages] Called with isInitialLoad:', isInitialLoad, 'chat_id:', chat.chat_id);
     
     const trimmedId = typeof chat.chat_id === 'string' ? chat.chat_id.trim() : chat.chat_id;
     
@@ -141,11 +141,11 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
     
     if (!error && data) {
       setMessages(prevMessages => {
-        // Removed log
+        console.log('[fetchMessages] Previous messages:', prevMessages.length, 'New data:', data.length);
         
         // Initial load - replace all messages
         if (isInitialLoad || prevMessages.length === 0) {
-          // Removed log
+          console.log('[fetchMessages] Initial load - replacing all messages');
           return data;
         }
         
@@ -153,11 +153,11 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
         const existingIds = new Set(prevMessages.map(m => m.id));
         const newMessages = data.filter(m => !existingIds.has(m.id));
         
-        // Removed log
+        console.log('[fetchMessages] New messages found:', newMessages.length);
         
         // If no new messages, return previous state (no re-render)
         if (newMessages.length === 0) {
-          // Removed log
+          console.log('[fetchMessages] No new messages - returning previous state');
           return prevMessages;
         }
         
@@ -174,7 +174,7 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
         }
         
         // Append only new messages (preserves existing DOM elements)
-        // Removed log
+        console.log('[fetchMessages] Appending new messages');
         return [...prevMessages, ...newMessages];
       });
       
@@ -344,7 +344,7 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
   const isWhatsApp = isWhatsAppConversation(chat, messages);
 
   return (
-    <div className="flex-1 flex flex-col bg-white/95 backdrop-blur-sm rounded-none shadow-none border-0 overflow-hidden">
+    <div className="flex-1 flex flex-col bg-white/95 backdrop-blur-sm rounded-tr-2xl shadow-xl border border-gray-200/50 overflow-hidden">
       {/* Mobile Conversation Header - Compact */}
       <div className={`lg:hidden border-b border-gray-100 p-4 sticky top-0 z-10 backdrop-blur-md ${isWhatsApp ? 'bg-gradient-to-r from-green-50/90 to-emerald-50/70' : 'bg-gradient-to-r from-white/90 to-blue-50/70'}`}>
         <div className="flex items-center justify-between gap-3">
@@ -1179,7 +1179,7 @@ export default function ChatHistoryPage() {
         if (response.ok) {
           const data = await response.json();
           if (data.disabled_count > 0) {
-            // Removed log
+            console.log(`[Auto-disable] Disabled ${data.disabled_count} stale interventions`);
             // Refresh chat list to show updated states
             const { data: freshChats } = await (await import("@/lib/supabase")).supabase
               .from("chat_history")
@@ -1232,7 +1232,7 @@ export default function ChatHistoryPage() {
     interval: 10000, // Poll every 10 seconds
     onUpdate: async (data) => {
       if (data.updated_conversations && data.updated_conversations.length > 0) {
-        // Removed log
+        console.log('[Chat History] Received updates:', data.updated_conversations.length);
         
         // Fetch last message for updated conversations
         const updatedWithMessages = await Promise.all(
@@ -1306,7 +1306,11 @@ export default function ChatHistoryPage() {
             (c: any) => String(c.chat_id).trim() === String(selectedChat.chat_id).trim()
           );
           if (updatedSelected) {
-            // Removed log
+            console.log('[Chat History] Updating selected chat after poll:', {
+              oldId: selectedChat.chat_id,
+              newId: updatedSelected.chat_id,
+              interventionEnabled: updatedSelected.intervention_enabled
+            });
             // Merge: keep original chat data, only update intervention fields
             setSelectedChat({
               ...selectedChat,
@@ -1452,26 +1456,6 @@ export default function ChatHistoryPage() {
     const target = chats.find((c) => (c.chat_id || '').trim() === deepLinkChatId.trim());
     if (target) setSelectedChat(target);
   }, [deepLinkChatId, chats]);
-
-  useEffect(() => {
-    if (!selectedChat) return;
-    
-    // Check computed styles
-    const chatListEl = document.querySelector('[class*="border-r border-slate-200"]');
-    const conversationEl = chatListEl?.nextElementSibling;
-    
-    console.log('🔍 CHAT CLICKED:', {
-      name: selectedChat.name,
-      chat_id: selectedChat.chat_id,
-      isFirst: chats[0]?.chat_id === selectedChat.chat_id,
-      index: chats.findIndex(c => c.chat_id === selectedChat.chat_id),
-      windowWidth: window.innerWidth,
-      chatListDisplay: chatListEl ? window.getComputedStyle(chatListEl).display : 'not found',
-      chatListWidth: chatListEl ? window.getComputedStyle(chatListEl).width : 'not found',
-      conversationDisplay: conversationEl ? window.getComputedStyle(conversationEl).display : 'not found',
-      conversationWidth: conversationEl ? window.getComputedStyle(conversationEl).width : 'not found'
-    });
-  }, [selectedChat, chats]);
 
   useEffect(() => {
     async function fetchAIs() {
@@ -1678,7 +1662,7 @@ export default function ChatHistoryPage() {
       </div>
 
       {/* Desktop Filters - Compact for laptops */}
-      <div className="hidden lg:block bg-white px-3 lg:px-4 xl:px-6 py-2.5 lg:py-3 xl:py-4 border-b border-slate-100 shadow-sm">
+      <div className="hidden lg:block bg-white px-4 lg:px-5 xl:px-6 py-3 lg:py-3.5 xl:py-4 border-b border-slate-100 shadow-sm">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center space-x-3">
             <div className="px-4 py-2 bg-gradient-to-r from-green-50 to-emerald-50 rounded-lg border border-green-200">
@@ -1737,17 +1721,9 @@ export default function ChatHistoryPage() {
       </div>
 
       {/* Elegant Two-Pane Layout - Optimized for Laptop Screens */}
-      <div className="flex h-[calc(100vh-180px)] sm:h-[calc(100vh-200px)] lg:h-[calc(100vh-180px)] gap-0 sm:gap-2 lg:gap-3 px-0 py-0 sm:py-2 lg:py-4 overflow-hidden">
-        {/* Smooth Chat List Pane - Always visible on desktop, hidden on mobile when chat selected */}
-        <div className={(() => {
-          const displayClass = selectedChat ? "hidden md:flex" : "flex";
-          const widthClass = selectedChat ? "w-[280px] xl:w-[320px] 2xl:w-[380px]" : "w-full md:w-[280px] xl:w-[320px] 2xl:w-[380px]";
-          const finalClass = `${displayClass} flex-col bg-white rounded-none shadow-none border-r border-slate-200 flex-shrink-0 ${widthClass}`;
-          
-          // Logging moved to useEffect
-          
-          return finalClass;
-        })()}>
+      <div className="flex h-[calc(100vh-180px)] sm:h-[calc(100vh-200px)] lg:h-[calc(100vh-180px)] gap-0 sm:gap-3 px-0 sm:px-4 py-0 sm:py-4">
+        {/* Smooth Chat List Pane - Narrower on laptops, wider on large monitors */}
+        <div className={`${selectedChat ? "hidden lg:flex lg:w-[280px] xl:w-[320px] 2xl:w-[380px]" : "flex w-full lg:w-[280px] xl:w-[320px] 2xl:w-[380px]"} bg-white flex-col rounded-none sm:rounded-2xl shadow-none sm:shadow-lg border-0 sm:border border-slate-200`}>
           {/* Clean Search Header */}
           <div className="p-4 sm:p-6 border-b border-slate-100 bg-slate-50/30">
             <div className="relative">
@@ -1803,7 +1779,7 @@ export default function ChatHistoryPage() {
         </div>
 
         {/* Smooth Conversation Pane - Maximized on laptops */}
-        <div className={`${selectedChat ? "flex w-full md:w-auto md:flex-1" : "hidden md:flex md:flex-1"} flex-col`}>
+        <div className={`${selectedChat ? "flex w-full lg:flex-1" : "hidden lg:flex lg:flex-1"} flex-col`}>
           <ConversationViewer 
             chat={selectedChat} 
             onBack={() => setSelectedChat(null)}
