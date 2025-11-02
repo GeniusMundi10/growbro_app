@@ -1721,9 +1721,9 @@ export default function ChatHistoryPage() {
       </div>
 
       {/* Elegant Two-Pane Layout - Optimized for Laptop Screens */}
-      <div className="flex h-[calc(100vh-180px)] sm:h-[calc(100vh-200px)] lg:h-[calc(100vh-180px)] gap-0 sm:gap-2 lg:gap-3 px-0 py-0 sm:py-2 lg:py-4">
+      <div className="flex h-[calc(100vh-180px)] sm:h-[calc(100vh-200px)] lg:h-[calc(100vh-180px)] gap-0 sm:gap-2 lg:gap-3 px-0 py-0 sm:py-2 lg:py-4 overflow-hidden">
         {/* Smooth Chat List Pane - Always visible on desktop, hidden on mobile when chat selected */}
-        <div className={`flex flex-col bg-white rounded-none shadow-none border-r border-slate-200 ${selectedChat ? "max-sm:hidden" : ""} ${selectedChat ? "w-[280px] xl:w-[320px] 2xl:w-[380px]" : "w-full sm:w-[280px] xl:w-[320px] 2xl:w-[380px]"}`}>
+        <div className={`flex flex-col bg-white rounded-none shadow-none border-r border-slate-200 flex-shrink-0 ${selectedChat ? "max-sm:hidden" : ""} ${selectedChat ? "w-[280px] xl:w-[320px] 2xl:w-[380px]" : "w-full sm:w-[280px] xl:w-[320px] 2xl:w-[380px]"}`}>
           {/* Clean Search Header */}
           <div className="p-4 sm:p-6 border-b border-slate-100 bg-slate-50/30">
             <div className="relative">
