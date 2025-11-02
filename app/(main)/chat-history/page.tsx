@@ -128,7 +128,7 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
       return;
     }
     
-    console.log('[fetchMessages] Called with isInitialLoad:', isInitialLoad, 'chat_id:', chat.chat_id);
+    // Removed log
     
     const trimmedId = typeof chat.chat_id === 'string' ? chat.chat_id.trim() : chat.chat_id;
     
@@ -141,11 +141,11 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
     
     if (!error && data) {
       setMessages(prevMessages => {
-        console.log('[fetchMessages] Previous messages:', prevMessages.length, 'New data:', data.length);
+        // Removed log
         
         // Initial load - replace all messages
         if (isInitialLoad || prevMessages.length === 0) {
-          console.log('[fetchMessages] Initial load - replacing all messages');
+          // Removed log
           return data;
         }
         
@@ -153,11 +153,11 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
         const existingIds = new Set(prevMessages.map(m => m.id));
         const newMessages = data.filter(m => !existingIds.has(m.id));
         
-        console.log('[fetchMessages] New messages found:', newMessages.length);
+        // Removed log
         
         // If no new messages, return previous state (no re-render)
         if (newMessages.length === 0) {
-          console.log('[fetchMessages] No new messages - returning previous state');
+          // Removed log
           return prevMessages;
         }
         
@@ -174,7 +174,7 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
         }
         
         // Append only new messages (preserves existing DOM elements)
-        console.log('[fetchMessages] Appending new messages');
+        // Removed log
         return [...prevMessages, ...newMessages];
       });
       
@@ -1179,7 +1179,7 @@ export default function ChatHistoryPage() {
         if (response.ok) {
           const data = await response.json();
           if (data.disabled_count > 0) {
-            console.log(`[Auto-disable] Disabled ${data.disabled_count} stale interventions`);
+            // Removed log
             // Refresh chat list to show updated states
             const { data: freshChats } = await (await import("@/lib/supabase")).supabase
               .from("chat_history")
@@ -1232,7 +1232,7 @@ export default function ChatHistoryPage() {
     interval: 10000, // Poll every 10 seconds
     onUpdate: async (data) => {
       if (data.updated_conversations && data.updated_conversations.length > 0) {
-        console.log('[Chat History] Received updates:', data.updated_conversations.length);
+        // Removed log
         
         // Fetch last message for updated conversations
         const updatedWithMessages = await Promise.all(
@@ -1306,11 +1306,7 @@ export default function ChatHistoryPage() {
             (c: any) => String(c.chat_id).trim() === String(selectedChat.chat_id).trim()
           );
           if (updatedSelected) {
-            console.log('[Chat History] Updating selected chat after poll:', {
-              oldId: selectedChat.chat_id,
-              newId: updatedSelected.chat_id,
-              interventionEnabled: updatedSelected.intervention_enabled
-            });
+            // Removed log
             // Merge: keep original chat data, only update intervention fields
             setSelectedChat({
               ...selectedChat,
@@ -1723,7 +1719,26 @@ export default function ChatHistoryPage() {
       {/* Elegant Two-Pane Layout - Optimized for Laptop Screens */}
       <div className="flex h-[calc(100vh-180px)] sm:h-[calc(100vh-200px)] lg:h-[calc(100vh-180px)] gap-0 sm:gap-2 lg:gap-3 px-0 py-0 sm:py-2 lg:py-4 overflow-hidden">
         {/* Smooth Chat List Pane - Always visible on desktop, hidden on mobile when chat selected */}
-        <div className={`${selectedChat ? "hidden md:flex" : "flex"} flex-col bg-white rounded-none shadow-none border-r border-slate-200 flex-shrink-0 ${selectedChat ? "w-[280px] xl:w-[320px] 2xl:w-[380px]" : "w-full md:w-[280px] xl:w-[320px] 2xl:w-[380px]"}`}>
+        <div className={(() => {
+          const displayClass = selectedChat ? "hidden md:flex" : "flex";
+          const widthClass = selectedChat ? "w-[280px] xl:w-[320px] 2xl:w-[380px]" : "w-full md:w-[280px] xl:w-[320px] 2xl:w-[380px]";
+          const finalClass = `${displayClass} flex-col bg-white rounded-none shadow-none border-r border-slate-200 flex-shrink-0 ${widthClass}`;
+          
+          console.log('🔍 CHAT LIST DEBUG:', {
+            selectedChat: selectedChat ? {
+              chat_id: selectedChat.chat_id,
+              name: selectedChat.name,
+              isFirstInList: chats[0]?.chat_id === selectedChat.chat_id
+            } : null,
+            displayClass,
+            widthClass,
+            finalClass,
+            windowWidth: typeof window !== 'undefined' ? window.innerWidth : 'SSR',
+            chatsCount: chats.length
+          });
+          
+          return finalClass;
+        })()}>
           {/* Clean Search Header */}
           <div className="p-4 sm:p-6 border-b border-slate-100 bg-slate-50/30">
             <div className="relative">
