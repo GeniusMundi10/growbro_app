@@ -5,7 +5,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { UserProvider, useUser } from "@/context/UserContext";
 import { usePathname, useRouter } from "next/navigation";
 import TrialExpiredLockScreen from "@/components/TrialExpiredLockScreen";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import type React from "react";
 
 function MainLayoutInner({ children }: { children: React.ReactNode }) {
@@ -13,6 +13,9 @@ function MainLayoutInner({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const locked = isTrialExpired(user);
+  const [sidebarExpanded, setSidebarExpanded] = useState(
+    typeof window !== 'undefined' ? window.innerWidth >= 768 : true
+  );
 
   useEffect(() => {
     if (!loading && locked && pathname !== "/billing/pricing-plans") {
@@ -24,12 +27,26 @@ function MainLayoutInner({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col">
       <div className="flex flex-1">
-        <Sidebar locked={locked} />
-        <main className="flex-1 overflow-auto ml-[70px] md:ml-[280px] transition-all duration-300 bg-gray-50 dark:bg-black/40">
+        <Sidebar locked={locked} onExpandedChange={setSidebarExpanded} />
+        <main 
+          className="flex-1 overflow-auto transition-all duration-300 bg-gray-50 dark:bg-black/40"
+          style={{ 
+            marginLeft: typeof window !== 'undefined' && window.innerWidth >= 768 
+              ? (sidebarExpanded ? '280px' : '70px')
+              : '70px'
+          }}
+        >
           {children}
         </main>
       </div>
-      <footer className="ml-[70px] md:ml-[280px] py-4 px-6 border-t border-gray-200 dark:border-gray-800 bg-white dark:bg-black/40">
+      <footer 
+        className="py-4 px-6 border-t border-gray-200 dark:border-gray-800 bg-white dark:bg-black/40 transition-all duration-300"
+        style={{ 
+          marginLeft: typeof window !== 'undefined' && window.innerWidth >= 768 
+            ? (sidebarExpanded ? '280px' : '70px')
+            : '70px'
+        }}
+      >
         <div className="flex items-center justify-center gap-4 text-sm text-gray-600 dark:text-gray-400">
           <a 
             href="https://www.growbro.ai/privacy-policy" 

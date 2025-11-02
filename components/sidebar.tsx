@@ -60,9 +60,10 @@ const menuItems = [
 
 interface SidebarProps {
   locked?: boolean;
+  onExpandedChange?: (expanded: boolean) => void;
 }
 
-export default function Sidebar({ locked = false }: SidebarProps) {
+export default function Sidebar({ locked = false, onExpandedChange }: SidebarProps) {
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; ai: any } | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState<any>(null);
 
@@ -81,7 +82,8 @@ export default function Sidebar({ locked = false }: SidebarProps) {
 
   useEffect(() => {
     console.log('Sidebar expanded state changed:', expanded);
-  }, [expanded]);
+    onExpandedChange?.(expanded);
+  }, [expanded, onExpandedChange]);
   
   // Handle window resize to collapse sidebar on mobile
   useEffect(() => {
