@@ -1793,7 +1793,7 @@ export default function ChatHistoryPage() {
         </div>
 
         {/* Smooth Conversation Pane - Maximized on laptops */}
-        <div className={`${selectedChat ? "flex w-full lg:flex-1" : "hidden lg:flex lg:flex-1"} flex-col`}>
+        <div className={`${selectedChat ? "flex w-full md:w-auto md:flex-1" : "hidden md:flex md:flex-1"} flex-col`}>
           <ConversationViewer 
             chat={selectedChat} 
             onBack={() => setSelectedChat(null)}
