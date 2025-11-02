@@ -1721,7 +1721,7 @@ export default function ChatHistoryPage() {
       {/* Elegant Two-Pane Layout - Optimized for Laptop Screens */}
       <div className="flex h-[calc(100vh-180px)] sm:h-[calc(100vh-200px)] lg:h-[calc(100vh-180px)] gap-0 px-0 py-0">
         {/* Smooth Chat List Pane - Wider for better aesthetics */}
-        <div className={`${selectedChat ? "hidden lg:flex lg:w-[360px] xl:w-[400px] 2xl:w-[450px]" : "flex w-full lg:w-[360px] xl:w-[400px] 2xl:w-[450px]"} bg-white flex-col rounded-none shadow-none border-r border-slate-200`}>
+        <div className={`${selectedChat ? "hidden lg:block lg:w-[360px] xl:w-[400px] 2xl:w-[450px]" : "block w-full lg:w-[360px] xl:w-[400px] 2xl:w-[450px]"} bg-white flex flex-col rounded-none shadow-none border-r border-slate-200`}>
           {/* Clean Search Header */}
           <div className="p-5 border-b border-slate-200 bg-gradient-to-b from-slate-50 to-white">
             <div className="relative">
