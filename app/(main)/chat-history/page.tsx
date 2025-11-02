@@ -989,21 +989,19 @@ function ChatListItem({ chat, isSelected, onClick, onDownload, onEmailSummary, s
   
   return (
     <div
-      className={`mx-2 mb-1.5 p-3 sm:p-3.5 rounded-lg cursor-pointer transition-all duration-200 relative group ${
-        isIntervening
-          ? isSelected
-            ? "bg-orange-50 border-2 border-orange-500 shadow-lg ring-2 ring-orange-200"
-            : "bg-orange-50/60 border-2 border-orange-400 shadow-md hover:shadow-lg hover:border-orange-500"
-          : isSelected 
-            ? "bg-slate-100 shadow-sm border border-slate-200"
-            : "bg-white hover:bg-slate-50 active:bg-slate-100 border border-transparent hover:border-slate-200"
+      className={`group relative p-4 cursor-pointer transition-all duration-200 rounded-xl mb-2 ${
+        isSelected
+          ? "bg-gradient-to-r from-green-50 to-emerald-50 shadow-md ring-2 ring-green-200"
+          : isIntervening
+            ? "bg-orange-50/50 ring-1 ring-orange-200"
+            : "bg-white hover:bg-slate-50 hover:shadow-md ring-1 ring-slate-200 hover:ring-slate-300"
       }`}
       onClick={onClick}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-3 flex-1 min-w-0">
-          <Avatar className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 ring-1 ring-gray-200">
-            <AvatarFallback className={`text-sm sm:text-base font-semibold ${
+          <Avatar className="h-12 w-12 flex-shrink-0 ring-2 ring-slate-200 shadow-sm">
+            <AvatarFallback className={`text-base font-bold ${
               isIntervening
                 ? "bg-orange-100 text-orange-600"
                 : isWhatsApp
@@ -1016,8 +1014,8 @@ function ChatListItem({ chat, isSelected, onClick, onDownload, onEmailSummary, s
           
           <div className="flex-1 min-w-0">
             {/* Header row with name and badges */}
-            <div className="flex items-center gap-2 mb-1.5 flex-wrap">
-              <h3 className="text-sm sm:text-base font-semibold text-gray-900 truncate">
+            <div className="flex items-center gap-2 mb-1 flex-wrap">
+              <h3 className="text-base font-bold text-gray-900 truncate">
                 {chat.name || "Anonymous Visitor"}
               </h3>
               {isIntervening && (
@@ -1721,18 +1719,18 @@ export default function ChatHistoryPage() {
       </div>
 
       {/* Elegant Two-Pane Layout - Optimized for Laptop Screens */}
-      <div className="flex h-[calc(100vh-180px)] sm:h-[calc(100vh-200px)] lg:h-[calc(100vh-180px)] gap-0 sm:gap-2 lg:gap-3 px-0 py-0 sm:py-2 lg:py-4">
-        {/* Smooth Chat List Pane - Narrower on laptops, wider on large monitors */}
-        <div className={`${selectedChat ? "hidden lg:flex lg:w-[280px] xl:w-[320px] 2xl:w-[380px]" : "flex w-full lg:w-[280px] xl:w-[320px] 2xl:w-[380px]"} bg-white flex-col rounded-none shadow-none border-r border-slate-200`}>
+      <div className="flex h-[calc(100vh-180px)] sm:h-[calc(100vh-200px)] lg:h-[calc(100vh-180px)] gap-0 px-0 py-0">
+        {/* Smooth Chat List Pane - Wider for better aesthetics */}
+        <div className={`${selectedChat ? "hidden lg:flex lg:w-[360px] xl:w-[400px] 2xl:w-[450px]" : "flex w-full lg:w-[360px] xl:w-[400px] 2xl:w-[450px]"} bg-white flex-col rounded-none shadow-none border-r border-slate-200`}>
           {/* Clean Search Header */}
-          <div className="p-4 sm:p-6 border-b border-slate-100 bg-slate-50/30">
+          <div className="p-5 border-b border-slate-200 bg-gradient-to-b from-slate-50 to-white">
             <div className="relative">
               <div className="absolute inset-y-0 left-0 flex items-center pl-4">
                 <Search className="h-4 w-4 text-gray-400" />
               </div>
               <Input
                 placeholder="Search conversations..."
-                className="pl-11 h-11 text-base bg-white/80 border-gray-200 shadow-sm hover:shadow-md focus:shadow-lg transition-all duration-200 rounded-xl"
+                className="pl-11 h-12 text-sm bg-white border-slate-300 shadow-sm hover:border-green-400 focus:border-green-500 focus:ring-2 focus:ring-green-100 transition-all duration-200 rounded-lg"
                 // Add search functionality later if needed
               />
             </div>
@@ -1763,15 +1761,17 @@ export default function ChatHistoryPage() {
             ) : (
               <div className="p-2 sm:p-2 space-y-1.5">
                 {chats.map((chat) => (
-                  <ChatListItem
-                    key={chat.chat_id}
-                    chat={chat}
-                    isSelected={selectedChat?.chat_id === chat.chat_id}
-                    onClick={() => setSelectedChat(chat)}
-                    onDownload={() => handleDownload(chat.chat_id)}
-                    onEmailSummary={() => sendSummaryEmail(chat)}
-                    sendingSummaryId={sendingSummaryId}
-                  />
+                  <div className="px-3">
+                    <ChatListItem
+                      key={chat.chat_id}
+                      chat={chat}
+                      isSelected={selectedChat?.chat_id === chat.chat_id}
+                      onClick={() => setSelectedChat(chat)}
+                      onDownload={() => handleDownload(chat.chat_id)}
+                      onEmailSummary={() => sendSummaryEmail(chat)}
+                      sendingSummaryId={sendingSummaryId}
+                    />
+                  </div>
                 ))}
               </div>
             )}
