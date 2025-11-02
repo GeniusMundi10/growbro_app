@@ -344,7 +344,7 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
   const isWhatsApp = isWhatsAppConversation(chat, messages);
 
   return (
-    <div className="flex-1 flex flex-col bg-white/95 backdrop-blur-sm rounded-tr-2xl shadow-xl border border-gray-200/50 overflow-hidden">
+    <div className="flex-1 flex flex-col bg-white/95 backdrop-blur-sm rounded-none shadow-none border-0 overflow-hidden">
       {/* Mobile Conversation Header - Compact */}
       <div className={`lg:hidden border-b border-gray-100 p-4 sticky top-0 z-10 backdrop-blur-md ${isWhatsApp ? 'bg-gradient-to-r from-green-50/90 to-emerald-50/70' : 'bg-gradient-to-r from-white/90 to-blue-50/70'}`}>
         <div className="flex items-center justify-between gap-3">
@@ -1662,7 +1662,7 @@ export default function ChatHistoryPage() {
       </div>
 
       {/* Desktop Filters - Compact for laptops */}
-      <div className="hidden lg:block bg-white px-4 lg:px-5 xl:px-6 py-3 lg:py-3.5 xl:py-4 border-b border-slate-100 shadow-sm">
+      <div className="hidden lg:block bg-white px-3 lg:px-4 xl:px-6 py-2.5 lg:py-3 xl:py-4 border-b border-slate-100 shadow-sm">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center space-x-3">
             <div className="px-4 py-2 bg-gradient-to-r from-green-50 to-emerald-50 rounded-lg border border-green-200">
@@ -1721,9 +1721,9 @@ export default function ChatHistoryPage() {
       </div>
 
       {/* Elegant Two-Pane Layout - Optimized for Laptop Screens */}
-      <div className="flex h-[calc(100vh-180px)] sm:h-[calc(100vh-200px)] lg:h-[calc(100vh-180px)] gap-0 sm:gap-3 px-0 sm:px-4 py-0 sm:py-4">
+      <div className="flex h-[calc(100vh-180px)] sm:h-[calc(100vh-200px)] lg:h-[calc(100vh-180px)] gap-0 sm:gap-2 lg:gap-3 px-0 py-0 sm:py-2 lg:py-4">
         {/* Smooth Chat List Pane - Narrower on laptops, wider on large monitors */}
-        <div className={`${selectedChat ? "hidden lg:flex lg:w-[280px] xl:w-[320px] 2xl:w-[380px]" : "flex w-full lg:w-[280px] xl:w-[320px] 2xl:w-[380px]"} bg-white flex-col rounded-none sm:rounded-2xl shadow-none sm:shadow-lg border-0 sm:border border-slate-200`}>
+        <div className={`${selectedChat ? "hidden lg:flex lg:w-[280px] xl:w-[320px] 2xl:w-[380px]" : "flex w-full lg:w-[280px] xl:w-[320px] 2xl:w-[380px]"} bg-white flex-col rounded-none shadow-none border-r border-slate-200`}>
           {/* Clean Search Header */}
           <div className="p-4 sm:p-6 border-b border-slate-100 bg-slate-50/30">
             <div className="relative">
