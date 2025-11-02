@@ -1455,13 +1455,23 @@ export default function ChatHistoryPage() {
 
   useEffect(() => {
     if (!selectedChat) return;
+    
+    // Check computed styles
+    const chatListEl = document.querySelector('[class*="border-r border-slate-200"]');
+    const conversationEl = chatListEl?.nextElementSibling;
+    
     console.log('🔍 CHAT CLICKED:', {
       name: selectedChat.name,
+      chat_id: selectedChat.chat_id,
       isFirst: chats[0]?.chat_id === selectedChat.chat_id,
       index: chats.findIndex(c => c.chat_id === selectedChat.chat_id),
-      windowWidth: window.innerWidth
+      windowWidth: window.innerWidth,
+      chatListDisplay: chatListEl ? window.getComputedStyle(chatListEl).display : 'not found',
+      chatListWidth: chatListEl ? window.getComputedStyle(chatListEl).width : 'not found',
+      conversationDisplay: conversationEl ? window.getComputedStyle(conversationEl).display : 'not found',
+      conversationWidth: conversationEl ? window.getComputedStyle(conversationEl).width : 'not found'
     });
-  }, [selectedChat]);
+  }, [selectedChat, chats]);
 
   useEffect(() => {
     async function fetchAIs() {
