@@ -79,6 +79,7 @@ export async function GET(request: NextRequest) {
         auto_create_events: true,
         auto_update_events: true,
         auto_delete_events: true,
+        add_meet_link: true,
       }, {
         onConflict: 'user_id,ai_id'
       });
