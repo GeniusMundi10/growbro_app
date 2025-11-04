@@ -448,7 +448,7 @@ export default function Sidebar({ locked = false, onExpandedChange }: SidebarPro
               <div className="space-y-1">
                 {coreMenuItems.map((item) => {
                   const isActive = pathname === item.path || (pathname.startsWith(item.path + "/") && item.path !== "/");
-                  const showTooltip = !expanded && !isHovering;
+                  const showTooltip = false;
 
                   return (
                     <Tooltip key={item.name}>
@@ -483,7 +483,7 @@ export default function Sidebar({ locked = false, onExpandedChange }: SidebarPro
 
               {sidebarGroups.map((group) => {
                 const expandedGroup = isGroupExpanded(group.id, group.defaultExpanded)
-                const showTooltip = !expanded && !isHovering
+                const showTooltip = false
 
                 return (
                   <div key={group.id} className="space-y-1">
