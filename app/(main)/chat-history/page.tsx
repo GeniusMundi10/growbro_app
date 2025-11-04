@@ -1067,6 +1067,29 @@ function ChatListItem({ chat, isSelected, onClick, onDownload, onEmailSummary, s
                 </>
               )}
             </div>
+            {/* Tags row */}
+            {(chat.tags?.length ?? 0) > 0 && (
+              <div className="flex items-center gap-1.5 mb-1 flex-wrap">
+                {(chat.tags || []).slice(0, 2).map(tag => (
+                  <span
+                    key={tag.id}
+                    className={cn(
+                      "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wide",
+                      TAG_COLOR_CLASSES[tag.color || "default"]
+                    )}
+                  >
+                    <span className="h-1.5 w-1.5 rounded-full bg-current opacity-70" />
+                    {tag.name.length > 10 ? `${tag.name.slice(0, 10)}…` : tag.name}
+                  </span>
+                ))}
+                {(chat.tags || []).length > 2 && (
+                  <span className="inline-flex items-center rounded-full bg-slate-200 text-slate-700 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wide">
+                    +{(chat.tags || []).length - 2}
+                  </span>
+                )}
+              </div>
+            )}
+
             {/* Last message preview */}
             <p className="text-xs sm:text-sm text-gray-600 mb-1 overflow-hidden" style={{
               display: '-webkit-box',
