@@ -653,7 +653,7 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
                         </div>
                       )}
                       
-                      <div className={`max-w-[85%] sm:max-w-[75%] px-3.5 py-2.5 sm:px-4 sm:py-3 shadow-md hover:shadow-lg transition-all duration-200 relative ${
+                      <div className={`max-w-[85%] sm:max-w-[600px] px-3.5 py-2.5 sm:px-4 sm:py-3 shadow-md hover:shadow-lg transition-all duration-200 relative ${
                         isCustomer
                           ? "bg-[#D9FDD3] text-gray-900 rounded-tl-lg rounded-tr-lg rounded-bl-lg rounded-br-sm"
                           : "bg-white text-gray-900 rounded-tl-sm rounded-tr-lg rounded-bl-lg rounded-br-lg"
