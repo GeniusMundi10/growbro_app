@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react"
 import Link from "next/link"
-import { usePathname, useRouter } from "next/navigation"
+import { usePathname } from "next/navigation"
 import { motion, AnimatePresence } from "framer-motion"
 import {
   BarChart3,
@@ -40,22 +40,71 @@ import { useUser } from "@/context/UserContext"
 import React from "react"
 import { toast } from "sonner"
 
-const menuItems = [
+interface SidebarLink {
+  name: string;
+  icon: React.ReactNode;
+  path: string;
+  lockedExempt?: boolean;
+}
+
+interface SidebarGroup {
+  id: string;
+  label: string;
+  icon: React.ReactNode;
+  items?: SidebarLink[];
+  defaultExpanded?: boolean;
+  includeManageAISection?: boolean;
+}
+
+const coreMenuItems: SidebarLink[] = [
   { name: "Analytics", icon: <BarChart3 className="h-5 w-5" />, path: "/analytics" },
-  { name: "Customize", icon: <Settings className="h-5 w-5" />, path: "/customize" },
-  { name: "Get AI Code & Test AI", icon: <FileText className="h-5 w-5" />, path: "/ai-code" },
-  { name: "Sales Leads", icon: <Users className="h-5 w-5" />, path: "/sales-leads" },
   { name: "Live Chat", icon: <History className="h-5 w-5" />, path: "/chat-history" },
+  { name: "Sales Leads", icon: <Users className="h-5 w-5" />, path: "/sales-leads" },
   { name: "Bookings", icon: <Calendar className="h-5 w-5" />, path: "/bookings" },
-  { name: "Booking Settings", icon: <Package className="h-5 w-5" />, path: "/settings/booking" },
-  { name: "WhatsApp Templates", icon: <MessageSquare className="h-5 w-5" />, path: "/whatsapp-templates" },
-  { name: "Campaigns", icon: <Send className="h-5 w-5" />, path: "/whatsapp-campaigns" },
-  { name: "Team", icon: <Users className="h-5 w-5" />, path: "/team" },
-  { name: "Account", icon: <Settings className="h-5 w-5" />, path: "/account" },
-  { name: "Help Center", icon: <HelpCircle className="h-5 w-5" />, path: "/help" },
-  { name: "Take a Tour", icon: <Map className="h-5 w-5" />, path: "/tour" },
-  { name: "Billing", icon: <CreditCard className="h-5 w-5" />, path: "/billing" },
-  { name: "Integrations", icon: <Plug className="h-5 w-5" />, path: "/integrations" },
+]
+
+const sidebarGroups: SidebarGroup[] = [
+  {
+    id: "ai-management",
+    label: "AI Management",
+    icon: <Bot className="h-4 w-4" />,
+    defaultExpanded: true,
+    includeManageAISection: true,
+    items: [
+      { name: "Customize", icon: <Settings className="h-5 w-5" />, path: "/customize" },
+      { name: "Get AI Code & Test AI", icon: <FileText className="h-5 w-5" />, path: "/ai-code" },
+    ],
+  },
+  {
+    id: "marketing",
+    label: "Marketing",
+    icon: <Megaphone className="h-4 w-4" />,
+    items: [
+      { name: "WhatsApp Templates", icon: <MessageSquare className="h-5 w-5" />, path: "/whatsapp-templates" },
+      { name: "Campaigns", icon: <Send className="h-5 w-5" />, path: "/whatsapp-campaigns" },
+      { name: "Booking Settings", icon: <Package className="h-5 w-5" />, path: "/settings/booking" },
+    ],
+  },
+  {
+    id: "settings",
+    label: "Settings & Admin",
+    icon: <Settings className="h-4 w-4" />,
+    items: [
+      { name: "Team", icon: <Users className="h-5 w-5" />, path: "/team" },
+      { name: "Account", icon: <Settings className="h-5 w-5" />, path: "/account" },
+      { name: "Integrations", icon: <Plug className="h-5 w-5" />, path: "/integrations" },
+      { name: "Billing", icon: <CreditCard className="h-5 w-5" />, path: "/billing", lockedExempt: true },
+    ],
+  },
+  {
+    id: "support",
+    label: "Help & Support",
+    icon: <HelpCircle className="h-4 w-4" />,
+    items: [
+      { name: "Help Center", icon: <HelpCircle className="h-5 w-5" />, path: "/help" },
+      { name: "Take a Tour", icon: <Map className="h-5 w-5" />, path: "/tour" },
+    ],
+  },
 ]
 
 interface SidebarProps {
@@ -69,16 +118,16 @@ export default function Sidebar({ locked = false, onExpandedChange }: SidebarPro
 
   const pathname = usePathname()
   const [expanded, setExpanded] = useState(true)
-  // Always start with Manage AI section expanded for better UX
-  const [manageAIExpanded, setManageAIExpanded] = useState(true)
   const [mounted, setMounted] = useState(false)
   const [isHovering, setIsHovering] = useState(false)
   const sidebarRef = useRef<HTMLDivElement>(null)
   const { user, loading: loadingUserContext } = useUser();
   const [aiList, setAIList] = useState<any[]>([])
   const [loadingAIs, setLoadingAIs] = useState(true)
-  const router = useRouter();
   const [aiTrainingStatus, setAiTrainingStatus] = useState<Record<string, boolean>>({});
+  const [screenSize, setScreenSize] = useState<'mobile' | 'laptop' | 'desktop' | 'large'>('desktop');
+  const [groupStates, setGroupStates] = useState<Record<string, boolean>>({});
+  const groupStatesLoaded = useRef(false);
 
   useEffect(() => {
     console.log('Sidebar expanded state changed:', expanded);
@@ -86,12 +135,54 @@ export default function Sidebar({ locked = false, onExpandedChange }: SidebarPro
   }, [expanded, onExpandedChange]);
   
   // Handle window resize to collapse sidebar on mobile
+  const getDefaultGroupStates = (size: typeof screenSize) => {
+    switch (size) {
+      case 'large':
+        return { 'ai-management': true, marketing: true, settings: false, support: false };
+      case 'desktop':
+        return { 'ai-management': true, marketing: false, settings: false, support: false };
+      case 'laptop':
+      case 'mobile':
+      default:
+        return { 'ai-management': false, marketing: false, settings: false, support: false };
+    }
+  };
+
   useEffect(() => {
     setMounted(true)
 
     const handleResize = () => {
       if (typeof window === "undefined") return
-      setExpanded(window.innerWidth >= 768)
+      const width = window.innerWidth
+      let size: typeof screenSize = 'desktop'
+      if (width < 768) size = 'mobile'
+      else if (width < 1440) size = 'laptop'
+      else if (width < 1920) size = 'desktop'
+      else size = 'large'
+
+      setScreenSize(size)
+
+      if (size === 'mobile' || size === 'laptop') {
+        setExpanded(false)
+      } else {
+        setExpanded(true)
+      }
+
+      if (!groupStatesLoaded.current) {
+        try {
+          const saved = localStorage.getItem('sidebarGroupStates')
+          if (saved) {
+            const parsed = JSON.parse(saved)
+            setGroupStates({ ...getDefaultGroupStates(size), ...parsed })
+          } else {
+            setGroupStates(getDefaultGroupStates(size))
+          }
+        } catch {
+          setGroupStates(getDefaultGroupStates(size))
+        } finally {
+          groupStatesLoaded.current = true
+        }
+      }
     }
 
     const handleClickOutside = (event: MouseEvent) => {
@@ -115,22 +206,12 @@ export default function Sidebar({ locked = false, onExpandedChange }: SidebarPro
     }
   }, [])
 
-  // Persist Manage AI expanded state across sessions
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (typeof window === "undefined") return
     try {
-      const v = localStorage.getItem("manageAIExpanded");
-      if (v !== null) setManageAIExpanded(v === "true");
+      localStorage.setItem('sidebarGroupStates', JSON.stringify(groupStates))
     } catch {}
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    try {
-      localStorage.setItem("manageAIExpanded", String(manageAIExpanded));
-    } catch {}
-  }, [manageAIExpanded])
+  }, [groupStates])
 
   // Fix the fetchUserAIs function reference and dependencies
   const fetchUserAIs = React.useCallback(async () => {
@@ -231,29 +312,35 @@ export default function Sidebar({ locked = false, onExpandedChange }: SidebarPro
 
   if (!mounted) return null
 
-  const sidebarVariants = {
-    expanded: { width: "280px", transition: { type: "spring", stiffness: 300, damping: 30 } },
-    collapsed: { width: "70px", transition: { type: "spring", stiffness: 300, damping: 30 } },
-    hovering: { width: "280px", transition: { type: "spring", stiffness: 300, damping: 30 } }
-  }
-
-  // Determine current variant based on expanded state and hover state
-  const currentVariant = expanded 
-    ? "expanded" 
-    : (isHovering ? "hovering" : "collapsed");
-
   // Plan-based Add AI gating
   const planLimit = getPlanAILimit(user?.plan);
   const aiCount = aiList.length;
   const canAddAI = !locked && aiCount < planLimit;
   const addAiHref = canAddAI ? "/dashboard/info?new=true" : "/billing/pricing-plans";
 
+  const isGroupExpanded = (groupId: string, fallback?: boolean) => {
+    if (groupId in groupStates) return groupStates[groupId]
+    return fallback ?? false
+  }
+
+  const toggleGroup = (groupId: string, fallback?: boolean) => {
+    const isMobile = typeof window !== "undefined" && window.innerWidth < 768
+    if ((!expanded && !isHovering) || isMobile) {
+      setExpanded(true)
+      setIsHovering(false)
+    }
+    setGroupStates(prev => {
+      const current = groupId in prev ? prev[groupId] : fallback ?? false
+      return { ...prev, [groupId]: !current }
+    })
+  }
+
   return (
     <div
       ref={sidebarRef}
       className={cn(
         "fixed top-0 left-0 z-40 h-screen bg-gradient-to-b from-emerald-900 to-green-700 text-white shadow-lg transition-all duration-300",
-        expanded ? "w-[280px]" : (isHovering ? "w-[280px]" : "w-[70px]")
+        expanded ? "w-[260px]" : (isHovering ? "w-[260px]" : "w-14")
       )}
       onMouseEnter={() => {
         // Only allow hover expansion on desktop
@@ -311,7 +398,7 @@ export default function Sidebar({ locked = false, onExpandedChange }: SidebarPro
         </div>
       )}
         <div className="flex h-full flex-col">
-          <div className="flex items-center justify-between p-6 relative">
+          <div className="flex items-center justify-between px-5 py-4 relative">
             <div 
               className={cn(
                 "flex items-center transition-opacity duration-200",
@@ -356,176 +443,36 @@ export default function Sidebar({ locked = false, onExpandedChange }: SidebarPro
           </div>
 
           <div className="flex-1 overflow-y-auto overflow-x-hidden px-3 py-4 scrollbar-thin scrollbar-thumb-white/10 scrollbar-track-transparent">
-            <nav className="space-y-1.5">
-              {/* Manage AI section */}
-              <div
-                onClick={(e) => {
-                  e.stopPropagation();
-                  const isMobile = typeof window !== "undefined" && window.innerWidth < 768;
-                  if (isMobile && !expanded) {
-                    console.log('Manage AI on mobile with collapsed sidebar – expanding and opening list');
-                    setExpanded(true);
-                    setManageAIExpanded(true);
-                  } else {
-                    console.log('Manage AI clicked! Current manageAIExpanded:', manageAIExpanded, 'Setting to:', !manageAIExpanded);
-                    setManageAIExpanded(!manageAIExpanded);
-                  }
-                }}
-                className="pointer-events-auto"
-              >
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <div
-                      className={cn(
-                        "flex items-center rounded-xl px-3 py-3 text-sm transition-all cursor-pointer ring-1 ring-white/10",
-                        manageAIExpanded ? "bg-white/15 font-medium shadow-sm" : "hover:bg-white/10",
-                        !expanded && !isHovering && "justify-center"
-                      )}
-                    >
-                      <span className="flex items-center">
-                        <MessageSquare className="h-5 w-5" />
-                      </span>
-                      {(expanded || isHovering) && (
-                        <div className="ml-3 flex w-full justify-between items-center">
-                          <span>Manage AI</span>
-                          <span className={manageAIExpanded ? "rotate-90 transition-transform duration-200" : "transition-transform duration-200"}>
-                            <ChevronRight className="h-4 w-4" />
-                          </span>
-                        </div>
-                      )}
-                    </div>
-                  </TooltipTrigger>
-                  {!expanded && !isHovering && (
-                    <TooltipContent side="right" className="border-none bg-gray-900 text-white">
-                      Manage AI
-                    </TooltipContent>
-                )}
-              </Tooltip>
-                {(manageAIExpanded && (expanded || isHovering)) ? (
-                  <div className="ml-7 mt-1 mb-1 overflow-hidden transition-all duration-200">
-                    <div className="py-2 text-sm text-green-100 flex items-center">All AIs</div>
-                    {loadingAIs ? (
-                      <div className="text-xs text-gray-200 px-2 py-1">Loading...</div>
-                    ) : aiList.length === 0 ? (
-                      <div className="text-xs text-gray-200 px-2 py-1">No AIs found</div>
-                    ) : (
-                      aiList.map(ai => (
-                        <div
-                          key={ai.id}
-                          onContextMenu={e => {
-                            e.preventDefault();
-                            setContextMenu({ x: e.clientX, y: e.clientY, ai });
-                          }}
-                          className="relative"
-                        >
-                          <Link
-                            href={`/dashboard/info?aiId=${ai.id}`}
-                            className="flex items-center rounded-lg py-2 px-3 text-sm text-green-100 hover:bg-white/10 hover:text-white"
-                          >
-                            {/* Premium AI avatar with status dot */}
-                            <div className="relative mr-2">
-                              <div className="h-6 w-6 rounded-full bg-gradient-to-br from-emerald-400 to-green-600 flex items-center justify-center ring-1 ring-white/20">
-                                <Bot className="h-3.5 w-3.5 text-white" />
-                              </div>
-                              <span
-                                className={cn(
-                                  "absolute -bottom-0 -right-0 h-2.5 w-2.5 rounded-full ring-2 ring-emerald-900",
-                                  aiTrainingStatus[ai.id] ? "bg-amber-400 animate-pulse" : "bg-emerald-400"
-                                )}
-                                aria-hidden="true"
-                              />
-                            </div>
-                            <span className="flex-1 truncate">{ai.ai_name || "Untitled AI"}</span>
-                            {/* Status pill */}
-                            <div className="ml-2">
-                              {aiTrainingStatus[ai.id] ? (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 text-amber-100 border border-amber-400/20 px-2 py-0.5 text-[11px]">
-                                  <Loader2 className="h-3 w-3 animate-spin" />
-                                  Training
-                                </span>
-                              ) : (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 text-emerald-100 border border-emerald-400/20 px-2 py-0.5 text-[11px]">
-                                  <span className="h-2 w-2 rounded-full bg-emerald-400" />
-                                  Ready
-                                </span>
-                              )}
-                            </div>
-                          </Link>
-                        </div>
-                      ))
-                    )}
-                    <div className="mt-3 pr-2">
-                      <Button
-                        asChild
-                        variant="secondary"
-                        className={cn(
-                          "w-full justify-center bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm",
-                          !canAddAI && "bg-emerald-700/30 hover:bg-emerald-700/40 text-emerald-100",
-                        )}
-                      >
-                        <Link
-                          href={addAiHref}
-                          tabIndex={0}
-                          aria-disabled={canAddAI ? undefined : "true"}
-                        >
-                          {canAddAI ? (
-                            <span className="inline-flex items-center"><PlusCircle className="h-4 w-4 mr-2" />Add AI</span>
-                          ) : (
-                            <span className="inline-flex items-center"><CreditCard className="h-4 w-4 mr-2" />Upgrade to add more</span>
-                          )}
-                        </Link>
-                      </Button>
-                      <div className="mt-1 text-[11px] text-white/70">
-                        {aiCount} of {planLimit} agents used
-                      </div>
-                    </div>
-                  </div>
-                ) : null}
-
-                {/* Main menu items */}
-              </div>
-              {menuItems.map((item) => {
-                const isBilling = item.name === "Billing";
-                const isDisabled = locked && !isBilling;
-                const isActive = pathname === item.path || (pathname.startsWith(item.path + "/") && item.path !== "/");
-                return (
-                  <div key={item.name}>
-                    <Tooltip>
+            <nav className="space-y-2">
+              <div className="space-y-1">
+                {coreMenuItems.map((item) => {
+                  const isActive = pathname === item.path || (pathname.startsWith(item.path + "/") && item.path !== "/");
+                  return (
+                    <Tooltip key={item.name}>
                       <TooltipTrigger asChild>
                         <Link
                           href={item.path}
-                          tabIndex={isDisabled ? -1 : 0}
                           className={cn(
-                            "group relative flex items-center rounded-xl px-3 py-3 text-sm transition-all duration-200",
+                            "group relative flex items-center rounded-lg px-3 py-2 text-sm transition-all duration-200",
                             isActive
                               ? "bg-gradient-to-r from-emerald-500/25 to-green-500/20 ring-1 ring-white/15 shadow-sm"
                               : "hover:bg-white/10 hover:ring-1 hover:ring-white/10",
-                            !expanded && !isHovering && "justify-center",
-                            isDisabled && "opacity-50 pointer-events-none select-none cursor-not-allowed"
+                            !expanded && !isHovering && "justify-center"
                           )}
-                          aria-disabled={isDisabled ? "true" : undefined}
                         >
                           {isActive && (
                             <motion.span
                               layoutId="sidebarActiveIndicator"
-                              className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-6 h-6 w-1 rounded-full bg-emerald-300/90 shadow-[0_0_10px_rgba(16,185,129,0.6)]"
+                              className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-5 h-6 w-[3px] rounded-full bg-emerald-300/90 shadow-[0_0_10px_rgba(16,185,129,0.6)]"
                               transition={{ type: "spring", stiffness: 500, damping: 30 }}
                             />
                           )}
-                          <div
-                            className={cn(
-                              "flex items-center",
-                              !expanded && !isHovering && "justify-center",
-                              (expanded || isHovering) && "w-full"
-                            )}
-                          >
-                            <span className={cn(!expanded && !isHovering && "w-5 h-5", "flex items-center")}>{item.icon}</span>
-                            {(expanded || isHovering) && (
-                              <div className="ml-3 flex w-full justify-between items-center">
-                                <span>{item.name}</span>
-                              </div>
-                            )}
-                          </div>
+                          <span className="flex items-center">
+                            {item.icon}
+                          </span>
+                          {(expanded || isHovering) && (
+                            <span className="ml-3 flex-1 truncate">{item.name}</span>
+                          )}
                         </Link>
                       </TooltipTrigger>
                       {!expanded && !isHovering && (
@@ -534,14 +481,193 @@ export default function Sidebar({ locked = false, onExpandedChange }: SidebarPro
                         </TooltipContent>
                       )}
                     </Tooltip>
+                  )
+                })}
+              </div>
+
+              {sidebarGroups.map((group) => {
+                const expandedGroup = isGroupExpanded(group.id, group.defaultExpanded)
+                const showTooltip = !expanded && !isHovering
+
+                return (
+                  <div key={group.id} className="space-y-1">
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <button
+                          type="button"
+                          onClick={() => toggleGroup(group.id, group.defaultExpanded)}
+                          className={cn(
+                            "flex w-full items-center rounded-lg px-3 py-2 text-xs uppercase tracking-wide text-white/70 hover:text-white/90 transition-colors",
+                            (expanded || isHovering) ? "justify-between" : "justify-center"
+                          )}
+                        >
+                          <span className="flex items-center gap-2">
+                            <span>{group.icon}</span>
+                            {(expanded || isHovering) && <span>{group.label}</span>}
+                          </span>
+                          {(expanded || isHovering) && (
+                            <ChevronRight
+                              className={cn(
+                                "h-3 w-3 transition-transform",
+                                expandedGroup && "rotate-90"
+                              )}
+                            />
+                          )}
+                        </button>
+                      </TooltipTrigger>
+                      {showTooltip && (
+                        <TooltipContent side="right" className="border-none bg-gray-900 text-white">
+                          {group.label}
+                        </TooltipContent>
+                      )}
+                    </Tooltip>
+
+                    <AnimatePresence initial={false}>
+                      {(expandedGroup && (expanded || isHovering)) && (
+                        <motion.div
+                          initial={{ opacity: 0, height: 0 }}
+                          animate={{ opacity: 1, height: "auto" }}
+                          exit={{ opacity: 0, height: 0 }}
+                          transition={{ duration: 0.2 }}
+                          className="ml-3 space-y-1 overflow-hidden"
+                        >
+                          {group.includeManageAISection && (
+                            <div className="rounded-lg bg-white/10 px-3 py-3 text-sm text-green-50">
+                              <div className="flex items-center text-xs uppercase tracking-wide text-white/70">
+                                <MessageSquare className="mr-2 h-4 w-4" />
+                                Manage AI
+                              </div>
+                              <div className="mt-2 space-y-1.5">
+                                <div className="text-xs text-emerald-100">All AIs</div>
+                                {loadingAIs ? (
+                                  <div className="text-xs text-gray-200">Loading...</div>
+                                ) : aiList.length === 0 ? (
+                                  <div className="text-xs text-gray-200">No AIs found</div>
+                                ) : (
+                                  aiList.map(ai => (
+                                    <div
+                                      key={ai.id}
+                                      onContextMenu={e => {
+                                        e.preventDefault();
+                                        setContextMenu({ x: e.clientX, y: e.clientY, ai });
+                                      }}
+                                      className="relative"
+                                    >
+                                      <Link
+                                        href={`/dashboard/info?aiId=${ai.id}`}
+                                        className="flex items-center rounded-md px-2 py-2 text-xs text-emerald-50 hover:bg-white/15"
+                                      >
+                                        <div className="relative mr-2">
+                                          <div className="h-6 w-6 rounded-full bg-gradient-to-br from-emerald-400 to-green-600 flex items-center justify-center ring-1 ring-white/20">
+                                            <Bot className="h-3.5 w-3.5 text-white" />
+                                          </div>
+                                          <span
+                                            className={cn(
+                                              "absolute -bottom-0 -right-0 h-2.5 w-2.5 rounded-full ring-2 ring-emerald-900",
+                                              aiTrainingStatus[ai.id] ? "bg-amber-400 animate-pulse" : "bg-emerald-400"
+                                            )}
+                                            aria-hidden="true"
+                                          />
+                                        </div>
+                                        <span className="flex-1 truncate">{ai.ai_name || "Untitled AI"}</span>
+                                        <div className="ml-2">
+                                          {aiTrainingStatus[ai.id] ? (
+                                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 text-amber-100 border border-amber-400/20 px-2 py-0.5 text-[10px]">
+                                              <Loader2 className="h-3 w-3 animate-spin" />
+                                              Training
+                                            </span>
+                                          ) : (
+                                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 text-emerald-100 border border-emerald-400/20 px-2 py-0.5 text-[10px]">
+                                              <span className="h-2 w-2 rounded-full bg-emerald-400" />
+                                              Ready
+                                            </span>
+                                          )}
+                                        </div>
+                                      </Link>
+                                    </div>
+                                  ))
+                                )}
+                                <div>
+                                  <Button
+                                    asChild
+                                    variant="secondary"
+                                    className={cn(
+                                      "w-full justify-center bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm text-sm",
+                                      !canAddAI && "bg-emerald-700/30 hover:bg-emerald-700/40 text-emerald-100",
+                                    )}
+                                  >
+                                    <Link
+                                      href={addAiHref}
+                                      tabIndex={0}
+                                      aria-disabled={canAddAI ? undefined : "true"}
+                                    >
+                                      {canAddAI ? (
+                                        <span className="inline-flex items-center"><PlusCircle className="h-4 w-4 mr-2" />Add AI</span>
+                                      ) : (
+                                        <span className="inline-flex items-center"><CreditCard className="h-4 w-4 mr-2" />Upgrade to add more</span>
+                                      )}
+                                    </Link>
+                                  </Button>
+                                  <div className="mt-1 text-[11px] text-white/70">
+                                    {aiCount} of {planLimit} agents used
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          )}
+
+                          {group.items?.map((item) => {
+                            const isBilling = item.name === "Billing"
+                            const isDisabled = locked && !item.lockedExempt && !isBilling
+                            const isActive = pathname === item.path || (pathname.startsWith(item.path + "/") && item.path !== "/")
+
+                            return (
+                              <Tooltip key={item.name}>
+                                <TooltipTrigger asChild>
+                                  <Link
+                                    href={item.path}
+                                    tabIndex={isDisabled ? -1 : 0}
+                                    className={cn(
+                                      "group relative flex items-center rounded-md px-3 py-2 text-sm transition-all duration-200",
+                                      isActive
+                                        ? "bg-white/15 ring-1 ring-white/20"
+                                        : "hover:bg-white/10",
+                                      isDisabled && "opacity-50 pointer-events-none select-none cursor-not-allowed"
+                                    )}
+                                    aria-disabled={isDisabled ? "true" : undefined}
+                                  >
+                                    {isActive && (
+                                      <motion.span
+                                        layoutId="sidebarActiveIndicator"
+                                        className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-4 h-5 w-[3px] rounded-full bg-emerald-300/90 shadow-[0_0_8px_rgba(16,185,129,0.6)]"
+                                        transition={{ type: "spring", stiffness: 500, damping: 30 }}
+                                      />
+                                    )}
+                                    <span className="flex items-center gap-3">
+                                      {item.icon}
+                                      <span className="truncate">{item.name}</span>
+                                    </span>
+                                  </Link>
+                                </TooltipTrigger>
+                                {showTooltip && (
+                                  <TooltipContent side="right" className="border-none bg-gray-900 text-white">
+                                    {item.name}
+                                  </TooltipContent>
+                                )}
+                              </Tooltip>
+                            )
+                          })}
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
                   </div>
-                );
+                )
               })}
             </nav>
           </div>
 
           {/* User info section at the bottom */}
-          <div className="mt-auto p-4 border-t border-white/10">
+          <div className="mt-auto px-4 py-3 border-t border-white/10">
             <div className={cn(
               "flex items-center rounded-lg p-2 hover:bg-white/10",
               !expanded && !isHovering && "justify-center"
