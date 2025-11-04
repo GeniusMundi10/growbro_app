@@ -117,7 +117,12 @@ export default function Sidebar({ locked = false, onExpandedChange }: SidebarPro
   const [showDeleteConfirm, setShowDeleteConfirm] = useState<any>(null);
 
   const pathname = usePathname()
-  const [expanded, setExpanded] = useState(true)
+  const [expanded, setExpanded] = useState(() => {
+    if (typeof window !== "undefined") {
+      return window.innerWidth >= 1600
+    }
+    return false
+  })
   const [mounted, setMounted] = useState(false)
   const [isHovering, setIsHovering] = useState(false)
   const sidebarRef = useRef<HTMLDivElement>(null)
@@ -156,17 +161,13 @@ export default function Sidebar({ locked = false, onExpandedChange }: SidebarPro
       const width = window.innerWidth
       let size: typeof screenSize = 'desktop'
       if (width < 768) size = 'mobile'
-      else if (width < 1440) size = 'laptop'
+      else if (width < 1600) size = 'laptop'
       else if (width < 1920) size = 'desktop'
       else size = 'large'
 
       setScreenSize(size)
 
-      if (size === 'mobile' || size === 'laptop') {
-        setExpanded(false)
-      } else {
-        setExpanded(true)
-      }
+      setExpanded(size === 'desktop' || size === 'large')
 
       if (!groupStatesLoaded.current) {
         try {
@@ -343,8 +344,8 @@ export default function Sidebar({ locked = false, onExpandedChange }: SidebarPro
         expanded ? "w-[260px]" : (isHovering ? "w-[260px]" : "w-14")
       )}
       onMouseEnter={() => {
-        // Only allow hover expansion on desktop
-        if (window.innerWidth >= 768 && !expanded) {
+        // Only allow hover expansion on large desktops
+        if (window.innerWidth >= 1440 && !expanded) {
           setIsHovering(true);
         }
       }}
@@ -447,6 +448,7 @@ export default function Sidebar({ locked = false, onExpandedChange }: SidebarPro
               <div className="space-y-1">
                 {coreMenuItems.map((item) => {
                   const isActive = pathname === item.path || (pathname.startsWith(item.path + "/") && item.path !== "/");
+                  const showTooltip = !expanded && !isHovering;
                   return (
                     <Tooltip key={item.name}>
                       <TooltipTrigger asChild>
@@ -455,15 +457,15 @@ export default function Sidebar({ locked = false, onExpandedChange }: SidebarPro
                           className={cn(
                             "group relative flex items-center rounded-lg px-3 py-2 text-sm transition-all duration-200",
                             isActive
-                              ? "bg-gradient-to-r from-emerald-500/25 to-green-500/20 ring-1 ring-white/15 shadow-sm"
-                              : "hover:bg-white/10 hover:ring-1 hover:ring-white/10",
+                              ? "bg-white/15 text-white ring-1 ring-white/25 shadow-[0_12px_28px_-16px_rgba(16,185,129,0.65)]"
+                              : "text-emerald-100 hover:bg-white/10 hover:ring-1 hover:ring-white/10",
                             !expanded && !isHovering && "justify-center"
                           )}
                         >
                           {isActive && (
                             <motion.span
                               layoutId="sidebarActiveIndicator"
-                              className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-5 h-6 w-[3px] rounded-full bg-emerald-300/90 shadow-[0_0_10px_rgba(16,185,129,0.6)]"
+                              className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-4 h-8 w-1.5 rounded-full bg-emerald-200/90 shadow-[0_0_14px_rgba(16,185,129,0.7)]"
                               transition={{ type: "spring", stiffness: 500, damping: 30 }}
                             />
                           )}
@@ -475,7 +477,7 @@ export default function Sidebar({ locked = false, onExpandedChange }: SidebarPro
                           )}
                         </Link>
                       </TooltipTrigger>
-                      {!expanded && !isHovering && (
+                      {showTooltip && (
                         <TooltipContent side="right" className="border-none bg-gray-900 text-white">
                           {item.name}
                         </TooltipContent>
@@ -630,8 +632,8 @@ export default function Sidebar({ locked = false, onExpandedChange }: SidebarPro
                                     className={cn(
                                       "group relative flex items-center rounded-md px-3 py-2 text-sm transition-all duration-200",
                                       isActive
-                                        ? "bg-white/15 ring-1 ring-white/20"
-                                        : "hover:bg-white/10",
+                                        ? "bg-white/12 text-white ring-1 ring-white/25 shadow-[0_8px_20px_-16px_rgba(16,185,129,0.6)]"
+                                        : "text-emerald-100 hover:bg-white/10",
                                       isDisabled && "opacity-50 pointer-events-none select-none cursor-not-allowed"
                                     )}
                                     aria-disabled={isDisabled ? "true" : undefined}
@@ -639,7 +641,7 @@ export default function Sidebar({ locked = false, onExpandedChange }: SidebarPro
                                     {isActive && (
                                       <motion.span
                                         layoutId="sidebarActiveIndicator"
-                                        className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-4 h-5 w-[3px] rounded-full bg-emerald-300/90 shadow-[0_0_8px_rgba(16,185,129,0.6)]"
+                                        className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-3.5 h-7 w-1.5 rounded-full bg-emerald-200/90 shadow-[0_0_12px_rgba(16,185,129,0.65)]"
                                         transition={{ type: "spring", stiffness: 500, damping: 30 }}
                                       />
                                     )}
