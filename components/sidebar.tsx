@@ -60,7 +60,7 @@ const coreMenuItems: SidebarLink[] = [
   { name: "Analytics", icon: <BarChart3 className="h-5 w-5" />, path: "/analytics" },
   { name: "Live Chat", icon: <History className="h-5 w-5" />, path: "/chat-history" },
   { name: "Sales Leads", icon: <Users className="h-5 w-5" />, path: "/sales-leads" },
-  { name: "Bookings", icon: <Calendar className="h-5 w-5" />, path: "/bookings" },
+  { name: "Agent Tasks", icon: <Calendar className="h-5 w-5" />, path: "/bookings" },
 ]
 
 const sidebarGroups: SidebarGroup[] = [
@@ -72,6 +72,7 @@ const sidebarGroups: SidebarGroup[] = [
     includeManageAISection: true,
     items: [
       { name: "Customize", icon: <Settings className="h-5 w-5" />, path: "/customize" },
+      { name: "Agent Workflows", icon: <Package className="h-5 w-5" />, path: "/settings/booking" },
       { name: "Get AI Code & Test AI", icon: <FileText className="h-5 w-5" />, path: "/ai-code" },
     ],
   },
@@ -82,7 +83,6 @@ const sidebarGroups: SidebarGroup[] = [
     items: [
       { name: "WhatsApp Templates", icon: <MessageSquare className="h-5 w-5" />, path: "/whatsapp-templates" },
       { name: "Campaigns", icon: <Send className="h-5 w-5" />, path: "/whatsapp-campaigns" },
-      { name: "Booking Settings", icon: <Package className="h-5 w-5" />, path: "/settings/booking" },
     ],
   },
   {
