@@ -449,6 +449,7 @@ export default function Sidebar({ locked = false, onExpandedChange }: SidebarPro
                 {coreMenuItems.map((item) => {
                   const isActive = pathname === item.path || (pathname.startsWith(item.path + "/") && item.path !== "/");
                   const showTooltip = !expanded && !isHovering;
+
                   return (
                     <Tooltip key={item.name}>
                       <TooltipTrigger asChild>
@@ -457,18 +458,11 @@ export default function Sidebar({ locked = false, onExpandedChange }: SidebarPro
                           className={cn(
                             "group relative flex items-center rounded-lg px-3 py-2 text-sm transition-all duration-200",
                             isActive
-                              ? "bg-white/15 text-white ring-1 ring-white/25 shadow-[0_12px_28px_-16px_rgba(16,185,129,0.65)]"
+                              ? "bg-white/12 text-white ring-1 ring-white/20 shadow-[0_10px_24px_-18px_rgba(15,23,42,0.55)]"
                               : "text-emerald-100 hover:bg-white/10 hover:ring-1 hover:ring-white/10",
                             !expanded && !isHovering && "justify-center"
                           )}
                         >
-                          {isActive && (
-                            <motion.span
-                              layoutId="sidebarActiveIndicator"
-                              className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-4 h-8 w-1.5 rounded-full bg-emerald-200/90 shadow-[0_0_14px_rgba(16,185,129,0.7)]"
-                              transition={{ type: "spring", stiffness: 500, damping: 30 }}
-                            />
-                          )}
                           <span className="flex items-center">
                             {item.icon}
                           </span>
@@ -632,19 +626,12 @@ export default function Sidebar({ locked = false, onExpandedChange }: SidebarPro
                                     className={cn(
                                       "group relative flex items-center rounded-md px-3 py-2 text-sm transition-all duration-200",
                                       isActive
-                                        ? "bg-white/12 text-white ring-1 ring-white/25 shadow-[0_8px_20px_-16px_rgba(16,185,129,0.6)]"
+                                        ? "bg-white/10 text-white ring-1 ring-white/20 shadow-[0_8px_18px_-16px_rgba(15,23,42,0.5)]"
                                         : "text-emerald-100 hover:bg-white/10",
                                       isDisabled && "opacity-50 pointer-events-none select-none cursor-not-allowed"
                                     )}
                                     aria-disabled={isDisabled ? "true" : undefined}
                                   >
-                                    {isActive && (
-                                      <motion.span
-                                        layoutId="sidebarActiveIndicator"
-                                        className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-3.5 h-7 w-1.5 rounded-full bg-emerald-200/90 shadow-[0_0_12px_rgba(16,185,129,0.65)]"
-                                        transition={{ type: "spring", stiffness: 500, damping: 30 }}
-                                      />
-                                    )}
                                     <span className="flex items-center gap-3">
                                       {item.icon}
                                       <span className="truncate">{item.name}</span>
