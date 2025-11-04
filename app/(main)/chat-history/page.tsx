@@ -1694,8 +1694,8 @@ export default function ChatHistoryPage() {
           </div>
 
           {/* Date Range Filter - Compact */}
-          <div className="flex items-center gap-2 flex-wrap">
-            <div className="flex items-center gap-1.5 lg:gap-2 w-full sm:w-auto">
+          <div className="flex flex-1 flex-wrap items-center gap-2 lg:gap-3">
+            <div className="flex items-center gap-1.5 lg:gap-2 min-w-[220px]">
               <div className="flex items-center justify-center w-7 h-7 bg-emerald-100 rounded-lg flex-shrink-0">
                 <Calendar className="h-3.5 w-3.5 text-emerald-600" />
               </div>
@@ -1704,16 +1704,16 @@ export default function ChatHistoryPage() {
                 type="date"
                 value={dateRange.from}
                 onChange={e => setDateRange({ ...dateRange, from: e.target.value })}
-                className="flex-1 lg:w-[110px] xl:w-[130px] bg-white border-gray-200 shadow-sm hover:border-emerald-300 transition-colors text-xs"
+                className="h-10 flex-1 min-w-[120px] lg:w-[130px] xl:w-[150px] bg-white border-gray-200 shadow-sm hover:border-emerald-300 transition-colors text-xs"
               />
             </div>
-            <div className="flex items-center gap-1.5 lg:gap-2 w-full sm:w-auto">
-              <span className="text-gray-700 text-xs font-semibold flex-shrink-0 sm:ml-0 ml-9">To:</span>
+            <div className="flex items-center gap-1.5 lg:gap-2 min-w-[220px]">
+              <span className="text-gray-700 text-xs font-semibold flex-shrink-0">To:</span>
               <Input
                 type="date"
                 value={dateRange.to}
                 onChange={e => setDateRange({ ...dateRange, to: e.target.value })}
-                className="flex-1 lg:w-[110px] xl:w-[130px] bg-white border-gray-200 shadow-sm hover:border-emerald-300 transition-colors text-xs"
+                className="h-10 flex-1 min-w-[120px] lg:w-[130px] xl:w-[150px] bg-white border-gray-200 shadow-sm hover:border-emerald-300 transition-colors text-xs"
               />
             </div>
           </div>
@@ -1723,7 +1723,7 @@ export default function ChatHistoryPage() {
       {/* Elegant Two-Pane Layout - Optimized for Laptop Screens */}
       <div className="flex h-[calc(100vh-180px)] sm:h-[calc(100vh-200px)] lg:h-[calc(100vh-180px)] gap-0 sm:gap-2 lg:gap-3 px-0 py-0 sm:py-2 lg:py-4">
         {/* Smooth Chat List Pane - Always visible on desktop, hidden on mobile when chat selected */}
-        <div className={`flex flex-col bg-white rounded-none shadow-none border-r border-slate-200 ${selectedChat ? "hidden sm:flex sm:w-[280px] md:w-[280px] lg:w-[280px] xl:w-[320px] 2xl:w-[380px]" : "w-full sm:w-[280px] md:w-[280px] lg:w-[280px] xl:w-[320px] 2xl:w-[380px]"}`}>
+        <div className={`flex flex-col bg-white rounded-none shadow-none border-r border-slate-200 ${selectedChat ? "hidden sm:flex sm:w-[300px] md:w-[320px] lg:w-[340px] xl:w-[360px] 2xl:w-[400px]" : "w-full sm:w-[300px] md:w-[320px] lg:w-[340px] xl:w-[360px] 2xl:w-[400px]"}`}>
           {/* Clean Search Header */}
           <div className="p-4 sm:p-6 border-b border-slate-100 bg-slate-50/30">
             <div className="relative">
