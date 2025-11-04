@@ -7,12 +7,12 @@ import { motion, AnimatePresence } from "framer-motion"
 import {
   BarChart3,
   MessageSquare,
+  MessageCircle,
   Settings,
   Users,
   FileText,
   HelpCircle,
   PlusCircle,
-  History,
   CreditCard,
   Map,
   Plug,
@@ -21,8 +21,8 @@ import {
   Loader2,
   Circle,
   Bot,
-  Calendar,
-  Package,
+  ClipboardList,
+  Workflow,
   Send,
   Megaphone,
 } from "lucide-react"
@@ -58,9 +58,10 @@ interface SidebarGroup {
 
 const coreMenuItems: SidebarLink[] = [
   { name: "Analytics", icon: <BarChart3 className="h-5 w-5" />, path: "/analytics" },
-  { name: "Live Chat", icon: <History className="h-5 w-5" />, path: "/chat-history" },
+  { name: "Live Chat", icon: <MessageCircle className="h-5 w-5" />, path: "/chat-history" },
   { name: "Sales Leads", icon: <Users className="h-5 w-5" />, path: "/sales-leads" },
-  { name: "Agent Tasks", icon: <Calendar className="h-5 w-5" />, path: "/bookings" },
+  { name: "Agent Tasks", icon: <ClipboardList className="h-5 w-5" />, path: "/bookings" },
+  { name: "Integrations", icon: <Plug className="h-5 w-5" />, path: "/integrations" },
 ]
 
 const sidebarGroups: SidebarGroup[] = [
@@ -72,7 +73,7 @@ const sidebarGroups: SidebarGroup[] = [
     includeManageAISection: true,
     items: [
       { name: "Customize", icon: <Settings className="h-5 w-5" />, path: "/customize" },
-      { name: "Agent Workflows", icon: <Package className="h-5 w-5" />, path: "/settings/booking" },
+      { name: "Agent Workflows", icon: <Workflow className="h-5 w-5" />, path: "/settings/booking" },
       { name: "Get AI Code & Test AI", icon: <FileText className="h-5 w-5" />, path: "/ai-code" },
     ],
   },
@@ -92,7 +93,6 @@ const sidebarGroups: SidebarGroup[] = [
     items: [
       { name: "Team", icon: <Users className="h-5 w-5" />, path: "/team" },
       { name: "Account", icon: <Settings className="h-5 w-5" />, path: "/account" },
-      { name: "Integrations", icon: <Plug className="h-5 w-5" />, path: "/integrations" },
       { name: "Billing", icon: <CreditCard className="h-5 w-5" />, path: "/billing", lockedExempt: true },
     ],
   },
