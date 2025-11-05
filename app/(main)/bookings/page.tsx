@@ -19,7 +19,7 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from "@/components/ui/drawer";
-import { Calendar, Clock, Phone, User, MapPin, FileText, Package, Truck, CheckCircle, XCircle, Search } from "lucide-react";
+import { Calendar, Clock, Phone, User, MapPin, FileText, Package, Truck, CheckCircle, XCircle, Search, ClipboardList } from "lucide-react";
 import { format } from "date-fns";
 
 interface Booking {
@@ -45,7 +45,7 @@ interface QuestionnaireResponse {
   customer_data: Record<string, any>;
 }
 
-export default function BookingsPage() {
+export default function AgentTasksPage() {
   const { user } = useUser();
   const [aiList, setAiList] = useState<any[]>([]);
   const [selectedAiId, setSelectedAiId] = useState<string | null>(null);
@@ -60,9 +60,9 @@ export default function BookingsPage() {
   
   // Get industry-specific labels
   const labels = bookingConfig?.labels || {
-    dashboard_title: "Bookings & Orders",
-    scheduled_tab: "Appointments",
-    request_tab: "On-Demand Requests"
+    dashboard_title: "Agent Tasks",
+    scheduled_tab: "Scheduled Tasks",
+    request_tab: "Requests"
   };
 
   useEffect(() => {
@@ -218,8 +218,8 @@ export default function BookingsPage() {
     return (
       <div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50">
         <Header 
-          title={labels.dashboard_title} 
-          description={labels.dashboard_description || "Manage all your service bookings and appointments"}
+          title={labels.dashboard_title || "Agent Tasks"} 
+          description={labels.dashboard_description || "Monitor the follow-ups your agents captured across every channel."}
           showTitleInHeader={false}
         />
         <div className="flex items-center justify-center h-96">
@@ -232,8 +232,8 @@ export default function BookingsPage() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50">
       <Header 
-        title={labels.dashboard_title} 
-        description="Manage all your service bookings and appointments with ease. Filter, track, and update in one place."
+        title={labels.dashboard_title || "Agent Tasks"} 
+        description="Review, triage, and complete tasks your agents created for you."
         showTitleInHeader={false}
       />
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 lg:py-8">
@@ -273,7 +273,7 @@ export default function BookingsPage() {
               <CardContent className="pt-4 sm:pt-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-xs sm:text-sm text-gray-600">Total Bookings</p>
+                    <p className="text-xs sm:text-sm text-gray-600">Total Tasks</p>
                     <p className="text-xl sm:text-2xl font-bold">{bookings.length}</p>
                     <p className="text-[10px] sm:text-xs text-gray-500 mt-1">
                       {scheduledBookings.length} scheduled, {requestBookings.length} requests
@@ -380,7 +380,7 @@ export default function BookingsPage() {
             </CardContent>
           </Card>
 
-          {/* Bookings Tabs */}
+          {/* Task Tabs */}
           <Tabs defaultValue="scheduled" className="space-y-4 sm:space-y-6">
             <TabsList className="bg-white w-full justify-start overflow-x-auto">
               <TabsTrigger value="scheduled" className="flex items-center gap-1.5 sm:gap-2 text-sm whitespace-nowrap">

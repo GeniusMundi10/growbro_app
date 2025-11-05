@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { Settings, Layers, ClipboardList, Clock, Save, Plus, Trash2 } from "lucide-react";
+import { Settings, Layers, ClipboardList, Clock, Save, Plus, Trash2, Workflow } from "lucide-react";
 
 interface BusinessHoursDay {
   open: string;
@@ -162,7 +162,7 @@ const getDefaultBookingConfig = (): BookingConfig => ({
   services: [],
   forms: [],
   labels: {
-    dashboard_title: "Bookings",
+    dashboard_title: "Agent Workflows",
     scheduled_tab: "Scheduled",
     request_tab: "Requests",
   },
@@ -247,7 +247,7 @@ const normalizeBookingConfig = (config?: Partial<BookingConfig>): BookingConfig 
 
 const getServiceBadgeVariant = (selected: boolean) => (selected ? "default" : "outline");
 
-export default function BookingSettingsPage() {
+export default function AgentWorkflowsPage() {
   const { user } = useUser();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -276,6 +276,8 @@ export default function BookingSettingsPage() {
     service_keys: [],
   });
   const [formOptionsInput, setFormOptionsInput] = useState("");
+
+  const labels = bookingConfig?.labels || getDefaultBookingConfig().labels;
 
   useEffect(() => {
     if (user?.id) {
@@ -554,8 +556,8 @@ export default function BookingSettingsPage() {
     return (
       <div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50">
         <Header 
-          title="Booking Settings" 
-          description="Configure your booking system, services, and forms"
+          title={labels.dashboard_title || "Agent Workflows"} 
+          description="Define agent automations, service flows, and intake forms."
           showTitleInHeader={false}
         />
         <div className="flex items-center justify-center h-96">
@@ -568,8 +570,8 @@ export default function BookingSettingsPage() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50">
       <Header 
-        title="Booking Settings" 
-        description="Configure services, intake forms, and availability for every workflow with ease."
+        title={labels.dashboard_title || "Agent Workflows"} 
+        description="Orchestrate agent workflows: services, forms, hours, and automation rules."
         showTitleInHeader={false}
       />
 
