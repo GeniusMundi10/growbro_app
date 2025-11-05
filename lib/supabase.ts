@@ -63,6 +63,24 @@ export type LeadCapture = {
   updated_at: string;
 };
 
+export type Lead = {
+  id: string;
+  user_id: string;
+  name: string | null;
+  email: string | null;
+  phone: string | null;
+  company?: string | null;
+  source?: string | null;
+  status?: string | null;
+  notes?: string | null;
+  ai_id?: string | null;
+  hubspot_synched?: boolean | null;
+  hubspot_contact_id?: string | null;
+  custom_attributes?: Record<string, any> | null;
+  created_at: string;
+  updated_at: string;
+};
+
 export type User = {
   id: string
   email: string
@@ -1294,7 +1312,7 @@ export async function getFunnelData(clientId: string, agentId: string, fromDate:
   let msgQuery = supabase
     .from('messages')
     .select('conversation_id, sender')
-    .eq('sender', 'user')
+    .neq('sender', 'bot')
     .eq('client_id', clientId)
     .gte('timestamp', fromDate)
     .lt('timestamp', dayAfterToDate);
@@ -1401,7 +1419,7 @@ export async function getUserSegmentDistribution(clientId: string, agentId: stri
   let msgQuery = supabase
     .from('messages')
     .select('conversation_id, timestamp')
-    .eq('sender', 'user')
+    .neq('sender', 'bot')
     .eq('client_id', clientId)
     .gte('timestamp', fromDate)
     .lt('timestamp', dayAfterToDate);
@@ -1427,7 +1445,7 @@ export async function getUserSegmentDistribution(clientId: string, agentId: stri
     let allMsgQuery = supabase
       .from('messages')
       .select('timestamp')
-      .eq('sender', 'user')
+      .neq('sender', 'bot')
       .in('conversation_id', userConvos)
       .order('timestamp', { ascending: true })
       .limit(1);
