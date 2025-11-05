@@ -34,31 +34,6 @@ function MainLayoutInner({ children }: { children: React.ReactNode }) {
           {children}
         </main>
       </div>
-      <footer 
-        className={`py-4 px-6 border-t border-gray-200 dark:border-gray-800 bg-white dark:bg-black/40 transition-all duration-300 ${
-          sidebarExpanded ? 'ml-[70px] md:ml-[280px]' : 'ml-[70px]'
-        }`}
-      >
-        <div className="flex items-center justify-center gap-4 text-sm text-gray-600 dark:text-gray-400">
-          <a 
-            href="https://www.growbro.ai/privacy-policy" 
-            target="_blank" 
-            rel="noopener noreferrer"
-            className="hover:text-gray-900 dark:hover:text-gray-200 transition-colors"
-          >
-            Privacy Policy
-          </a>
-          <span>•</span>
-          <a 
-            href="https://www.growbro.ai/terms-of-service" 
-            target="_blank" 
-            rel="noopener noreferrer"
-            className="hover:text-gray-900 dark:hover:text-gray-200 transition-colors"
-          >
-            Terms of Service
-          </a>
-        </div>
-      </footer>
       <Toaster position="top-right" richColors expand closeButton />
     </div>
   );

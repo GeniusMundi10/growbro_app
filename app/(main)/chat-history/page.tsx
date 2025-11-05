@@ -542,7 +542,7 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
       </div>
 
       {/* WhatsApp-Style Messages Area */}
-      <div ref={scrollContainerRef} className="flex-1 bg-[#EFEAE2] relative overflow-x-hidden overflow-y-auto w-full" style={{backgroundImage: 'url("data:image/svg+xml,%3Csvg width="100" height="100" xmlns="http://www.w3.org/2000/svg"%3E%3Cpath d="M0 0h100v100H0z" fill="%23EFEAE2"/%3E%3Cpath d="M50 0L100 50 50 100 0 50z" fill="%23F7F3F0" opacity=".1"/%3E%3C/svg%3E")', backgroundSize: '100px 100px'}}>
+      <div ref={scrollContainerRef} className="flex-1 bg-[#e5ddd5] relative overflow-x-hidden overflow-y-auto w-full" style={{backgroundImage: 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'400\' height=\'400\'%3E%3Cg fill-opacity=\'.05\'%3E%3Cpolygon fill=\'%23444\' points=\'0,0 200,0 200,200\'/%3E%3Cpolygon fill=\'%23444\' points=\'200,200 400,200 400,400 200,400\'/%3E%3C/g%3E%3C/svg%3E")', backgroundSize: '400px 400px'}}>
         <div className="p-4 sm:p-6 w-full max-w-full">
           {loading ? (
             <div className="flex items-center justify-center h-full">
@@ -594,22 +594,21 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
                         </div>
                       </div>
                     )}
-                    
-                    {/* Message Bubble - WhatsApp Style with Icons */}
-                    <div className={`flex ${isCustomer ? "justify-end" : "justify-start"} group mb-2.5`}>
-                      {/* Bot/Agent Icon (left side for non-customer messages) */}
-                      {/* No avatar icons for cleaner WhatsApp look */}
-                      
-                      <div className={`max-w-[75%] sm:max-w-[500px] px-3 py-2 shadow-sm relative ${
+
+                    {/* Message Bubble */}
+                    <div className={`flex ${isCustomer ? "justify-end" : "justify-start"} group mb-1`}>
+                      <div className={`relative max-w-[65%] px-2 py-1.5 shadow-sm ${
                         isCustomer
-                          ? "bg-[#dcf8c6] text-gray-900 rounded-lg rounded-br-none"
-                          : "bg-white text-gray-900 rounded-lg rounded-bl-none"
-                      }`}>
-                        {/* Render media if present */}
+                          ? "bg-[#d9fdd3] rounded-[7.5px]"
+                          : "bg-white rounded-[7.5px]"
+                      }`} style={{
+                        fontFamily: 'Segoe UI, Helvetica Neue, Helvetica, Lucida Grande, Arial, Ubuntu, Cantarell, Fira Sans, sans-serif'
+                      }}>
+                        {/* Media content */}
                         {metadata?.media && metadata.media.type === "IMAGE" && metadata.media.url && (
                           <div className="mb-2 relative group">
                             <a 
-                              href={metadata.media.url} 
+                              href={metadata.media.url}
                               target="_blank" 
                               rel="noopener noreferrer"
                               className="block relative overflow-hidden rounded-lg"
@@ -770,14 +769,12 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
                             )}
                           </div>
                         )}
-                        <div className="whitespace-pre-line text-sm leading-relaxed break-words">{msg.content}</div>
-                        <div className={`text-[11px] mt-1 flex items-center gap-1 ${
-                          isCustomer ? "justify-end text-gray-500" : "justify-end text-gray-500"
-                        }`}>
+                        <div className="whitespace-pre-wrap text-[14.2px] leading-[19px] break-words" style={{ wordBreak: 'break-word' }}>{msg.content}</div>
+                        <div className="text-[11px] mt-0.5 flex items-end justify-end gap-1 text-gray-600">
                           <span className="whitespace-nowrap flex items-center gap-1">
                             {msg.timestamp ? format(new Date(msg.timestamp), "HH:mm") : ""}
                             {isCustomer && (
-                              <svg className="w-3.5 h-3.5 text-gray-500" viewBox="0 0 16 15" fill="none">
+                              <svg className="w-[18px] h-[18px] text-[#53bdeb]" viewBox="0 0 16 15" fill="none">
                                 <path d="M15.01 3.316l-.478-.372a.365.365 0 0 0-.51.063L8.666 9.88a.32.32 0 0 1-.484.033l-.358-.325a.32.32 0 0 0-.484.032l-.378.483a.418.418 0 0 0 .036.54l1.32 1.267a.32.32 0 0 0 .484-.034l6.272-8.048a.366.366 0 0 0-.064-.512zm-4.1 0l-.478-.372a.365.365 0 0 0-.51.063L4.566 9.88a.32.32 0 0 1-.484.033L1.891 7.769a.366.366 0 0 0-.515.006l-.423.433a.364.364 0 0 0 .006.514l3.258 3.185c.143.14.361.125.484-.033l6.272-8.048a.365.365 0 0 0-.063-.51z" fill="currentColor"/>
                               </svg>
                             )}
