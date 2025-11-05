@@ -516,7 +516,7 @@ export async function getDashboardMessageSummary(clientId: string, agentId: stri
     let msgQuery = supabase
       .from('messages')
       .select('id, conversation_id, sender, timestamp')
-      .eq('sender', 'user')
+      .neq('sender', 'bot')
       .eq('client_id', clientId)
       .gte('timestamp', day)
       .lt('timestamp', dayAfter);
@@ -609,7 +609,7 @@ export async function getDashboardKPIStats({ clientId, aiId, fromDate, toDate }:
   let msgQuery = supabase
     .from('messages')
     .select('conversation_id, sender, timestamp')
-    .eq('sender', 'user')
+    .neq('sender', 'bot')
     .eq('client_id', clientId)
     .gte('timestamp', fromDate)
     .lt('timestamp', dayAfterToDate);
