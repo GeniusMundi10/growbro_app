@@ -59,11 +59,17 @@ export default function AgentTasksPage() {
   const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
   
   // Get industry-specific labels
-  const labels = bookingConfig?.labels || {
+  const rawLabels = bookingConfig?.labels;
+  const labels = {
     dashboard_title: "Agent Tasks",
     scheduled_tab: "Scheduled Tasks",
-    request_tab: "Requests"
+    request_tab: "Requests",
+    ...(rawLabels ? {
+      scheduled_tab: rawLabels.scheduled_tab || "Scheduled Tasks",
+      request_tab: rawLabels.request_tab || "Requests"
+    } : {})
   };
+  const headerDescription = rawLabels?.dashboard_description?.trim() || "Monitor the follow-ups your agents captured across every channel.";
 
   useEffect(() => {
     if (user?.id) {
@@ -219,7 +225,7 @@ export default function AgentTasksPage() {
       <div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50">
         <Header 
           title={labels.dashboard_title || "Agent Tasks"} 
-          description={labels.dashboard_description || "Monitor the follow-ups your agents captured across every channel."}
+          description={headerDescription}
           showTitleInHeader={false}
         />
         <div className="flex items-center justify-center h-96">

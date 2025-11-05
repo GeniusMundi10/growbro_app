@@ -277,7 +277,16 @@ export default function AgentWorkflowsPage() {
   });
   const [formOptionsInput, setFormOptionsInput] = useState("");
 
-  const labels = bookingConfig?.labels || getDefaultBookingConfig().labels;
+  const rawLabels = bookingConfig?.labels;
+  const labels = {
+    dashboard_title: "Agent Workflows",
+    scheduled_tab: "Scheduled",
+    request_tab: "Requests",
+    ...(rawLabels ? {
+      scheduled_tab: rawLabels.scheduled_tab || "Scheduled",
+      request_tab: rawLabels.request_tab || "Requests"
+    } : {})
+  };
 
   useEffect(() => {
     if (user?.id) {
