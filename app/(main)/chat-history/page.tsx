@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { useUser } from "@/context/UserContext";
+import Header from "@/components/header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -1632,7 +1633,7 @@ export default function ChatHistoryPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#f0f2f5]">
+    <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-green-50/30 to-slate-50">
       <style jsx global>{`
         .scrollbar-hide::-webkit-scrollbar {
           display: none;
@@ -1642,102 +1643,111 @@ export default function ChatHistoryPage() {
           scrollbar-width: none;
         }
       `}</style>
-      <div className="sticky top-0 z-30 border-b border-slate-200 bg-white shadow-sm">
-        <div className="flex items-center justify-between px-4 py-3 lg:px-6">
-          <div>
-            <h1 className="text-lg font-semibold text-slate-900">Live Chat</h1>
-            <p className="text-xs text-slate-500">Real-time customer conversations</p>
-          </div>
-          <Badge className="bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs px-3 py-1.5 rounded-lg">
-            {chats.length} conversations
+      <Header
+        title="Live Chat"
+        description="Real-time customer conversations and messaging"
+        showTitleInHeader={false}
+      />
+      
+      {/* Mobile Filters - Compact Horizontal */}
+      <div className="lg:hidden bg-white px-4 py-3 border-b border-slate-100 shadow-sm sticky top-0 z-20">
+        <div className="flex items-center gap-2.5 overflow-x-auto pb-1 scrollbar-hide">
+          <Select value={aiFilter} onValueChange={setAIFilter}>
+            <SelectTrigger className="w-[140px] h-10 text-sm bg-white border-gray-200 shadow-sm rounded-lg">
+              <SelectValue placeholder="All AIs" />
+            </SelectTrigger>
+            <SelectContent>
+              {aiOptions.map((ai) => (
+                <SelectItem key={ai.value} value={ai.value} className="text-xs">{ai.label}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          
+          <Input
+            type="date"
+            value={dateRange.from}
+            onChange={e => setDateRange({ ...dateRange, from: e.target.value })}
+            className="w-[120px] h-10 text-sm bg-white border-gray-200 shadow-sm rounded-lg"
+          />
+          
+          <span className="text-sm text-gray-400 font-medium">to</span>
+          
+          <Input
+            type="date"
+            value={dateRange.to}
+            onChange={e => setDateRange({ ...dateRange, to: e.target.value })}
+            className="w-[120px] h-10 text-sm bg-white border-gray-200 shadow-sm rounded-lg"
+          />
+          
+          <Badge className="ml-auto bg-green-500 text-white text-sm whitespace-nowrap px-3 py-1.5 rounded-lg shadow-sm">
+            {chats.length}
           </Badge>
-        </div>
-        <div className="lg:hidden border-t border-slate-100 px-4 pb-3">
-          <div className="flex items-center gap-2.5 overflow-x-auto pb-1 scrollbar-hide">
-            <Select value={aiFilter} onValueChange={setAIFilter}>
-              <SelectTrigger className="w-[140px] h-10 text-sm bg-white border-gray-200 shadow-sm rounded-lg">
-                <SelectValue placeholder="All AIs" />
-              </SelectTrigger>
-              <SelectContent>
-                {aiOptions.map((ai) => (
-                  <SelectItem key={ai.value} value={ai.value} className="text-xs">
-                    {ai.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            <Input
-              type="date"
-              value={dateRange.from}
-              onChange={(e) => setDateRange({ ...dateRange, from: e.target.value })}
-              className="w-[120px] h-10 text-sm bg-white border-gray-200 shadow-sm rounded-lg"
-            />
-
-            <span className="text-sm text-gray-400 font-medium">to</span>
-
-            <Input
-              type="date"
-              value={dateRange.to}
-              onChange={(e) => setDateRange({ ...dateRange, to: e.target.value })}
-              className="w-[120px] h-10 text-sm bg-white border-gray-200 shadow-sm rounded-lg"
-            />
-          </div>
         </div>
       </div>
 
-      <div className="hidden lg:block border-b border-slate-200 bg-white px-4 lg:px-6 py-3 shadow-sm">
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-2 min-w-[220px]">
-            <div className="flex items-center justify-center w-7 h-7 rounded-lg bg-green-100">
+      {/* Desktop Filters - Compact for laptops */}
+      <div className="hidden lg:block bg-white px-3 lg:px-4 xl:px-6 py-2.5 lg:py-3 xl:py-4 border-b border-slate-100 shadow-sm">
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center space-x-3">
+            <div className="px-4 py-2 bg-gradient-to-r from-green-50 to-emerald-50 rounded-lg border border-green-200">
+              <span className="text-sm font-medium text-green-700">
+                {chats.length} conversations
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Smooth Filters - Compact */}
+        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 lg:gap-3.5 xl:gap-4 p-3 lg:p-3.5 xl:p-4 bg-gradient-to-r from-slate-50 to-blue-50/30 rounded-xl border border-slate-200/50 shadow-sm">
+          {/* AI Filter - Compact */}
+          <div className="flex items-center gap-2 flex-1 min-w-0">
+            <div className="flex items-center justify-center w-7 h-7 bg-green-100 rounded-lg flex-shrink-0">
               <Bot className="h-3.5 w-3.5 text-green-600" />
             </div>
-            <span className="text-xs font-semibold text-gray-700">AI:</span>
+            <span className="text-gray-700 text-xs font-semibold flex-shrink-0">AI:</span>
             <Select value={aiFilter} onValueChange={setAIFilter}>
-              <SelectTrigger className="w-[160px] bg-white border-gray-200 shadow-sm hover:border-green-300 transition-colors text-sm">
+              <SelectTrigger className="w-full lg:w-[140px] xl:w-[160px] bg-white border-gray-200 shadow-sm hover:border-green-300 transition-colors text-xs lg:text-sm">
                 <SelectValue placeholder="Select AI" />
               </SelectTrigger>
               <SelectContent>
                 {aiOptions.map((ai) => (
-                  <SelectItem key={ai.value} value={ai.value}>
-                    {ai.label}
-                  </SelectItem>
+                  <SelectItem key={ai.value} value={ai.value}>{ai.label}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </div>
 
-          <div className="flex items-center gap-2">
-            <div className="flex items-center gap-2">
-              <div className="flex items-center justify-center w-7 h-7 rounded-lg bg-emerald-100">
+          {/* Date Range Filter - Compact */}
+          <div className="flex flex-1 flex-wrap items-center gap-2 lg:gap-3">
+            <div className="flex items-center gap-1.5 lg:gap-2 min-w-[220px]">
+              <div className="flex items-center justify-center w-7 h-7 bg-emerald-100 rounded-lg flex-shrink-0">
                 <Calendar className="h-3.5 w-3.5 text-emerald-600" />
               </div>
-              <span className="text-xs font-semibold text-gray-700">From:</span>
+              <span className="text-gray-700 text-xs font-semibold flex-shrink-0">From:</span>
               <Input
                 type="date"
                 value={dateRange.from}
-                onChange={(e) => setDateRange({ ...dateRange, from: e.target.value })}
-                className="h-10 w-[150px] bg-white border-gray-200 shadow-sm hover:border-emerald-300 transition-colors text-sm"
+                onChange={e => setDateRange({ ...dateRange, from: e.target.value })}
+                className="h-10 flex-1 min-w-[120px] lg:w-[130px] xl:w-[150px] bg-white border-gray-200 shadow-sm hover:border-emerald-300 transition-colors text-xs"
               />
             </div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold text-gray-700">To:</span>
+            <div className="flex items-center gap-1.5 lg:gap-2 min-w-[220px]">
+              <span className="text-gray-700 text-xs font-semibold flex-shrink-0">To:</span>
               <Input
                 type="date"
                 value={dateRange.to}
-                onChange={(e) => setDateRange({ ...dateRange, to: e.target.value })}
-                className="h-10 w-[150px] bg-white border-gray-200 shadow-sm hover:border-emerald-300 transition-colors text-sm"
+                onChange={e => setDateRange({ ...dateRange, to: e.target.value })}
+                className="h-10 flex-1 min-w-[120px] lg:w-[130px] xl:w-[150px] bg-white border-gray-200 shadow-sm hover:border-emerald-300 transition-colors text-xs"
               />
             </div>
           </div>
         </div>
       </div>
 
-      {/* WhatsApp-style two-pane layout */}
-      <div className="flex-1 px-0 py-0 sm:py-2 lg:py-4">
-        <div className="flex h-full min-h-0 gap-0 sm:gap-2 lg:gap-3">
-          {/* Smooth Chat List Pane - Always visible on desktop, hidden on mobile when chat selected */}
-        <div className={`flex min-h-0 flex-col bg-white rounded-none shadow-none border-r border-slate-200 ${selectedChat ? "hidden sm:flex sm:w-[300px] md:w-[320px] lg:w-[340px] xl:w-[360px] 2xl:w-[400px]" : "w-full sm:w-[300px] md:w-[320px] lg:w-[340px] xl:w-[360px] 2xl:w-[400px]"}`}>
+      {/* Elegant Two-Pane Layout - Optimized for Laptop Screens */}
+      <div className="flex h-[calc(100vh-180px)] sm:h-[calc(100vh-200px)] lg:h-[calc(100vh-180px)] gap-0 sm:gap-2 lg:gap-3 px-0 py-0 sm:py-2 lg:py-4">
+        {/* Smooth Chat List Pane - Always visible on desktop, hidden on mobile when chat selected */}
+        <div className={`flex flex-col bg-white rounded-none shadow-none border-r border-slate-200 ${selectedChat ? "hidden sm:flex sm:w-[300px] md:w-[320px] lg:w-[340px] xl:w-[360px] 2xl:w-[400px]" : "w-full sm:w-[300px] md:w-[320px] lg:w-[340px] xl:w-[360px] 2xl:w-[400px]"}`}>
           {/* Clean Search Header */}
           <div className="p-4 sm:p-6 border-b border-slate-100 bg-slate-50/30">
             <div className="relative">
@@ -1793,7 +1803,7 @@ export default function ChatHistoryPage() {
         </div>
 
         {/* Smooth Conversation Pane - Maximized on laptops */}
-        <div className={`${selectedChat ? "flex w-full lg:flex-1" : "hidden lg:flex lg:flex-1"} min-h-0 flex-col`}>
+        <div className={`${selectedChat ? "flex w-full lg:flex-1" : "hidden lg:flex lg:flex-1"} flex-col`}>
           <ConversationViewer 
             chat={selectedChat} 
             onBack={() => setSelectedChat(null)}
