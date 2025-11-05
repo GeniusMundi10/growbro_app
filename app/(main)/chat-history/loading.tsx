@@ -4,9 +4,9 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 
 export default function Loading() {
   return (
-    <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-green-50/30 to-slate-50">
-      {/* Premium Filters Header Skeleton */}
-      <div className="border-b bg-white/80 backdrop-blur-sm px-6 py-6 shadow-sm">
+    <div className="min-h-screen bg-[#f0f2f5]">
+      {/* Filters Header Skeleton */}
+      <div className="border-b border-gray-200 bg-white px-6 py-6">
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center space-x-4">
             <Skeleton className="w-10 h-10 rounded-xl" />
