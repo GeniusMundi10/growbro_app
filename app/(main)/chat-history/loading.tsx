@@ -4,9 +4,9 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 
 export default function Loading() {
   return (
-    <div className="min-h-screen bg-[#f0f2f5]">
+    <div className="h-screen bg-[#f0f2f5] overflow-hidden">
       {/* Filters Header Skeleton */}
-      <div className="border-b border-gray-200 bg-white px-6 py-6">
+      <div className="border-b border-gray-200 bg-white px-6 py-4">
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center space-x-4">
             <Skeleton className="w-10 h-10 rounded-xl" />
@@ -37,8 +37,8 @@ export default function Loading() {
         </div>
       </div>
 
-      {/* Premium Two-Pane Layout Skeleton */}
-      <div className="flex h-[calc(100vh-100px)] gap-1">
+      {/* Two-Pane Layout Skeleton */}
+      <div className="flex h-[calc(100vh-48px)] lg:h-[calc(100vh-56px)] gap-0">
         {/* Enhanced Chat List Pane Skeleton */}
         <div className="w-1/3 bg-white/95 backdrop-blur-sm flex-col rounded-tl-2xl shadow-xl border border-gray-200/50">
           {/* Premium Search Header Skeleton */}

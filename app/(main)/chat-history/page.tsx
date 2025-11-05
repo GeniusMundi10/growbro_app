@@ -956,11 +956,11 @@ function ChatListItem({ chat, isSelected, onClick, onDownload, onEmailSummary, s
         
         {/* Content - Name and Message */}
         <div className="flex-1 min-w-0">
-          <div className="flex items-baseline justify-between gap-2 mb-1">
-            <h3 className="text-[17px] font-normal text-gray-900 truncate">
+          <div className="flex items-start justify-between gap-2 mb-0.5">
+            <h3 className="text-[17px] font-normal text-gray-900 truncate flex-1 min-w-0">
               {chat.name || "Anonymous Visitor"}
             </h3>
-            <div className="flex items-center gap-2 flex-shrink-0">
+            <div className="flex items-center gap-1.5 flex-shrink-0">
               {isIntervening && (
                 <Badge className="bg-orange-500 text-white text-[9px] px-1.5 py-0 h-4 animate-pulse">
                   YOU
@@ -1459,7 +1459,7 @@ export default function ChatHistoryPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f0f2f5]">
+    <div className="h-screen bg-[#f0f2f5] overflow-hidden">
       <style jsx global>{`
         .scrollbar-hide::-webkit-scrollbar {
           display: none;
@@ -1555,8 +1555,8 @@ export default function ChatHistoryPage() {
         </div>
       </div>
 
-      {/* Elegant Two-Pane Layout - Optimized for Laptop Screens */}
-      <div className="flex h-[calc(100vh-60px)] sm:h-[calc(100vh-80px)] lg:h-[calc(100vh-100px)] gap-0 sm:gap-2 lg:gap-3 px-0 py-0 sm:py-2 lg:py-4">
+      {/* Two-Pane Layout - Full Height */}
+      <div className="flex h-[calc(100vh-48px)] lg:h-[calc(100vh-56px)] gap-0">
         {/* Smooth Chat List Pane - Always visible on desktop, hidden on mobile when chat selected */}
         <div className={`flex flex-col bg-white border-r border-gray-200 ${selectedChat ? "hidden sm:flex sm:w-[300px] md:w-[320px] lg:w-[340px] xl:w-[360px] 2xl:w-[400px]" : "w-full sm:w-[300px] md:w-[320px] lg:w-[340px] xl:w-[360px] 2xl:w-[400px]"}`}>
           {/* WhatsApp-Style Header with Count */}
