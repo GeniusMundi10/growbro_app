@@ -956,41 +956,31 @@ function ChatListItem({ chat, isSelected, onClick, onDownload, onEmailSummary, s
         
         {/* Content - Name and Message */}
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 mb-0.5">
-            <h3 className="text-[17px] font-normal text-[#111b21] leading-[21px] flex-1 min-w-0" style={{
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap'
-            }}>
+          {/* Name + time row */}
+          <div className="flex items-center gap-2 min-w-0 mb-0.5">
+            <span className="text-[17px] font-normal text-[#111b21] leading-[21px] truncate min-w-0">
               {chat.name || "Anonymous Visitor"}
-            </h3>
-            <div className="flex items-center gap-1.5 flex-shrink-0">
-              {isIntervening && (
-                <Badge className="bg-orange-500 text-white text-[9px] px-1.5 py-0 h-4 animate-pulse">
-                  YOU
-                </Badge>
-              )}
-              <span className="text-[12px] text-[#667781] leading-[20px]" style={{ whiteSpace: 'nowrap' }}>
-                {chat.last_message_at ? format(new Date(chat.last_message_at), "HH:mm") : format(parseISO(chat.date), "HH:mm")}
-              </span>
-            </div>
+            </span>
+            {isIntervening && (
+              <Badge className="bg-orange-500 text-white text-[9px] px-1.5 py-0 h-4 animate-pulse">
+                YOU
+              </Badge>
+            )}
+            <span className="text-[12px] text-[#667781] leading-[20px] ml-auto flex-shrink-0">
+              {chat.last_message_at ? format(new Date(chat.last_message_at), "HH:mm") : format(parseISO(chat.date), "HH:mm")}
+            </span>
           </div>
-          
-          <div className="flex items-center gap-2">
-            <div className="flex items-center gap-1 flex-1 min-w-0">
-              {isWhatsApp && (
-                <svg viewBox="0 0 19 20" className="h-[18px] w-[18px] flex-shrink-0" fill="#00a884">
-                  <path d="M3.27 3.95c3.83-3.83 10.07-3.83 13.9 0 3.83 3.83 3.83 10.07 0 13.9-3.83 3.83-10.07 3.83-13.9 0-3.83-3.83-3.83-10.07 0-13.9zm12.84 1.06c-3.44-3.44-9.04-3.44-12.48 0-3.44 3.44-3.44 9.04 0 12.48 3.44 3.44 9.04 3.44 12.48 0 3.44-3.44 3.44-9.04 0-12.48zM9.5 5.5c.28 0 .5.22.5.5v4.29l3.35 1.93c.24.14.32.45.18.69-.14.24-.45.32-.69.18l-3.5-2c-.16-.09-.26-.26-.26-.45V6c0-.28.22-.5.5-.5z"/>
-                </svg>
-              )}
-              <p className="text-[14px] text-[#667781] leading-[20px] flex-1 min-w-0" style={{
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap'
-              }}>
-                {chat.last_message || "No messages yet..."}
-              </p>
-            </div>
+
+          {/* Message preview row */}
+          <div className="flex items-center gap-2 min-w-0">
+            {isWhatsApp && (
+              <svg viewBox="0 0 19 20" className="h-[18px] w-[18px] flex-shrink-0" fill="#00a884">
+                <path d="M3.27 3.95c3.83-3.83 10.07-3.83 13.9 0 3.83 3.83 3.83 10.07 0 13.9-3.83 3.83-10.07 3.83-13.9 0-3.83-3.83-3.83-10.07 0-13.9zm12.84 1.06c-3.44-3.44-9.04-3.44-12.48 0-3.44 3.44-3.44 9.04 0 12.48 3.44 3.44 9.04 3.44 12.48 0 3.44-3.44 3.44-9.04 0-12.48zM9.5 5.5c.28 0 .5.22.5.5v4.29l3.35 1.93c.24.14.32.45.18.69-.14.24-.45.32-.69.18l-3.5-2c-.16-.09-.26-.26-.26-.45V6c0-.28.22-.5.5-.5z"/>
+              </svg>
+            )}
+            <span className="text-[14px] text-[#667781] leading-[20px] truncate min-w-0 flex-1">
+              {chat.last_message || "No messages yet..."}
+            </span>
             {unreadCount > 0 && (
               <Badge className="bg-[#25d366] text-white text-[12px] px-1.5 py-0 min-w-[20px] h-5 flex items-center justify-center rounded-full font-medium flex-shrink-0">
                 {unreadCount}
