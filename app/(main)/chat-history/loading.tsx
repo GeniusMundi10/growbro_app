@@ -1,13 +1,10 @@
-import Header from "@/components/header";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
 export default function Loading() {
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-blue-50">
-      <Header title="Chat History" />
-      
+    <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-green-50/30 to-slate-50">
       {/* Premium Filters Header Skeleton */}
       <div className="border-b bg-white/80 backdrop-blur-sm px-6 py-6 shadow-sm">
         <div className="flex items-center justify-between mb-6">
@@ -41,7 +38,7 @@ export default function Loading() {
       </div>
 
       {/* Premium Two-Pane Layout Skeleton */}
-      <div className="flex h-[calc(100vh-180px)] gap-1">
+      <div className="flex h-[calc(100vh-100px)] gap-1">
         {/* Enhanced Chat List Pane Skeleton */}
         <div className="w-1/3 bg-white/95 backdrop-blur-sm flex-col rounded-tl-2xl shadow-xl border border-gray-200/50">
           {/* Premium Search Header Skeleton */}

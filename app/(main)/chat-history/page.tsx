@@ -3,7 +3,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { useUser } from "@/context/UserContext";
-import Header from "@/components/header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -1643,11 +1642,6 @@ export default function ChatHistoryPage() {
           scrollbar-width: none;
         }
       `}</style>
-      <Header
-        title="Live Chat"
-        description="Real-time customer conversations and messaging"
-        showTitleInHeader={false}
-      />
       
       {/* Mobile Filters - Compact Horizontal */}
       <div className="lg:hidden bg-white px-4 py-3 border-b border-slate-100 shadow-sm sticky top-0 z-20">
@@ -1745,7 +1739,7 @@ export default function ChatHistoryPage() {
       </div>
 
       {/* Elegant Two-Pane Layout - Optimized for Laptop Screens */}
-      <div className="flex h-[calc(100vh-180px)] sm:h-[calc(100vh-200px)] lg:h-[calc(100vh-180px)] gap-0 sm:gap-2 lg:gap-3 px-0 py-0 sm:py-2 lg:py-4">
+      <div className="flex h-[calc(100vh-60px)] sm:h-[calc(100vh-80px)] lg:h-[calc(100vh-100px)] gap-0 sm:gap-2 lg:gap-3 px-0 py-0 sm:py-2 lg:py-4">
         {/* Smooth Chat List Pane - Always visible on desktop, hidden on mobile when chat selected */}
         <div className={`flex flex-col bg-white rounded-none shadow-none border-r border-slate-200 ${selectedChat ? "hidden sm:flex sm:w-[300px] md:w-[320px] lg:w-[340px] xl:w-[360px] 2xl:w-[400px]" : "w-full sm:w-[300px] md:w-[320px] lg:w-[340px] xl:w-[360px] 2xl:w-[400px]"}`}>
           {/* Clean Search Header */}
