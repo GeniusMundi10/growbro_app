@@ -5,7 +5,6 @@ import { useSearchParams } from "next/navigation";
 import { useUser } from "@/context/UserContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -1461,14 +1460,6 @@ export default function ChatHistoryPage() {
         }
       `}</style>
       
-      <div className="bg-[#f0f2f5] px-3 lg:px-4 py-2 border-b border-gray-200 sticky top-0 z-20">
-        <div className="flex items-center">
-          <Badge className="bg-green-500 text-white text-sm whitespace-nowrap px-3 py-1.5 rounded-lg shadow-sm">
-            {chats.length}
-          </Badge>
-        </div>
-      </div>
-
       {/* Two-Pane Layout - Full Height */}
       <div className="flex h-[calc(100vh-48px)] lg:h-[calc(100vh-56px)] gap-0">
         {/* Smooth Chat List Pane - Always visible on desktop, hidden on mobile when chat selected */}
