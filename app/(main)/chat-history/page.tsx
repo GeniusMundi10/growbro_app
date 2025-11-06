@@ -874,30 +874,6 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
           </div>
         </div>
       )}
-
-      {/* Conversation Info Footer - Desktop Only */}
-      <div className="hidden lg:block border-t border-gray-200 bg-[#f0f2f5] px-6 py-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-4 text-sm">
-            <div className="flex items-center space-x-2">
-              <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></div>
-              <span className="font-medium text-gray-700">Conversation ID:</span>
-              <span className="font-mono text-gray-600 bg-gray-100 px-2 py-1 rounded text-xs">
-                {chat.chat_id.split('-')[0]}...
-              </span>
-            </div>
-          </div>
-          <div className="flex items-center space-x-4 text-sm">
-            <div className="flex items-center space-x-2">
-              <Clock className="h-4 w-4 text-blue-600" />
-              <span className="font-medium text-gray-700">Duration:</span>
-              <span className="font-semibold text-blue-700 bg-blue-50 px-2 py-1 rounded">
-                {chat.duration}
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
     </div>
   );
 }
