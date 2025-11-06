@@ -930,7 +930,7 @@ function ChatListItem({ chat, isSelected, onClick, onDownload, onEmailSummary, s
   
   return (
     <div
-      className={`px-4 py-2.5 border-b border-[#e9edef] cursor-pointer transition-colors duration-150 relative ${
+      className={`w-full px-4 py-2.5 border-b border-[#e9edef] cursor-pointer transition-colors duration-150 relative ${
         isIntervening
           ? "bg-orange-50/80"
           : isSelected 
@@ -942,7 +942,7 @@ function ChatListItem({ chat, isSelected, onClick, onDownload, onEmailSummary, s
         fontFamily: 'Segoe UI, Helvetica Neue, Helvetica, Lucida Grande, Arial, Ubuntu, Cantarell, Fira Sans, sans-serif'
       }}
     >
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-3 w-full overflow-hidden">
         {/* Avatar */}
         <Avatar className="h-[49px] w-[49px] flex-shrink-0">
           <AvatarFallback className={`text-lg font-normal ${
@@ -956,34 +956,35 @@ function ChatListItem({ chat, isSelected, onClick, onDownload, onEmailSummary, s
         
         {/* Content - Name and Message */}
         <div className="flex-1 min-w-0 flex">
-          <div className="flex-1 min-w-0" style={{ minWidth: 0, maxWidth: 'calc(100% - 52px)' }}>
+          <div
+            className="text-left"
+            style={{ flex: '1 1 auto', minWidth: 0 }}
+          >
             <div
               className="text-[17px] font-normal text-[#111b21] leading-[21px]"
-              style={{
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap'
-              }}
+              style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
             >
               {chat.name || "Anonymous Visitor"}
             </div>
             <div
               className="text-[14px] text-[#667781] leading-[20px]"
-              style={{
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap'
-              }}
+              style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
             >
               {chat.last_message || "No messages yet..."}
             </div>
           </div>
-          <div className="flex flex-col items-end justify-between ml-3 text-right flex-shrink-0" style={{ width: '48px' }}>
+          <div
+            className="ml-3 text-right flex-shrink-0 flex flex-col items-end justify-between"
+            style={{ flex: '0 0 52px', maxWidth: 52 }}
+          >
             <div className="text-[12px] text-[#667781] leading-[18px]" style={{ whiteSpace: 'nowrap' }}>
               {chat.last_message_at ? format(new Date(chat.last_message_at), "HH:mm") : format(parseISO(chat.date), "HH:mm")}
             </div>
             {unreadCount > 0 ? (
-              <Badge className="bg-[#25d366] text-white text-[12px] px-1.5 py-0 min-w-[20px] h-5 flex items-center justify-center rounded-full font-medium" style={{ minWidth: '24px' }}>
+              <Badge
+                className="bg-[#25d366] text-white text-[12px] px-1.5 py-0 h-5 flex items-center justify-center rounded-full font-medium"
+                style={{ width: 28 }}
+              >
                 {unreadCount}
               </Badge>
             ) : (
