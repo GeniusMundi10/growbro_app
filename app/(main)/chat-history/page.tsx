@@ -14,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Checkbox } from "@/components/ui/checkbox";
-import { format, parseISO } from "date-fns";
+import { format, isToday, isThisWeek, parseISO } from "date-fns";
 import { siWhatsapp } from 'simple-icons';
 import { useConversationPolling } from "@/hooks/useConversationPolling";
 import { createClientComponentClient } from "@supabase/auth-helpers-nextjs";
@@ -903,6 +903,27 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
   );
 }
 
+function formatChatTimestamp(timestamp?: string | Date | null) {
+  if (!timestamp) return "";
+
+  const date = typeof timestamp === "string" ? new Date(timestamp) : timestamp;
+  if (Number.isNaN(date.getTime())) return "";
+
+  const now = new Date();
+  if (isToday(date)) {
+    return format(date, "HH:mm");
+  }
+
+  // date-fns isThisWeek uses Monday as start by default. WhatsApp shows weekday name for last 6 days
+  const sixDaysAgo = new Date(now);
+  sixDaysAgo.setDate(now.getDate() - 6);
+  if (date > sixDaysAgo) {
+    return format(date, "EEEE");
+  }
+
+  return format(date, "dd/MM/yyyy");
+}
+
 function ChatListItem({ chat, isSelected, onClick, onDownload, onEmailSummary, sendingSummaryId }: {
   chat: Chat;
   isSelected: boolean;
@@ -972,7 +993,7 @@ function ChatListItem({ chat, isSelected, onClick, onDownload, onEmailSummary, s
           </div>
           <div className="text-right flex flex-col items-end justify-between gap-1 min-w-[52px]">
             <div className="text-[12px] text-[#667781] leading-[18px]" style={{ whiteSpace: 'nowrap' }}>
-              {chat.last_message_at ? format(new Date(chat.last_message_at), "HH:mm") : format(parseISO(chat.date), "HH:mm")}
+              {formatChatTimestamp(chat.last_message_at || chat.date)}
             </div>
             {unreadCount > 0 ? (
               <Badge
