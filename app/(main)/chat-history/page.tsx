@@ -956,7 +956,7 @@ function ChatListItem({ chat, isSelected, onClick, onDownload, onEmailSummary, s
         
         {/* Content - Name and Message */}
         <div className="flex-1 min-w-0 flex">
-          <div className="flex-1 min-w-0" style={{ minWidth: 0 }}>
+          <div className="flex-1 min-w-0" style={{ minWidth: 0, maxWidth: 'calc(100% - 52px)' }}>
             <div
               className="text-[17px] font-normal text-[#111b21] leading-[21px]"
               style={{
