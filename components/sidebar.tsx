@@ -336,12 +336,14 @@ export default function Sidebar({ locked = false, onExpandedChange }: SidebarPro
     })
   }
 
+  const showFullSidebar = expanded || isHovering
+
   return (
     <div
       ref={sidebarRef}
       className={cn(
         "fixed top-0 left-0 z-40 h-screen bg-gradient-to-b from-emerald-900 to-green-700 text-white shadow-lg transition-all duration-300",
-        expanded ? "w-[260px]" : (isHovering ? "w-[260px]" : "w-14")
+        expanded ? "w-[260px]" : (isHovering ? "w-[260px]" : "w-[70px]")
       )}
       onMouseEnter={() => {
         // Only allow hover expansion on large desktops
@@ -399,17 +401,29 @@ export default function Sidebar({ locked = false, onExpandedChange }: SidebarPro
         </div>
       )}
         <div className="flex h-full flex-col">
-          <div className="flex items-center justify-between px-5 py-4 relative">
+          <div
+            className={cn(
+              "relative flex w-full items-center px-5 py-4",
+              showFullSidebar
+                ? "justify-between"
+                : "flex-col items-center justify-center gap-3 px-0 py-5"
+            )}
+          >
             <div 
               className={cn(
                 "flex items-center transition-opacity duration-200",
-                expanded || isHovering ? "opacity-100" : "opacity-60"
+                showFullSidebar ? "opacity-100" : "opacity-100"
               )}
             >
-              <div className="mr-3 flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 backdrop-blur-sm">
+              <div
+                className={cn(
+                  "flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 backdrop-blur-sm",
+                  showFullSidebar ? "mr-3" : "mx-auto"
+                )}
+              >
                 <AnimatedLogoSprout size={32} colorScheme="light" />
               </div>
-              {(expanded || isHovering) && (
+              {showFullSidebar && (
                 <Link href="/dashboard" className="flex items-center">
                   <h1 className="text-xl font-bold">growbro.ai</h1>
                 </Link>
@@ -418,18 +432,20 @@ export default function Sidebar({ locked = false, onExpandedChange }: SidebarPro
             
             <button
               type="button"
-              className="rounded-full text-white hover:bg-white/10 focus:outline-none p-2 relative z-[100] cursor-pointer"
+              className={cn(
+                "relative z-[100] cursor-pointer rounded-full text-white hover:bg-white/10 focus:outline-none transition-all",
+                showFullSidebar
+                  ? "p-2"
+                  : "flex h-9 w-9 items-center justify-center border border-white/20 bg-white/10/50 backdrop-blur-sm"
+              )}
               onClick={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
-                console.log('Hamburger clicked! Current expanded:', expanded, 'Setting to:', !expanded);
                 setExpanded(!expanded);
-                console.log('setExpanded called');
               }}
               onTouchEnd={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
-                console.log('Hamburger touched!');
                 setExpanded(!expanded);
               }}
             >
@@ -463,7 +479,10 @@ export default function Sidebar({ locked = false, onExpandedChange }: SidebarPro
                             !expanded && !isHovering && "justify-center"
                           )}
                         >
-                          <span className="flex items-center">
+                          <span className={cn(
+                            "flex items-center",
+                            !showFullSidebar && "mx-auto justify-center"
+                          )}>
                             {item.icon}
                           </span>
                           {(expanded || isHovering) && (
