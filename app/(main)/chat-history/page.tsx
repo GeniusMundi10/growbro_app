@@ -955,31 +955,29 @@ function ChatListItem({ chat, isSelected, onClick, onDownload, onEmailSummary, s
         </Avatar>
         
         {/* Content - Name and Message */}
-        <div className="flex-1 min-w-0">
-          {/* Name + time row */}
-          <div className="flex min-w-0 items-center gap-2 mb-0.5">
-            <div className="flex-1 min-w-0 basis-0 text-[17px] font-normal text-[#111b21] leading-[21px] truncate">
+        <div className="flex-1 min-w-0 flex">
+          <div className="flex-1 min-w-0">
+            <div className="text-[17px] font-normal text-[#111b21] leading-[21px] truncate">
               {chat.name || "Anonymous Visitor"}
             </div>
-            {isIntervening && (
-              <Badge className="bg-orange-500 text-white text-[9px] px-1.5 py-0 h-4 animate-pulse">
-                YOU
-              </Badge>
-            )}
-            <span className="text-[12px] text-[#667781] leading-[20px] flex-shrink-0">
-              {chat.last_message_at ? format(new Date(chat.last_message_at), "HH:mm") : format(parseISO(chat.date), "HH:mm")}
-            </span>
-          </div>
-
-          {/* Message preview row */}
-          <div className="flex min-w-0 items-center gap-2">
-            <div className="flex-1 min-w-0 basis-0 text-[14px] text-[#667781] leading-[20px] truncate">
+            <div className="text-[14px] text-[#667781] leading-[20px] truncate">
               {chat.last_message || "No messages yet..."}
             </div>
-            {unreadCount > 0 && (
-              <Badge className="bg-[#25d366] text-white text-[12px] px-1.5 py-0 min-w-[20px] h-5 flex items-center justify-center rounded-full font-medium flex-shrink-0">
+          </div>
+          <div className="flex flex-col items-end justify-between ml-2 text-right flex-shrink-0">
+            <div className="text-[12px] text-[#667781] leading-[18px]">
+              {chat.last_message_at ? format(new Date(chat.last_message_at), "HH:mm") : format(parseISO(chat.date), "HH:mm")}
+            </div>
+            {unreadCount > 0 ? (
+              <Badge className="bg-[#25d366] text-white text-[12px] px-1.5 py-0 min-w-[20px] h-5 flex items-center justify-center rounded-full font-medium">
                 {unreadCount}
               </Badge>
+            ) : (
+              isIntervening && (
+                <Badge className="bg-orange-500 text-white text-[9px] px-1.5 py-0 h-4 mt-1 animate-pulse">
+                  YOU
+                </Badge>
+              )
             )}
           </div>
         </div>
