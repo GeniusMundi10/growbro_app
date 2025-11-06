@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Search, Download, Mail, MessageCircle, Clock, User, Phone, AtSign, MoreVertical, ArrowLeft, UserCheck, Send, Tag, Plus } from "lucide-react";
+import { Search, Download, Mail, MessageCircle, Clock, User, Phone, AtSign, Bot, MoreVertical, ArrowLeft, UserCheck, Send, Tag, Plus } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Checkbox } from "@/components/ui/checkbox";
