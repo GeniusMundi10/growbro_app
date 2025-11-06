@@ -575,6 +575,7 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
                 const isBot = metadata?.is_bot === true || msg.sender === "bot";
                 const isAgent = msg.sender === "agent" || metadata?.sent_by_human === true;
                 const isCustomer = msg.sender === "user" || (!isBot && !isAgent);
+                const isAssistant = !isCustomer;
                 
                 // Check if we need a date separator
                 const currentDate = msg.timestamp ? format(new Date(msg.timestamp), "yyyy-MM-dd") : null;
@@ -597,9 +598,9 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
                     )}
 
                     {/* Message Bubble */}
-                    <div className={`flex ${isCustomer ? "justify-end" : "justify-start"} group mb-1`}>
+                    <div className={`flex ${isCustomer ? "justify-start" : "justify-end"} group mb-1`}>
                       <div className={`relative max-w-[65%] px-2 py-1.5 shadow-sm ${
-                        isCustomer
+                        isAssistant
                           ? "bg-[#d9fdd3] rounded-[7.5px]"
                           : "bg-white rounded-[7.5px]"
                       }`} style={{
