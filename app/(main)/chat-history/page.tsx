@@ -957,8 +957,8 @@ function ChatListItem({ chat, isSelected, onClick, onDownload, onEmailSummary, s
         {/* Content - Name and Message */}
         <div className="flex-1 min-w-0">
           {/* Name + time row */}
-          <div className="flex items-center gap-2 min-w-0 mb-0.5">
-            <div className="flex-1 min-w-0 text-[17px] font-normal text-[#111b21] leading-[21px] truncate">
+          <div className="flex min-w-0 items-center gap-2 mb-0.5">
+            <div className="flex-1 min-w-0 basis-0 text-[17px] font-normal text-[#111b21] leading-[21px] truncate">
               {chat.name || "Anonymous Visitor"}
             </div>
             {isIntervening && (
@@ -966,14 +966,14 @@ function ChatListItem({ chat, isSelected, onClick, onDownload, onEmailSummary, s
                 YOU
               </Badge>
             )}
-            <span className="text-[12px] text-[#667781] leading-[20px] ml-auto flex-shrink-0">
+            <span className="text-[12px] text-[#667781] leading-[20px] flex-shrink-0">
               {chat.last_message_at ? format(new Date(chat.last_message_at), "HH:mm") : format(parseISO(chat.date), "HH:mm")}
             </span>
           </div>
 
           {/* Message preview row */}
-          <div className="flex items-center gap-2 min-w-0">
-            <div className="flex-1 min-w-0 text-[14px] text-[#667781] leading-[20px] truncate">
+          <div className="flex min-w-0 items-center gap-2">
+            <div className="flex-1 min-w-0 basis-0 text-[14px] text-[#667781] leading-[20px] truncate">
               {chat.last_message || "No messages yet..."}
             </div>
             {unreadCount > 0 && (
