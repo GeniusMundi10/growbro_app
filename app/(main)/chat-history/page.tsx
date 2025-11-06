@@ -956,20 +956,34 @@ function ChatListItem({ chat, isSelected, onClick, onDownload, onEmailSummary, s
         
         {/* Content - Name and Message */}
         <div className="flex-1 min-w-0 flex">
-          <div className="flex-1 min-w-0">
-            <div className="text-[17px] font-normal text-[#111b21] leading-[21px] truncate">
+          <div className="flex-1 min-w-0" style={{ minWidth: 0 }}>
+            <div
+              className="text-[17px] font-normal text-[#111b21] leading-[21px]"
+              style={{
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap'
+              }}
+            >
               {chat.name || "Anonymous Visitor"}
             </div>
-            <div className="text-[14px] text-[#667781] leading-[20px] truncate">
+            <div
+              className="text-[14px] text-[#667781] leading-[20px]"
+              style={{
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap'
+              }}
+            >
               {chat.last_message || "No messages yet..."}
             </div>
           </div>
-          <div className="flex flex-col items-end justify-between ml-2 text-right flex-shrink-0">
-            <div className="text-[12px] text-[#667781] leading-[18px]">
+          <div className="flex flex-col items-end justify-between ml-3 text-right flex-shrink-0" style={{ width: '48px' }}>
+            <div className="text-[12px] text-[#667781] leading-[18px]" style={{ whiteSpace: 'nowrap' }}>
               {chat.last_message_at ? format(new Date(chat.last_message_at), "HH:mm") : format(parseISO(chat.date), "HH:mm")}
             </div>
             {unreadCount > 0 ? (
-              <Badge className="bg-[#25d366] text-white text-[12px] px-1.5 py-0 min-w-[20px] h-5 flex items-center justify-center rounded-full font-medium">
+              <Badge className="bg-[#25d366] text-white text-[12px] px-1.5 py-0 min-w-[20px] h-5 flex items-center justify-center rounded-full font-medium" style={{ minWidth: '24px' }}>
                 {unreadCount}
               </Badge>
             ) : (
