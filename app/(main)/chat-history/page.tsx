@@ -4,13 +4,11 @@ import { useState, useEffect, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { useUser } from "@/context/UserContext";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Search, Download, Mail, MessageCircle, Clock, User, Phone, AtSign, Calendar, Bot, MoreVertical, ArrowLeft, UserCheck, Send, Tag, Plus } from "lucide-react";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Search, Download, Mail, MessageCircle, Clock, User, Phone, AtSign, MoreVertical, ArrowLeft, UserCheck, Send, Tag, Plus } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -1028,10 +1026,7 @@ const TAG_COLOR_CLASSES: Record<string, string> = {
 export default function ChatHistoryPage() {
   const { user, loading: userLoading } = useUser();
   const [sendingSummaryId, setSendingSummaryId] = useState<string | null>(null);
-  const [aiOptions, setAIOptions] = useState<{ value: string; label: string }[]>([{ value: "all", label: "All AI" }]);
   const [chats, setChats] = useState<Chat[]>([]);
-  const [aiFilter, setAIFilter] = useState("all");
-  const [dateRange, setDateRange] = useState({ from: "", to: "" });
   const [loading, setLoading] = useState(false);
   const [selectedChat, setSelectedChat] = useState<Chat | null>(null);
   const searchParams = useSearchParams();
@@ -1252,16 +1247,7 @@ export default function ChatHistoryPage() {
           });
         }
 
-        let query = (await import("@/lib/supabase")).supabase.from("chat_history").select("*").eq("client_id", user.id);
-        if (aiFilter !== "all") {
-          query = query.eq("ai_name", aiFilter);
-        }
-        if (dateRange.from) {
-          query = query.gte("date", dateRange.from);
-        }
-        if (dateRange.to) {
-          query = query.lte("date", dateRange.to);
-        }
+        const query = (await import("@/lib/supabase")).supabase.from("chat_history").select("*").eq("client_id", user.id);
         const { data, error } = await query;
         if (!error && data) {
           // Fetch last message and timestamp for each chat, and attach tags
@@ -1321,7 +1307,7 @@ export default function ChatHistoryPage() {
     if (!userLoading && user?.id) {
       fetchChats();
     }
-  }, [aiFilter, dateRange.from, dateRange.to, userLoading, user, allTags]);
+  }, [userLoading, user, allTags]);
 
   // Deep link: select chat by chatId from URL when chats are loaded
   useEffect(() => {
@@ -1329,25 +1315,6 @@ export default function ChatHistoryPage() {
     const target = chats.find((c) => (c.chat_id || '').trim() === deepLinkChatId.trim());
     if (target) setSelectedChat(target);
   }, [deepLinkChatId, chats]);
-
-  useEffect(() => {
-    async function fetchAIs() {
-      if (!user || !user.id) return;
-      const { data, error } = await (await import("@/lib/supabase")).supabase
-        .from("chat_history")
-        .select("ai_name")
-        .eq("client_id", user.id)
-        .neq("ai_name", null);
-      if (!error && data) {
-        const uniqueNames = Array.from(new Set(data.map((row: any) => row.ai_name))).filter(Boolean);
-        setAIOptions([
-          { value: "all", label: "All AI" },
-          ...uniqueNames.map((name) => ({ value: name, label: name })),
-        ]);
-      }
-    }
-    fetchAIs();
-  }, [user]);
 
   const sendSummaryEmail = async (chat: Chat) => {
     setSendingSummaryId(chat.chat_id);
@@ -1493,88 +1460,11 @@ export default function ChatHistoryPage() {
         }
       `}</style>
       
-      {/* Mobile Filters - Minimal */}
-      <div className="lg:hidden bg-[#f0f2f5] px-3 py-2 border-b border-gray-200 sticky top-0 z-20">
-        <div className="flex items-center gap-2.5 overflow-x-auto pb-1 scrollbar-hide">
-          <Select value={aiFilter} onValueChange={setAIFilter}>
-            <SelectTrigger className="w-[140px] h-10 text-sm bg-white border-gray-200 shadow-sm rounded-lg">
-              <SelectValue placeholder="All AIs" />
-            </SelectTrigger>
-            <SelectContent>
-              {aiOptions.map((ai) => (
-                <SelectItem key={ai.value} value={ai.value} className="text-xs">{ai.label}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          
-          <Input
-            type="date"
-            value={dateRange.from}
-            onChange={e => setDateRange({ ...dateRange, from: e.target.value })}
-            className="w-[120px] h-10 text-sm bg-white border-gray-200 shadow-sm rounded-lg"
-          />
-          
-          <span className="text-sm text-gray-400 font-medium">to</span>
-          
-          <Input
-            type="date"
-            value={dateRange.to}
-            onChange={e => setDateRange({ ...dateRange, to: e.target.value })}
-            className="w-[120px] h-10 text-sm bg-white border-gray-200 shadow-sm rounded-lg"
-          />
-          
-          <Badge className="ml-auto bg-green-500 text-white text-sm whitespace-nowrap px-3 py-1.5 rounded-lg shadow-sm">
+      <div className="bg-[#f0f2f5] px-3 lg:px-4 py-2 border-b border-gray-200 sticky top-0 z-20">
+        <div className="flex items-center">
+          <Badge className="bg-green-500 text-white text-sm whitespace-nowrap px-3 py-1.5 rounded-lg shadow-sm">
             {chats.length}
           </Badge>
-        </div>
-      </div>
-
-      {/* Desktop Filters - Minimal */}
-      <div className="hidden lg:block bg-[#f0f2f5] px-4 py-2 border-b border-gray-200">
-        {/* Minimal Filters */}
-        <div className="flex items-center gap-3">
-          {/* AI Filter - Compact */}
-          <div className="flex items-center gap-2 flex-1 min-w-0">
-            <div className="flex items-center justify-center w-7 h-7 bg-gray-100 rounded-lg flex-shrink-0">
-              <Bot className="h-3.5 w-3.5 text-gray-600" />
-            </div>
-            <span className="text-gray-700 text-xs font-semibold flex-shrink-0">AI:</span>
-            <Select value={aiFilter} onValueChange={setAIFilter}>
-              <SelectTrigger className="w-full lg:w-[140px] xl:w-[160px] bg-white border-gray-200 hover:border-gray-300 transition-colors text-xs lg:text-sm">
-                <SelectValue placeholder="Select AI" />
-              </SelectTrigger>
-              <SelectContent>
-                {aiOptions.map((ai) => (
-                  <SelectItem key={ai.value} value={ai.value}>{ai.label}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          {/* Date Range Filter - Compact */}
-          <div className="flex flex-1 flex-wrap items-center gap-2 lg:gap-3">
-            <div className="flex items-center gap-1.5 lg:gap-2 min-w-[220px]">
-              <div className="flex items-center justify-center w-7 h-7 bg-gray-100 rounded-lg flex-shrink-0">
-                <Calendar className="h-3.5 w-3.5 text-gray-600" />
-              </div>
-              <span className="text-gray-700 text-xs font-semibold flex-shrink-0">From:</span>
-              <Input
-                type="date"
-                value={dateRange.from}
-                onChange={e => setDateRange({ ...dateRange, from: e.target.value })}
-                className="h-10 flex-1 min-w-[120px] lg:w-[130px] xl:w-[150px] bg-white border-gray-200 hover:border-gray-300 transition-colors text-xs"
-              />
-            </div>
-            <div className="flex items-center gap-1.5 lg:gap-2 min-w-[220px]">
-              <span className="text-gray-700 text-xs font-semibold flex-shrink-0">To:</span>
-              <Input
-                type="date"
-                value={dateRange.to}
-                onChange={e => setDateRange({ ...dateRange, to: e.target.value })}
-                className="h-10 flex-1 min-w-[120px] lg:w-[130px] xl:w-[150px] bg-white border-gray-200 hover:border-gray-300 transition-colors text-xs"
-              />
-            </div>
-          </div>
         </div>
       </div>
 
