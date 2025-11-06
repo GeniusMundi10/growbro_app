@@ -1438,7 +1438,7 @@ export default function ChatHistoryPage() {
       `}</style>
       
       {/* Two-Pane Layout - Full Height */}
-      <div className="flex h-[calc(100vh-48px)] lg:h-[calc(100vh-56px)] gap-0">
+      <div className="flex h-screen gap-0">
         {/* Smooth Chat List Pane - Always visible on desktop, hidden on mobile when chat selected */}
         <div className={`flex flex-col bg-white border-r border-gray-200 ${selectedChat ? "hidden sm:flex sm:w-[300px] md:w-[320px] lg:w-[340px] xl:w-[360px] 2xl:w-[400px]" : "w-full sm:w-[300px] md:w-[320px] lg:w-[340px] xl:w-[360px] 2xl:w-[400px]"}`}>
           {/* WhatsApp-Style Header with Count */}
