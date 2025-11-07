@@ -1010,6 +1010,9 @@ export default function ChatHistoryPage() {
   const searchParams = useSearchParams();
   const deepLinkChatId = searchParams.get('chatId');
   
+  // Search state
+  const [searchQuery, setSearchQuery] = useState("");
+  
   // Tag management state
   const [allTags, setAllTags] = useState<LeadTag[]>([]);
   const [tagPopoverOpen, setTagPopoverOpen] = useState(false);
@@ -1426,6 +1429,26 @@ export default function ChatHistoryPage() {
     }, 0);
   };
 
+  // Filter chats based on search query
+  const filteredChats = chats.filter((chat) => {
+    if (!searchQuery.trim()) return true;
+    
+    const query = searchQuery.toLowerCase();
+    const name = (chat.name || "").toLowerCase();
+    const email = (chat.email || "").toLowerCase();
+    const phone = (chat.phone || "").toLowerCase();
+    const lastMessage = (chat.last_message || "").toLowerCase();
+    const aiName = (chat.ai_name || "").toLowerCase();
+    
+    return (
+      name.includes(query) ||
+      email.includes(query) ||
+      phone.includes(query) ||
+      lastMessage.includes(query) ||
+      aiName.includes(query)
+    );
+  });
+
   return (
     <div className="h-screen bg-[#f0f2f5] overflow-hidden">
       <style jsx global>{`
@@ -1446,7 +1469,9 @@ export default function ChatHistoryPage() {
           <div className="px-4 py-3 bg-white border-b border-gray-100">
             <div className="flex items-center justify-between">
               <h2 className="text-2xl font-semibold text-gray-900">Chats</h2>
-              <span className="text-sm text-gray-500">{chats.length}</span>
+              <span className="text-sm text-gray-500">
+                {searchQuery.trim() ? `${filteredChats.length} of ${chats.length}` : chats.length}
+              </span>
             </div>
           </div>
 
@@ -1459,7 +1484,8 @@ export default function ChatHistoryPage() {
               <Input
                 placeholder="Search or start new chat"
                 className="pl-10 pr-3 h-9 text-[15px] bg-[#f0f2f5] border-0 focus:bg-white focus:ring-1 focus:ring-[#25D366] transition-all duration-200 rounded-lg"
-                // Add search functionality later if needed
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
               />
             </div>
           </div>
@@ -1474,9 +1500,24 @@ export default function ChatHistoryPage() {
                   <p className="text-gray-700 font-medium">Loading conversations...</p>
                 </div>
               </div>
+            ) : filteredChats.length === 0 ? (
+              <div className="flex items-center justify-center p-12">
+                <div className="text-center">
+                  <Search className="h-12 w-12 text-gray-300 mx-auto mb-4" />
+                  <p className="text-gray-700 font-medium mb-1">
+                    {searchQuery.trim() ? "No conversations found" : "No conversations yet"}
+                  </p>
+                  <p className="text-sm text-gray-500">
+                    {searchQuery.trim() 
+                      ? `No results for "${searchQuery}"`
+                      : "Start chatting to see conversations here"
+                    }
+                  </p>
+                </div>
+              </div>
             ) : (
               <div className="p-0">
-                {chats.map((chat) => (
+                {filteredChats.map((chat) => (
                   <ChatListItem
                     key={chat.chat_id}
                     chat={chat}
