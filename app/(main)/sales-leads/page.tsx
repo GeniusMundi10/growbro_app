@@ -8,6 +8,8 @@ import React, { useState, useEffect, useMemo } from "react"
 import { useUser } from "@/context/UserContext"
 import { toast } from "sonner"
 import {
+  Archive,
+  ArchiveRestore,
   ChevronDown,
   Download,
   Edit,
@@ -71,6 +73,7 @@ type LeadRow = {
   source?: string; // 'chat' or 'end_users'
   custom_attributes?: Record<string, any> | null;
   tags?: LeadTag[];
+  archived_at?: string | null;
 };
 
 type LeadTag = {
@@ -154,6 +157,11 @@ export default function SalesLeadsPage() {
   const [editingLeadForTags, setEditingLeadForTags] = useState<LeadRow | null>(null);
   const [tagAssignmentOpen, setTagAssignmentOpen] = useState(false);
 
+  // Archive management state
+  const [showArchived, setShowArchived] = useState(false);
+  const [archiveConfirmOpen, setArchiveConfirmOpen] = useState(false);
+  const [leadToArchive, setLeadToArchive] = useState<LeadRow | null>(null);
+
   // Memoized fetch function for use in both useEffect and refresh button
   const fetchLeadsAndAIs = React.useCallback(async () => {
     if (!user?.id) return;
@@ -166,10 +174,18 @@ export default function SalesLeadsPage() {
           .from("chat_history")
           .select("name,email,phone,chat_id,ai_name,ai_id,end_user_id")
           .eq("user_id", user.id),
-        supabase
-          .from("end_users")
-          .select("id, name, email, phone, ai_id, hubspot_synched, hubspot_contact_id, created_at, custom_attributes")
-          .eq("client_id", user.id),
+        (showArchived 
+          ? supabase
+              .from("end_users")
+              .select("id, name, email, phone, ai_id, hubspot_synched, hubspot_contact_id, created_at, custom_attributes, archived_at")
+              .eq("client_id", user.id)
+              .not('archived_at', 'is', null)
+          : supabase
+              .from("end_users")
+              .select("id, name, email, phone, ai_id, hubspot_synched, hubspot_contact_id, created_at, custom_attributes, archived_at")
+              .eq("client_id", user.id)
+              .is('archived_at', null)
+        ),
         supabase
           .from("lead_tags")
           .select("id, name, color")
@@ -189,14 +205,14 @@ export default function SalesLeadsPage() {
         // Get sync status for chat leads that have end_user_id
         const chatLeadsWithEndUserIds = chatHistoryResult.data.filter(l => l.end_user_id);
         let syncStatusMap: Record<string, boolean> = {};
-        
         let customAttrMap: Record<string, Record<string, any> | null> = {};
+        let archivedStatusMap: Record<string, string | null> = {};
 
         if (chatLeadsWithEndUserIds.length > 0) {
           const endUserIds = chatLeadsWithEndUserIds.map(l => l.end_user_id);
           const { data: syncData } = await supabase
             .from("end_users")
-            .select("id, hubspot_synched, custom_attributes")
+            .select("id, hubspot_synched, custom_attributes, archived_at")
             .in("id", endUserIds);
           
           if (syncData) {
@@ -206,15 +222,42 @@ export default function SalesLeadsPage() {
             customAttrMap = Object.fromEntries(
               syncData.map((record: any) => [record.id, record.custom_attributes || null])
             );
+            archivedStatusMap = Object.fromEntries(
+              syncData.map((record: any) => [record.id, record.archived_at || null])
+            );
           }
         }
 
-        allLeads.push(...chatHistoryResult.data.map(lead => ({
-          ...lead,
-          hubspot_synched: lead.end_user_id ? syncStatusMap[lead.end_user_id] : false,
-          custom_attributes: lead.end_user_id ? customAttrMap[lead.end_user_id] || null : null,
-          source: 'chat'
-        })));
+        const formattedChatLeads = (chatHistoryResult.data || []).flatMap((lead: any) => {
+          const hasEndUser = !!lead.end_user_id;
+          if (!hasEndUser) {
+            // Leads without end_user_id cannot be archived; show only in active view.
+            if (showArchived) return [];
+            return [{
+              ...lead,
+              hubspot_synched: false,
+              custom_attributes: null,
+              archived_at: null,
+              source: 'chat'
+            }];
+          }
+
+          const archivedAt = archivedStatusMap[lead.end_user_id] || null;
+          const isLeadArchived = !!archivedAt;
+          if (showArchived ? !isLeadArchived : isLeadArchived) {
+            return [];
+          }
+
+          return [{
+            ...lead,
+            hubspot_synched: syncStatusMap[lead.end_user_id] ?? false,
+            custom_attributes: customAttrMap[lead.end_user_id] || null,
+            archived_at: archivedAt,
+            source: 'chat'
+          }];
+        });
+
+        allLeads.push(...formattedChatLeads);
       }
 
       // Process end_users leads (uploaded leads that aren't from chat)
@@ -254,7 +297,8 @@ export default function SalesLeadsPage() {
             hubspot_synched: endUser.hubspot_synched,
             hubspot_contact_id: endUser.hubspot_contact_id,
             source: 'end_users',
-            custom_attributes: endUser.custom_attributes || null
+            custom_attributes: endUser.custom_attributes || null,
+            archived_at: endUser.archived_at || null
           }));
 
         allLeads.push(...uniqueEndUsers);
@@ -394,7 +438,7 @@ export default function SalesLeadsPage() {
     } finally {
       setLoading(false);
     }
-  }, [user?.id]);
+  }, [user?.id, showArchived]);
 
   // Function to upload and process leads from CSV
   const uploadLeads = async (file: File) => {
@@ -789,6 +833,41 @@ export default function SalesLeadsPage() {
     }
   };
 
+  const archiveLead = async (lead: LeadRow) => {
+    if (!user?.id || !lead.end_user_id) {
+      toast.error("Cannot archive this lead");
+      return;
+    }
+
+    try {
+      const isArchived = showArchived;
+      
+      const { error } = await supabase
+        .from("end_users")
+        .update({ 
+          archived_at: isArchived ? null : new Date().toISOString() 
+        })
+        .eq("id", lead.end_user_id)
+        .eq("client_id", user.id);
+
+      if (error) {
+        console.error("Archive error:", error);
+        toast.error(isArchived ? "Failed to restore lead" : "Failed to archive lead");
+        return;
+      }
+
+      toast.success(isArchived ? "Lead restored successfully" : "Lead archived successfully");
+      setArchiveConfirmOpen(false);
+      setLeadToArchive(null);
+      
+      // Refresh leads list
+      await fetchLeadsAndAIs();
+    } catch (error) {
+      console.error("Error archiving lead:", error);
+      toast.error(showArchived ? "Failed to restore lead" : "Failed to archive lead");
+    }
+  };
+
   const toggleLeadTag = async (lead: LeadRow, tag: LeadTag) => {
     if (!user?.id || !lead.end_user_id) return;
 
@@ -816,7 +895,7 @@ export default function SalesLeadsPage() {
         ));
       } else {
         // Add tag
-        const { error } = await supabase
+        const { error} = await supabase
           .from("lead_tag_map")
           .insert({
             user_id: user.id,
@@ -974,6 +1053,19 @@ export default function SalesLeadsPage() {
                         </Button>
                       </TooltipTrigger>
                       <TooltipContent>Create and manage lead tags</TooltipContent>
+                    </Tooltip>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          variant={showArchived ? "default" : "outline"}
+                          size="sm"
+                          onClick={() => setShowArchived(!showArchived)}
+                        >
+                          {showArchived ? <ArchiveRestore className="h-4 w-4 mr-1" /> : <Archive className="h-4 w-4 mr-1" />}
+                          {showArchived ? "Show Active" : "Show Archived"}
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>{showArchived ? "View active leads" : "View archived leads"}</TooltipContent>
                     </Tooltip>
                     <Tooltip>
                       <TooltipTrigger asChild>
@@ -1143,20 +1235,41 @@ export default function SalesLeadsPage() {
                                   </Button>
                                 </Link>
                                 {lead.end_user_id && (
-                                  <Tooltip>
-                                    <TooltipTrigger asChild>
-                                      <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={() => openEditDialog(lead)}
-                                      >
-                                        <Edit className="h-4 w-4 mr-1" /> Edit
-                                      </Button>
-                                    </TooltipTrigger>
-                                    <TooltipContent>Change AI assignment</TooltipContent>
-                                  </Tooltip>
+                                  <>
+                                    <Tooltip>
+                                      <TooltipTrigger asChild>
+                                        <Button
+                                          variant="ghost"
+                                          size="sm"
+                                          onClick={() => openEditDialog(lead)}
+                                        >
+                                          <Edit className="h-4 w-4 mr-1" /> Edit
+                                        </Button>
+                                      </TooltipTrigger>
+                                      <TooltipContent>Change AI assignment</TooltipContent>
+                                    </Tooltip>
+                                    <Tooltip>
+                                      <TooltipTrigger asChild>
+                                        <Button
+                                          variant="ghost"
+                                          size="sm"
+                                          onClick={() => {
+                                            setLeadToArchive(lead);
+                                            setArchiveConfirmOpen(true);
+                                          }}
+                                        >
+                                          {showArchived ? (
+                                            <><ArchiveRestore className="h-4 w-4 mr-1" /> Restore</>
+                                          ) : (
+                                            <><Archive className="h-4 w-4 mr-1" /> Archive</>
+                                          )}
+                                        </Button>
+                                      </TooltipTrigger>
+                                      <TooltipContent>{showArchived ? "Restore this lead" : "Archive this lead"}</TooltipContent>
+                                    </Tooltip>
+                                  </>
                                 )}
-                                {!lead.hubspot_synched && (
+                                {!lead.hubspot_synched && !showArchived && (
                                   <Tooltip>
                                     <TooltipTrigger asChild>
                                       <span>
@@ -1493,6 +1606,44 @@ export default function SalesLeadsPage() {
           <DialogFooter>
             <Button variant="outline" onClick={() => setTagDialogOpen(false)}>
               Close
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Archive Confirmation Dialog */}
+      <Dialog open={archiveConfirmOpen} onOpenChange={setArchiveConfirmOpen}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>
+              {showArchived ? "Restore Lead" : "Archive Lead"}
+            </DialogTitle>
+            <DialogDescription>
+              {showArchived 
+                ? `Are you sure you want to restore "${leadToArchive?.name || leadToArchive?.email || 'this lead'}"? The lead will be moved back to active leads.`
+                : `Are you sure you want to archive "${leadToArchive?.name || leadToArchive?.email || 'this lead'}"? The lead will be hidden from the main view but can be restored later. Chat history will be preserved.`
+              }
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setArchiveConfirmOpen(false);
+                setLeadToArchive(null);
+              }}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant={showArchived ? "default" : "destructive"}
+              onClick={() => leadToArchive && archiveLead(leadToArchive)}
+            >
+              {showArchived ? (
+                <><ArchiveRestore className="h-4 w-4 mr-1" /> Restore</>
+              ) : (
+                <><Archive className="h-4 w-4 mr-1" /> Archive</>
+              )}
             </Button>
           </DialogFooter>
         </DialogContent>
