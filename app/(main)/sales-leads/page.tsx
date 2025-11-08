@@ -1074,8 +1074,8 @@ export default function SalesLeadsPage() {
               <CardContent className="py-4">
                 <div className="flex flex-col gap-4">
                   <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                    <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2">
-                      <span className="text-sm text-muted-foreground whitespace-nowrap">Filter by AI:</span>
+                    <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 min-h-[40px]">
+                      <span className="text-sm text-muted-foreground whitespace-nowrap self-center">Filter by AI:</span>
                       <Select value={aiFilter} onValueChange={(v) => setAIFilter(v)}>
                         <SelectTrigger className="w-full sm:w-[200px]">
                           <SelectValue placeholder="All AI" />
@@ -1087,7 +1087,7 @@ export default function SalesLeadsPage() {
                         </SelectContent>
                       </Select>
                     </div>
-                    <div className="relative w-full md:w-auto">
+                    <div className="relative w-full md:w-auto min-h-[40px] flex items-center">
                       <Input
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
@@ -1157,6 +1157,9 @@ export default function SalesLeadsPage() {
                       </Tooltip>
                     )}
 
+                    {selectedLeads.size === 0 && (
+                      <span className="text-sm text-muted-foreground italic">Select leads to enable bulk archive</span>
+                    )}
                     <Tooltip>
                       <TooltipTrigger asChild>
                         <Button
