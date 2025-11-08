@@ -1072,12 +1072,13 @@ export default function SalesLeadsPage() {
             {/* Filters & Actions */}
             <Card className="shadow-sm">
               <CardContent className="py-4">
-                <div className="flex flex-col gap-4">
-                  <div className="flex flex-wrap items-center gap-3">
+                <div className="space-y-4">
+                  {/* Filters Row */}
+                  <div className="flex flex-wrap items-center gap-4">
                     <div className="flex items-center gap-2">
-                      <span className="text-sm text-muted-foreground whitespace-nowrap">Filter by AI:</span>
+                      <span className="text-sm font-medium text-muted-foreground">Filter:</span>
                       <Select value={aiFilter} onValueChange={(v) => setAIFilter(v)}>
-                        <SelectTrigger className="w-[200px]">
+                        <SelectTrigger className="w-[180px]">
                           <SelectValue placeholder="All AI" />
                         </SelectTrigger>
                         <SelectContent>
@@ -1088,125 +1089,101 @@ export default function SalesLeadsPage() {
                       </Select>
                     </div>
                     <div className="relative">
+                      <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                       <Input
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
-                        placeholder="Search name, email, phone, AI"
-                        className="w-[260px]"
+                        placeholder="Search leads..."
+                        className="w-[240px] pl-10"
                       />
                     </div>
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => setTagDialogOpen(true)}
-                        >
-                          <Tag className="h-4 w-4 mr-1" /> Manage Tags
-                        </Button>
-                      </TooltipTrigger>
-                      <TooltipContent>Create and manage lead tags</TooltipContent>
-                    </Tooltip>
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <Button
-                          variant={showArchived ? "default" : "outline"}
-                          size="sm"
-                          onClick={() => setShowArchived(!showArchived)}
-                        >
-                          {showArchived ? <ArchiveRestore className="h-4 w-4 mr-1" /> : <Archive className="h-4 w-4 mr-1" />}
-                          {showArchived ? "Show Active" : "Show Archived"}
-                        </Button>
-                      </TooltipTrigger>
-                      <TooltipContent>{showArchived ? "View active leads" : "View archived leads"}</TooltipContent>
-                    </Tooltip>
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => setUploadDialogOpen(true)}
-                        >
-                          <Upload className="h-4 w-4 mr-1" /> Upload Leads
-                        </Button>
-                      </TooltipTrigger>
-                      <TooltipContent>Upload leads from CSV file</TooltipContent>
-                    </Tooltip>
+                  </div>
 
-                    {/* Bulk Archive Controls */}
-                    {selectedLeads.size > 0 && (
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button
-                            variant={showArchived ? "default" : "destructive"}
-                            size="sm"
-                            onClick={() => setBulkArchiveConfirmOpen(true)}
-                          >
-                            {showArchived ? <ArchiveRestore className="h-4 w-4 mr-1" /> : <Archive className="h-4 w-4 mr-1" />}
-                            {showArchived ? `Restore (${selectedLeads.size})` : `Archive (${selectedLeads.size})`}
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          {showArchived
-                            ? `Restore ${selectedLeads.size} selected leads`
-                            : `Archive ${selectedLeads.size} selected leads`
+                  {/* Actions Row */}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex items-center gap-1 px-2 py-1 bg-muted/50 rounded-sm">
+                      <CheckSquare className="h-3 w-3 text-muted-foreground" />
+                      <span className="text-xs text-muted-foreground">Select:</span>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-6 px-2 text-xs"
+                        onClick={() => {
+                          if (selectedLeads.size === searchedLeads.length) {
+                            setSelectedLeads(new Set());
+                          } else {
+                            setSelectedLeads(new Set(searchedLeads.map(lead => lead.chat_id)));
                           }
-                        </TooltipContent>
-                      </Tooltip>
+                        }}
+                      >
+                        {selectedLeads.size === searchedLeads.length ? "None" : "All"}
+                      </Button>
+                    </div>
+
+                    <div className="w-px h-4 bg-border" />
+
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setTagDialogOpen(true)}
+                    >
+                      <Tag className="h-4 w-4 mr-1" /> Tags
+                    </Button>
+
+                    <Button
+                      variant={showArchived ? "default" : "outline"}
+                      size="sm"
+                      onClick={() => setShowArchived(!showArchived)}
+                    >
+                      {showArchived ? <ArchiveRestore className="h-4 w-4 mr-1" /> : <Archive className="h-4 w-4 mr-1" />}
+                      {showArchived ? "Active" : "Archived"}
+                    </Button>
+
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setUploadDialogOpen(true)}
+                    >
+                      <Upload className="h-4 w-4 mr-1" /> Upload
+                    </Button>
+
+                    {selectedLeads.size > 0 && (
+                      <Button
+                        variant={showArchived ? "default" : "destructive"}
+                        size="sm"
+                        onClick={() => setBulkArchiveConfirmOpen(true)}
+                      >
+                        {showArchived ? <ArchiveRestore className="h-4 w-4 mr-1" /> : <Archive className="h-4 w-4 mr-1" />}
+                        {showArchived ? `Restore (${selectedLeads.size})` : `Archive (${selectedLeads.size})`}
+                      </Button>
                     )}
 
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => {
-                            if (selectedLeads.size === searchedLeads.length) {
-                              setSelectedLeads(new Set());
-                            } else {
-                              setSelectedLeads(new Set(searchedLeads.map(lead => lead.chat_id)));
-                            }
-                          }}
-                        >
-                          <CheckSquare className="h-4 w-4 mr-1" />
-                          {selectedLeads.size === searchedLeads.length ? "Deselect All" : "Select All"}
-                        </Button>
-                      </TooltipTrigger>
-                      <TooltipContent>
-                        {selectedLeads.size === searchedLeads.length
-                          ? "Deselect all leads"
-                          : "Select all visible leads"
-                        }
-                      </TooltipContent>
-                    </Tooltip>
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => {
-                            const csvRows = [
-                              ["Visitor Name", "Email ID", "Phone Number"],
-                              ...searchedLeads.map((l) => [l.name ?? "", l.email ?? "", l.phone ?? ""]),
-                            ];
-                            const escapeCSV = (v: string) => '"' + (v || '').replace(/"/g, '""') + '"';
-                            const csvContent = '\uFEFF' + csvRows.map((row) => row.map(escapeCSV).join(",")).join("\r\n");
-                            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-                            const url = URL.createObjectURL(blob);
-                            const a = document.createElement('a');
-                            a.href = url;
-                            a.download = 'sales_leads.csv';
-                            document.body.appendChild(a);
-                            a.click();
-                            document.body.removeChild(a);
-                            URL.revokeObjectURL(url);
-                          }}
-                        >
-                          <Download className="h-4 w-4 mr-1" /> Export CSV ({searchedLeads.length})
-                        </Button>
-                      </TooltipTrigger>
-                      <TooltipContent>Export filtered results</TooltipContent>
-                    </Tooltip>
+                    <div className="w-px h-4 bg-border" />
+
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        const csvRows = [
+                          ["Visitor Name", "Email ID", "Phone Number"],
+                          ...searchedLeads.map((l) => [l.name ?? "", l.email ?? "", l.phone ?? ""]),
+                        ];
+                        const escapeCSV = (v: string) => '"' + (v || '').replace(/"/g, '""') + '"';
+                        const csvContent = '\uFEFF' + csvRows.map((row) => row.map(escapeCSV).join(",")).join("\r\n");
+                        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = 'sales_leads.csv';
+                        document.body.appendChild(a);
+                        a.click();
+                        document.body.removeChild(a);
+                        URL.revokeObjectURL(url);
+                      }}
+                    >
+                      <Download className="h-4 w-4 mr-1" /> Export
+                    </Button>
+
                     <Button
                       variant="outline"
                       size="sm"
