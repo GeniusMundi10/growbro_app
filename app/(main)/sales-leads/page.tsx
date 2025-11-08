@@ -10,6 +10,7 @@ import { toast } from "sonner"
 import {
   Archive,
   ArchiveRestore,
+  CheckSquare,
   ChevronDown,
   Download,
   Edit,
@@ -161,6 +162,10 @@ export default function SalesLeadsPage() {
   const [showArchived, setShowArchived] = useState(false);
   const [archiveConfirmOpen, setArchiveConfirmOpen] = useState(false);
   const [leadToArchive, setLeadToArchive] = useState<LeadRow | null>(null);
+  
+  // Multi-select archive state
+  const [selectedLeads, setSelectedLeads] = useState<Set<string>>(new Set());
+  const [bulkArchiveConfirmOpen, setBulkArchiveConfirmOpen] = useState(false);
 
   // Memoized fetch function for use in both useEffect and refresh button
   const fetchLeadsAndAIs = React.useCallback(async () => {
@@ -868,6 +873,56 @@ export default function SalesLeadsPage() {
     }
   };
 
+  const bulkArchiveLeads = async () => {
+    if (!user?.id || selectedLeads.size === 0) {
+      toast.error("No leads selected");
+      return;
+    }
+
+    try {
+      const isArchived = showArchived;
+      const leadsToArchive = leads.filter(lead => 
+        lead.end_user_id && selectedLeads.has(lead.chat_id)
+      );
+
+      if (leadsToArchive.length === 0) {
+        toast.error("No valid leads selected for archiving");
+        return;
+      }
+
+      const endUserIds = leadsToArchive.map(lead => lead.end_user_id);
+      
+      const { error } = await supabase
+        .from("end_users")
+        .update({ 
+          archived_at: isArchived ? null : new Date().toISOString() 
+        })
+        .in("id", endUserIds)
+        .eq("client_id", user.id);
+
+      if (error) {
+        console.error("Bulk archive error:", error);
+        toast.error(isArchived ? "Failed to restore leads" : "Failed to archive leads");
+        return;
+      }
+
+      toast.success(
+        isArchived 
+          ? `${leadsToArchive.length} leads restored successfully` 
+          : `${leadsToArchive.length} leads archived successfully`
+      );
+      
+      setBulkArchiveConfirmOpen(false);
+      setSelectedLeads(new Set());
+      
+      // Refresh leads list
+      await fetchLeadsAndAIs();
+    } catch (error) {
+      console.error("Error bulk archiving leads:", error);
+      toast.error(showArchived ? "Failed to restore leads" : "Failed to archive leads");
+    }
+  };
+
   const toggleLeadTag = async (lead: LeadRow, tag: LeadTag) => {
     if (!user?.id || !lead.end_user_id) return;
 
@@ -962,7 +1017,7 @@ export default function SalesLeadsPage() {
   const totalLeads = filteredLeads.length;
   const syncedCount = filteredLeads.filter((l) => !!l.hubspot_synched).length;
   const unsyncedCount = totalLeads - syncedCount;
-  const totalColumns = customColumns.length + 7; // Name, Email, Phone, AI, Tags, Status, Actions
+  const totalColumns = customColumns.length + 8; // Includes selection column + Name, Email, Phone, AI, Tags, Status, Actions
 
   if (loading || hubspotConnected === null) {
     return <div className="p-6 text-center">Loading leads...</div>;
@@ -1079,6 +1134,53 @@ export default function SalesLeadsPage() {
                       </TooltipTrigger>
                       <TooltipContent>Upload leads from CSV file</TooltipContent>
                     </Tooltip>
+                    
+                    {/* Bulk Archive Controls */}
+                    {selectedLeads.size > 0 && (
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            variant={showArchived ? "default" : "destructive"}
+                            size="sm"
+                            onClick={() => setBulkArchiveConfirmOpen(true)}
+                          >
+                            {showArchived ? <ArchiveRestore className="h-4 w-4 mr-1" /> : <Archive className="h-4 w-4 mr-1" />}
+                            {showArchived ? `Restore (${selectedLeads.size})` : `Archive (${selectedLeads.size})`}
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          {showArchived 
+                            ? `Restore ${selectedLeads.size} selected leads` 
+                            : `Archive ${selectedLeads.size} selected leads`
+                          }
+                        </TooltipContent>
+                      </Tooltip>
+                    )}
+                    
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            if (selectedLeads.size === searchedLeads.length) {
+                              setSelectedLeads(new Set());
+                            } else {
+                              setSelectedLeads(new Set(searchedLeads.map(lead => lead.chat_id)));
+                            }
+                          }}
+                        >
+                          <CheckSquare className="h-4 w-4 mr-1" />
+                          {selectedLeads.size === searchedLeads.length ? "Deselect All" : "Select All"}
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        {selectedLeads.size === searchedLeads.length 
+                          ? "Deselect all leads" 
+                          : "Select all visible leads"
+                        }
+                      </TooltipContent>
+                    </Tooltip>
                     <Tooltip>
                       <TooltipTrigger asChild>
                         <Button
@@ -1134,6 +1236,18 @@ export default function SalesLeadsPage() {
                   <Table>
                     <TableHeader>
                       <TableRow>
+                        <TableHead className="bg-white sticky top-0 z-10 w-12">
+                          <Checkbox
+                            checked={selectedLeads.size === searchedLeads.length && searchedLeads.length > 0}
+                            onCheckedChange={(checked) => {
+                              if (checked) {
+                                setSelectedLeads(new Set(searchedLeads.map(lead => lead.chat_id)));
+                              } else {
+                                setSelectedLeads(new Set());
+                              }
+                            }}
+                          />
+                        </TableHead>
                         <TableHead className="bg-white sticky top-0 z-10">Visitor Name</TableHead>
                         <TableHead className="bg-white sticky top-0 z-10">Email</TableHead>
                         <TableHead className="bg-white sticky top-0 z-10">Phone</TableHead>
@@ -1158,6 +1272,20 @@ export default function SalesLeadsPage() {
                       ) : (
                         searchedLeads.map((lead) => (
                           <TableRow key={lead.chat_id} className="hover:bg-slate-50/80 transition-colors">
+                            <TableCell>
+                              <Checkbox
+                                checked={selectedLeads.has(lead.chat_id)}
+                                onCheckedChange={(checked) => {
+                                  const newSelected = new Set(selectedLeads);
+                                  if (checked) {
+                                    newSelected.add(lead.chat_id);
+                                  } else {
+                                    newSelected.delete(lead.chat_id);
+                                  }
+                                  setSelectedLeads(newSelected);
+                                }}
+                              />
+                            </TableCell>
                             <TableCell className="font-medium">{lead.name || "-"}</TableCell>
                             <TableCell>{lead.email || "-"}</TableCell>
                             <TableCell>{lead.phone || "-"}</TableCell>
@@ -1248,26 +1376,7 @@ export default function SalesLeadsPage() {
                                       </TooltipTrigger>
                                       <TooltipContent>Change AI assignment</TooltipContent>
                                     </Tooltip>
-                                    <Tooltip>
-                                      <TooltipTrigger asChild>
-                                        <Button
-                                          variant="ghost"
-                                          size="sm"
-                                          onClick={() => {
-                                            setLeadToArchive(lead);
-                                            setArchiveConfirmOpen(true);
-                                          }}
-                                        >
-                                          {showArchived ? (
-                                            <><ArchiveRestore className="h-4 w-4 mr-1" /> Restore</>
-                                          ) : (
-                                            <><Archive className="h-4 w-4 mr-1" /> Archive</>
-                                          )}
-                                        </Button>
-                                      </TooltipTrigger>
-                                      <TooltipContent>{showArchived ? "Restore this lead" : "Archive this lead"}</TooltipContent>
-                                    </Tooltip>
-                                  </>
+                                                                      </>
                                 )}
                                 {!lead.hubspot_synched && !showArchived && (
                                   <Tooltip>
@@ -1643,6 +1752,43 @@ export default function SalesLeadsPage() {
                 <><ArchiveRestore className="h-4 w-4 mr-1" /> Restore</>
               ) : (
                 <><Archive className="h-4 w-4 mr-1" /> Archive</>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Bulk Archive Confirmation Dialog */}
+      <Dialog open={bulkArchiveConfirmOpen} onOpenChange={setBulkArchiveConfirmOpen}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>
+              {showArchived ? "Restore Selected Leads" : "Archive Selected Leads"}
+            </DialogTitle>
+            <DialogDescription>
+              {showArchived 
+                ? `Are you sure you want to restore ${selectedLeads.size} selected lead(s)? The leads will be moved back to active leads.`
+                : `Are you sure you want to archive ${selectedLeads.size} selected lead(s)? The leads will be hidden from the main view but can be restored later. Chat history will be preserved.`
+              }
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setBulkArchiveConfirmOpen(false);
+              }}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant={showArchived ? "default" : "destructive"}
+              onClick={bulkArchiveLeads}
+            >
+              {showArchived ? (
+                <><ArchiveRestore className="h-4 w-4 mr-1" /> Restore {selectedLeads.size} Lead(s)</>
+              ) : (
+                <><Archive className="h-4 w-4 mr-1" /> Archive {selectedLeads.size} Lead(s)</>
               )}
             </Button>
           </DialogFooter>
