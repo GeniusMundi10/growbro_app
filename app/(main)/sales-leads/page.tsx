@@ -1072,9 +1072,9 @@ export default function SalesLeadsPage() {
             {/* Filters & Actions */}
             <Card className="shadow-sm">
               <CardContent className="py-4">
-                <div className="flex flex-col md:flex-row gap-3 md:items-center md:justify-between">
-                  <div className="flex flex-col sm:flex-row gap-3 sm:items-center">
-                    <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                <div className="flex flex-col md:flex-row md:flex-wrap gap-3 md:items-center md:justify-between">
+                  <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3 sm:items-center">
+                    <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2">
                       <span className="text-sm text-muted-foreground whitespace-nowrap">Filter by AI:</span>
                       <Select value={aiFilter} onValueChange={(v) => setAIFilter(v)}>
                         <SelectTrigger className="w-full sm:w-[200px]">
