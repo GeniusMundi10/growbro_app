@@ -1072,8 +1072,8 @@ export default function SalesLeadsPage() {
             {/* Filters & Actions */}
             <Card className="shadow-sm">
               <CardContent className="py-4">
-                <div className="flex flex-col md:flex-row md:flex-wrap gap-3 md:items-center md:justify-between">
-                  <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3 sm:items-center">
+                <div className="flex flex-col gap-4">
+                  <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                     <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2">
                       <span className="text-sm text-muted-foreground whitespace-nowrap">Filter by AI:</span>
                       <Select value={aiFilter} onValueChange={(v) => setAIFilter(v)}>
@@ -1087,16 +1087,16 @@ export default function SalesLeadsPage() {
                         </SelectContent>
                       </Select>
                     </div>
-                    <div className="relative w-full sm:w-auto">
+                    <div className="relative w-full md:w-auto">
                       <Input
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
                         placeholder="Search name, email, phone, AI"
-                        className="w-full sm:w-[260px]"
+                        className="w-full md:w-[260px]"
                       />
                     </div>
                   </div>
-                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <Tooltip>
                       <TooltipTrigger asChild>
                         <Button
@@ -1134,7 +1134,7 @@ export default function SalesLeadsPage() {
                       </TooltipTrigger>
                       <TooltipContent>Upload leads from CSV file</TooltipContent>
                     </Tooltip>
-                    
+
                     {/* Bulk Archive Controls */}
                     {selectedLeads.size > 0 && (
                       <Tooltip>
@@ -1149,14 +1149,14 @@ export default function SalesLeadsPage() {
                           </Button>
                         </TooltipTrigger>
                         <TooltipContent>
-                          {showArchived 
-                            ? `Restore ${selectedLeads.size} selected leads` 
+                          {showArchived
+                            ? `Restore ${selectedLeads.size} selected leads`
                             : `Archive ${selectedLeads.size} selected leads`
                           }
                         </TooltipContent>
                       </Tooltip>
                     )}
-                    
+
                     <Tooltip>
                       <TooltipTrigger asChild>
                         <Button
@@ -1175,8 +1175,8 @@ export default function SalesLeadsPage() {
                         </Button>
                       </TooltipTrigger>
                       <TooltipContent>
-                        {selectedLeads.size === searchedLeads.length 
-                          ? "Deselect all leads" 
+                        {selectedLeads.size === searchedLeads.length
+                          ? "Deselect all leads"
                           : "Select all visible leads"
                         }
                       </TooltipContent>
