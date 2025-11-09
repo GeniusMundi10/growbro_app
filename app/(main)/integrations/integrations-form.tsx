@@ -3,8 +3,9 @@
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useUser } from "@/context/UserContext";
-import { CheckCircle2, Trash2, ExternalLink, ArrowRight, Settings, Calendar } from "lucide-react";
+import { CheckCircle2, Trash2, ExternalLink, ArrowRight, Settings, Calendar, FileSpreadsheet, Loader2 } from "lucide-react";
 import { siHubspot, siWhatsapp } from 'simple-icons';
+import siGooglesheets from 'simple-icons/icons/googlesheets';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -33,6 +34,10 @@ export default function IntegrationsForm() {
   const [googleCalendarConnected, setGoogleCalendarConnected] = useState<boolean>(false);
   const [googleCalendarInfo, setGoogleCalendarInfo] = useState<any>(null);
   const [googleCalendarAiId, setGoogleCalendarAiId] = useState<string | null>(null);
+  const [googleSheetsConnected, setGoogleSheetsConnected] = useState<boolean>(false);
+  const [googleSheetsInfo, setGoogleSheetsInfo] = useState<any>(null);
+  const [googleSheetsAiId, setGoogleSheetsAiId] = useState<string | null>(null);
+  const [googleSheetsConnecting, setGoogleSheetsConnecting] = useState<boolean>(false);
   const [aiList, setAiList] = useState<Array<any>>([]);
   const [loading, setLoading] = useState(true);
   const [testTo, setTestTo] = useState("");
@@ -82,6 +87,15 @@ export default function IntegrationsForm() {
         setGoogleCalendarInfo(null);
       }
       try {
+        const gsheetsRes = await fetch("/api/google-sheets/status");
+        const gsheetsData = await gsheetsRes.json();
+        setGoogleSheetsConnected(!!gsheetsData.connected);
+        setGoogleSheetsInfo(gsheetsData.info || null);
+      } catch {
+        setGoogleSheetsConnected(false);
+        setGoogleSheetsInfo(null);
+      }
+      try {
         const res = await fetch("/api/whatsapp/status");
         const data = await res.json();
         setWhatsappConnected(!!data.connected);
@@ -104,6 +118,7 @@ export default function IntegrationsForm() {
         setSelectedAiId(defaultAi);
         setHubspotAiId(defaultAi);
         setGoogleCalendarAiId(defaultAi);
+        setGoogleSheetsAiId(defaultAi);
         // Now that we know the default AI, refresh HubSpot status for it if available
         try {
           const st = await fetch(`/api/hubspot/status${defaultAi ? `?ai_id=${encodeURIComponent(defaultAi)}` : ""}`).then(r=>r.json());
@@ -116,6 +131,11 @@ export default function IntegrationsForm() {
           setGoogleCalendarConnected(!!gcalSt.connected);
           setGoogleCalendarInfo(gcalSt.info || null);
         } catch {}
+        try {
+          const gsheetsSt = await fetch(`/api/google-sheets/status${defaultAi ? `?ai_id=${encodeURIComponent(defaultAi)}` : ""}`).then(r=>r.json());
+          setGoogleSheetsConnected(!!gsheetsSt.connected);
+          setGoogleSheetsInfo(gsheetsSt.info || null);
+        } catch {}
       } catch {
         setWhatsappConnected(false);
         setWhatsappInfo(null);
@@ -124,6 +144,7 @@ export default function IntegrationsForm() {
         setSelectedAiId(null);
         setHubspotAiId(null);
         setGoogleCalendarAiId(null);
+        setGoogleSheetsAiId(null);
       }
       setLoading(false);
     };
@@ -138,8 +159,14 @@ export default function IntegrationsForm() {
       } else if (params.get("status") === "gcal_connected") {
         toast.success("Google Calendar connected!");
         window.history.replaceState({}, document.title, window.location.pathname);
+      } else if (params.get("status") === "gsheets_connected") {
+        toast.success("Google Sheets connected!");
+        window.history.replaceState({}, document.title, window.location.pathname);
       } else if (params.get("error")?.startsWith("gcal_")) {
         toast.error("Failed to connect Google Calendar");
+        window.history.replaceState({}, document.title, window.location.pathname);
+      } else if (params.get("error")?.startsWith("gsheets_")) {
+        toast.error("Failed to connect Google Sheets");
         window.history.replaceState({}, document.title, window.location.pathname);
       }
     }
@@ -166,6 +193,17 @@ export default function IntegrationsForm() {
       } catch {}
     })();
   }, [googleCalendarAiId]);
+
+  // Re-check Google Sheets connection when AI selection changes
+  useEffect(() => {
+    (async () => {
+      try {
+        const st = await fetch(`/api/google-sheets/status${googleSheetsAiId ? `?ai_id=${encodeURIComponent(googleSheetsAiId)}` : ""}`).then(r=>r.json());
+        setGoogleSheetsConnected(!!st.connected);
+        setGoogleSheetsInfo(st.info || null);
+      } catch {}
+    })();
+  }, [googleSheetsAiId]);
 
   // Re-check WhatsApp connection when AI selection changes
   useEffect(() => {
@@ -290,6 +328,79 @@ export default function IntegrationsForm() {
       }
     } catch (e) {
       toast.error("Failed to disconnect Google Calendar");
+    }
+  };
+
+  const handleConnectGoogleSheets = async () => {
+    try {
+      if (!googleSheetsAiId) {
+        toast.error("Select an AI to connect Google Sheets");
+        return;
+      }
+      setGoogleSheetsConnecting(true);
+
+      const popup = window.open(
+        `/api/google-sheets/oauth-url?ai_id=${encodeURIComponent(googleSheetsAiId)}`,
+        "google-sheets-oauth",
+        "width=600,height=700"
+      );
+
+      if (!popup) {
+        setGoogleSheetsConnecting(false);
+        toast.error("Popup blocked. Please allow popups and try again.");
+        return;
+      }
+
+      const listener = async (event: MessageEvent) => {
+        if (event.origin !== window.location.origin) return;
+
+        if (event.data.status === "gsheets_connected") {
+          window.removeEventListener("message", listener);
+          setGoogleSheetsConnecting(false);
+          toast.success("Google Sheets connected!");
+          try {
+            const st = await fetch(`/api/google-sheets/status${googleSheetsAiId ? `?ai_id=${encodeURIComponent(googleSheetsAiId)}` : ""}`).then(r => r.json());
+            setGoogleSheetsConnected(!!st.connected);
+            setGoogleSheetsInfo(st.info || null);
+          } catch {}
+        } else if (event.data.status === "gsheets_error") {
+          window.removeEventListener("message", listener);
+          setGoogleSheetsConnecting(false);
+          toast.error("Failed to connect Google Sheets");
+        }
+      };
+
+      window.addEventListener("message", listener);
+    } catch (e) {
+      console.error(e);
+      setGoogleSheetsConnecting(false);
+      toast.error("Unable to initiate Google Sheets connection");
+    }
+  };
+
+  const handleDisconnectGoogleSheets = async () => {
+    try {
+      if (!googleSheetsAiId) {
+        toast.error("Select an AI to disconnect");
+        return;
+      }
+
+      const res = await fetch("/api/google-sheets/disconnect", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ai_id: googleSheetsAiId })
+      });
+      const data = await res.json();
+
+      if (data.success) {
+        setGoogleSheetsConnected(false);
+        setGoogleSheetsInfo(null);
+        toast.success("Google Sheets disconnected");
+      } else {
+        toast.error(data.error || "Failed to disconnect Google Sheets");
+      }
+    } catch (e) {
+      toast.error("Failed to disconnect Google Sheets");
     }
   };
 
@@ -516,7 +627,7 @@ export default function IntegrationsForm() {
     return (
       <section className="w-full max-w-4xl">
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: 2 }).map((_, i) => (
+          {Array.from({ length: 3 }).map((_, i) => (
             <Card key={i} className="max-w-md w-full shadow-sm border">
               <CardHeader>
                 <div className="flex items-center justify-between">
@@ -809,13 +920,114 @@ export default function IntegrationsForm() {
                 {whatsappConnected && (
                   <div className="rounded-md bg-blue-50/50 border border-blue-200/50 p-3">
                     <p className="text-xs text-blue-700 leading-relaxed">
-                      <span className="font-medium">Note:</span> Test numbers require recipients to be verified in Meta's API Setup, or start a session by messaging your number first.
+                      <span className="font-medium">Note:</span> Customers must message your number first to start a session unless you use approved templates.
                     </p>
                   </div>
                 )}
               </>
             ) : (
               <p className="text-sm text-slate-600">No AIs found. Please create an AI first in your dashboard, then return to connect WhatsApp.</p>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Google Sheets Integration */}
+      <Card className="shadow-sm hover:shadow-md transition-shadow duration-200 flex flex-col">
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 rounded-xl bg-gradient-to-br from-orange-50 to-amber-100 ring-1 ring-orange-200/50">
+                <BrandIcon icon={siGooglesheets} className="h-6 w-6" />
+              </div>
+              <div>
+                <CardTitle className="text-lg">Google Sheets</CardTitle>
+                <p className="text-xs text-muted-foreground mt-0.5">Sales Lead Tracking</p>
+              </div>
+            </div>
+            <Badge
+              variant={googleSheetsConnected ? "default" : "secondary"}
+              className={googleSheetsConnected ? "bg-orange-500 hover:bg-orange-600" : ""}
+            >
+              {googleSheetsConnected && <CheckCircle2 className="h-3 w-3 mr-1" />}
+              {googleSheetsConnected ? "Connected" : "Not connected"}
+            </Badge>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-4 flex-1">
+          <p className="text-sm text-muted-foreground leading-relaxed">
+            {googleSheetsConnected
+              ? `Connected to ${googleSheetsInfo?.spreadsheet_name || "your spreadsheet"}. Leads will automatically sync.`
+              : "Connect your Google Sheets to automatically sync leads as spreadsheet rows."}
+          </p>
+          <div className="space-y-4">
+            {/* AI Selection Dropdown - Always show to allow connecting multiple AIs */}
+            {aiList.length > 0 && (
+              <div className="space-y-2">
+                <Label>{googleSheetsConnected ? 'Select AI / Google Sheets' : 'Select AI to connect'}</Label>
+                <Select value={googleSheetsAiId ?? undefined} onValueChange={(v) => setGoogleSheetsAiId(v)}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Choose an AI" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {aiList.map((ai) => (
+                      <SelectItem key={ai.ai_id} value={ai.ai_id}>
+                        {ai.ai_name || 'AI'}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+
+            {/* Show connection details if current AI is connected */}
+            {googleSheetsConnected && googleSheetsInfo && (
+              <div className="rounded-lg bg-gradient-to-br from-slate-50 to-gray-50 border border-gray-200/60 p-4 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">Spreadsheet</span>
+                  <span className="text-sm font-semibold text-gray-900">{googleSheetsInfo?.spreadsheet_name || "Primary"}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">Worksheet</span>
+                  <span className="text-sm font-semibold text-gray-900">{googleSheetsInfo?.worksheet_name || "Sheet1"}</span>
+                </div>
+              </div>
+            )}
+
+            {/* Action buttons */}
+            {aiList.length > 0 ? (
+              <div className="flex gap-2">
+                {googleSheetsConnected ? (
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    className="flex-1"
+                    onClick={handleDisconnectGoogleSheets}
+                  >
+                    Disconnect
+                  </Button>
+                ) : (
+                  <Button
+                    onClick={handleConnectGoogleSheets}
+                    size="sm"
+                    disabled={!googleSheetsAiId || googleSheetsConnecting}
+                    className="flex-1 flex items-center justify-center gap-2"
+                  >
+                    {googleSheetsConnecting && <Loader2 className="h-4 w-4 animate-spin" />}
+                    Connect
+                  </Button>
+                )}
+              </div>
+            ) : (
+              <p className="text-sm text-slate-600">No AIs found. Please create an AI first in your dashboard, then return to connect Google Sheets.</p>
+            )}
+
+            {googleSheetsConnected && (
+              <div className="rounded-md bg-blue-50/50 border border-blue-200/50 p-3">
+                <p className="text-xs text-blue-700 leading-relaxed">
+                  <span className="font-medium">Note:</span> A GrowBro Sales Leads spreadsheet will be provisioned automatically on first sync if you haven't selected one yet.
+                </p>
+              </div>
             )}
           </div>
         </CardContent>

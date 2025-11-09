@@ -21,6 +21,8 @@ import {
   Search,
   Upload,
   Tag,
+  Loader2,
+  FileSpreadsheet,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -75,6 +77,8 @@ type LeadRow = {
   custom_attributes?: Record<string, any> | null;
   tags?: LeadTag[];
   archived_at?: string | null;
+  sheet_sync_status?: string | null;
+  sheet_row_number?: number | null;
 };
 
 type LeadTag = {
@@ -130,6 +134,8 @@ export default function SalesLeadsPage() {
   const [aiFilter, setAIFilter] = useState("all");
   const [loading, setLoading] = useState(true);
   const [hubspotConnectionByAi, setHubspotConnectionByAi] = useState<Record<string, boolean>>({});
+  const [sheetsConnectionByAi, setSheetsConnectionByAi] = useState<Record<string, { spreadsheet_name?: string; worksheet_name?: string } | null>>({});
+  const [sheetsSyncingLeads, setSheetsSyncingLeads] = useState<Set<string>>(new Set());
   const [query, setQuery] = useState("");
   const [customColumns, setCustomColumns] = useState<string[]>([]);
 
@@ -381,23 +387,39 @@ export default function SalesLeadsPage() {
       try {
         const aiIdsForStatus = Array.from(new Set((deduped || []).map((l: any) => l.ai_id).filter(Boolean)));
         if (aiIdsForStatus.length > 0) {
-          const entries = await Promise.all(
-            aiIdsForStatus.map(async (id: string) => {
-              try {
-                const res = await fetch(`/api/hubspot/status?ai_id=${encodeURIComponent(id)}`);
-                const j = await res.json();
-                return [id, !!j.connected] as const;
-              } catch {
-                return [id, false] as const;
-              }
-            })
-          );
-          setHubspotConnectionByAi(Object.fromEntries(entries));
+          const [hubspotEntries, sheetsEntries] = await Promise.all([
+            Promise.all(
+              aiIdsForStatus.map(async (id: string) => {
+                try {
+                  const res = await fetch(`/api/hubspot/status?ai_id=${encodeURIComponent(id)}`);
+                  const j = await res.json();
+                  return [id, !!j.connected] as const;
+                } catch {
+                  return [id, false] as const;
+                }
+              })
+            ),
+            Promise.all(
+              aiIdsForStatus.map(async (id: string) => {
+                try {
+                  const res = await fetch(`/api/google-sheets/status?ai_id=${encodeURIComponent(id)}`);
+                  const j = await res.json();
+                  return [id, j.connected ? j.info : null] as const;
+                } catch {
+                  return [id, null] as const;
+                }
+              })
+            )
+          ]);
+          setHubspotConnectionByAi(Object.fromEntries(hubspotEntries));
+          setSheetsConnectionByAi(Object.fromEntries(sheetsEntries));
         } else {
           setHubspotConnectionByAi({});
+          setSheetsConnectionByAi({});
         }
       } catch {
         setHubspotConnectionByAi({});
+        setSheetsConnectionByAi({});
       }
 
       // Build AI options using actual AI IDs so selections map to valid UUIDs
@@ -497,6 +519,7 @@ export default function SalesLeadsPage() {
       setUploadProgress({ processed: 0, total: dataRows.length });
 
       const leadsToInsert = [];
+      const insertedRecords: any[] = [];
       let processed = 0;
       let validLeads = 0;
 
@@ -574,6 +597,9 @@ export default function SalesLeadsPage() {
         }
 
         inserted += data?.length || 0;
+        if (data && data.length > 0) {
+          insertedRecords.push(...data);
+        }
       }
 
       toast.success(`Successfully uploaded ${inserted} leads!`);
@@ -587,6 +613,35 @@ export default function SalesLeadsPage() {
 
       // Refresh the leads list
       await fetchLeadsAndAIs();
+      if (aiIdToAssign && sheetsConnectionByAi[aiIdToAssign] && insertedRecords.length > 0) {
+        await Promise.all(
+          insertedRecords
+            .filter((record) => record?.id)
+            .map((record) =>
+              syncLeadToSheets(
+                {
+                  chat_id: `enduser_${record.id}`,
+                  name: record.name,
+                  email: record.email,
+                  phone: record.phone,
+                  ai_id: record.ai_id || aiIdToAssign,
+                  ai_name: null,
+                  end_user_id: record.id,
+                  hubspot_synched: !!record.hubspot_synched,
+                  hubspot_contact_id: record.hubspot_contact_id,
+                  source: 'end_users',
+                  custom_attributes: record.custom_attributes || null,
+                  tags: [],
+                  archived_at: record.archived_at || null,
+                  sheet_sync_status: record.sheet_sync_status || null,
+                  sheet_row_number: record.sheet_row_number || null,
+                } as LeadRow,
+                { silent: true }
+              )
+            )
+        );
+        await fetchLeadsAndAIs();
+      }
 
     } catch (error) {
       console.error('Upload error:', error);
@@ -654,6 +709,8 @@ export default function SalesLeadsPage() {
                 ai_id: updatedAiId,
                 ai_name: updatedAiName,
                 custom_attributes: updatedCustomAttributes,
+                sheet_sync_status: lead.sheet_sync_status,
+                sheet_row_number: lead.sheet_row_number,
               }
             : lead
         )
@@ -687,7 +744,14 @@ export default function SalesLeadsPage() {
       setNewAttributeKey("");
       setNewAttributeValue("");
 
-      // Refresh the leads list
+      if (updatedAiId && sheetsConnectionByAi[updatedAiId]) {
+        const refreshedLead = leads.find((lead) => lead.end_user_id === editingLead.end_user_id);
+        if (refreshedLead) {
+          await syncLeadToSheets({ ...refreshedLead, ai_id: updatedAiId } as LeadRow, { silent: true });
+        }
+      }
+
+      // Refresh the leads list to reflect updates
       await fetchLeadsAndAIs();
 
     } catch (error) {
@@ -1017,7 +1081,7 @@ export default function SalesLeadsPage() {
   const totalLeads = filteredLeads.length;
   const syncedCount = filteredLeads.filter((l) => !!l.hubspot_synched).length;
   const unsyncedCount = totalLeads - syncedCount;
-  const totalColumns = customColumns.length + 8; // Includes selection column + Name, Email, Phone, AI, Tags, Status, Actions
+  const totalColumns = customColumns.length + 9; // extra column for Sheets status/actions
 
   if (loading || hubspotConnected === null) {
     return <div className="p-6 text-center">Loading leads...</div>;
@@ -1186,6 +1250,28 @@ export default function SalesLeadsPage() {
                   >
                     <RefreshCw className="h-4 w-4 mr-1" /> Refresh
                   </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={selectedLeads.size === 0}
+                    onClick={async () => {
+                      if (selectedLeads.size === 0) return;
+                      const selected = searchedLeads.filter((lead) => selectedLeads.has(lead.chat_id));
+                      const leadsWithAi = selected.filter((lead) => lead.ai_id && sheetsConnectionByAi[lead.ai_id]);
+                      if (leadsWithAi.length === 0) {
+                        toast.error("No selected leads have a Google Sheets integration connected.");
+                        return;
+                      }
+                      toast.info(`Syncing ${leadsWithAi.length} lead(s) to Google Sheets...`);
+                      for (const lead of leadsWithAi) {
+                        await syncLeadToSheets(lead as LeadRow, { silent: true });
+                      }
+                      await fetchLeadsAndAIs();
+                      toast.success("Selected leads synced to Google Sheets.");
+                    }}
+                  >
+                    <FileSpreadsheet className="h-4 w-4 mr-1" /> Sync to Sheets
+                  </Button>
                 </div>
               </CardContent>
             </Card>
@@ -1223,7 +1309,8 @@ export default function SalesLeadsPage() {
                             {formatAttributeLabel(column)}
                           </TableHead>
                         ))}
-                        <TableHead className="bg-white sticky top-0 z-10">Status</TableHead>
+                        <TableHead className="bg-white sticky top-0 z-10">HubSpot</TableHead>
+                        <TableHead className="bg-white sticky top-0 z-10">Sheets</TableHead>
                         <TableHead className="bg-white sticky top-0 z-10 text-right">Actions</TableHead>
                       </TableRow>
                     </TableHeader>
@@ -1318,6 +1405,26 @@ export default function SalesLeadsPage() {
                                 <Badge className="bg-emerald-100 text-emerald-800 hover:bg-emerald-100">Synced</Badge>
                               ) : (
                                 <Badge variant="secondary">Not synced</Badge>
+                              )}
+                            </TableCell>
+                            <TableCell>
+                              {lead.sheet_sync_status === 'synced' ? (
+                                <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-100">Synced</Badge>
+                              ) : sheetsSyncingLeads.has(lead.chat_id) ? (
+                                <Badge variant="secondary" className="flex items-center gap-1">
+                                  <Loader2 className="h-3 w-3 animate-spin" /> Syncing
+                                </Badge>
+                              ) : sheetsConnectionByAi[lead.ai_id || ""] ? (
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  className="h-8 flex items-center gap-1"
+                                  onClick={() => syncLeadToSheets(lead)}
+                                >
+                                  <FileSpreadsheet className="h-3 w-3" /> Sync
+                                </Button>
+                              ) : (
+                                <Badge variant="secondary">Not connected</Badge>
                               )}
                             </TableCell>
                             <TableCell className="text-right">
