@@ -75,8 +75,13 @@ export async function refreshTokenIfNeeded(integration: GoogleSheetsIntegration)
   };
 }
 
-export async function getGoogleSheetsIntegration(ai_id: string, userId?: string): Promise<GoogleSheetsIntegration | null> {
-  let query = supabase
+export async function getGoogleSheetsIntegration(
+  ai_id: string,
+  userId?: string,
+  authenticatedSupabase?: SupabaseClient
+): Promise<GoogleSheetsIntegration | null> {
+  const client = authenticatedSupabase ?? supabase;
+  let query = client
     .from('google_sheets_integrations')
     .select('*')
     .eq('ai_id', ai_id)
@@ -376,13 +381,22 @@ export async function syncLeadToGoogleSheets(
   userId: string,
   authenticatedSupabase: SupabaseClient
 ) {
+  console.log('[syncLeadToGoogleSheets] Starting sync:', { leadId, aiId, userId });
+  
   const leadQuery = await authenticatedSupabase
     .from('end_users')
     .select('id, client_id, name, email, phone, ai_id, custom_attributes, source, created_at, updated_at')
     .eq('id', leadId)
     .maybeSingle();
 
+  console.log('[syncLeadToGoogleSheets] Lead query result:', { 
+    error: leadQuery.error, 
+    hasData: !!leadQuery.data,
+    data: leadQuery.data 
+  });
+
   if (leadQuery.error || !leadQuery.data) {
+    console.error('[syncLeadToGoogleSheets] Lead not found - Error:', leadQuery.error);
     throw new Error('Lead not found');
   }
 
@@ -408,7 +422,7 @@ export async function syncLeadToGoogleSheets(
     throw new Error('Missing AI identifier for lead');
   }
 
-  const integration = await getGoogleSheetsIntegration(resolvedAiId, userId);
+  const integration = await getGoogleSheetsIntegration(resolvedAiId, userId, authenticatedSupabase);
   if (!integration) {
     throw new Error('Google Sheets not connected for this AI');
   }
