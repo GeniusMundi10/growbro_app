@@ -518,18 +518,23 @@ export async function syncLeadToGoogleSheets(
 
     const now = new Date().toISOString();
 
-    await authenticatedSupabase
+    const { error: mappingUpsertError } = await authenticatedSupabase
       .from('sheet_lead_mappings')
       .upsert(
         {
           lead_id: leadId,
-          integration_id: desiredIntegrationState.id,
+          sheets_integration_id: desiredIntegrationState.id,
           row_number: rowNumber,
-          synced_at: now,
+          last_synced_at: now,
           sync_status: 'synced',
+          sync_error: null,
         },
         { onConflict: 'lead_id' }
       );
+
+    if (mappingUpsertError) {
+      throw new Error(`Failed to update Google Sheets mapping: ${mappingUpsertError.message}`);
+    }
 
     await authenticatedSupabase
       .from('google_sheets_integrations')
