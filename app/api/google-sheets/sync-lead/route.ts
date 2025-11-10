@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const result = await syncLeadToGoogleSheets(leadId, ai_id ?? "", user.id);
+    const result = await syncLeadToGoogleSheets(leadId, ai_id ?? "", user.id, supabase);
     return NextResponse.json({ success: true, result });
   } catch (error) {
     console.error("Google Sheets lead sync error:", error);

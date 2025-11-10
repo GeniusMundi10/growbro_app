@@ -1,5 +1,6 @@
 import { google } from 'googleapis';
 import { supabase } from '@/lib/supabase';
+import type { SupabaseClient } from '@supabase/supabase-js';
 
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID!;
 const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET!;
@@ -372,9 +373,10 @@ function buildHeaderList(
 export async function syncLeadToGoogleSheets(
   leadId: string,
   aiId: string,
-  userId: string
+  userId: string,
+  authenticatedSupabase: SupabaseClient
 ) {
-  const leadQuery = await supabase
+  const leadQuery = await authenticatedSupabase
     .from('end_users')
     .select('id, client_id, name, email, phone, ai_id, custom_attributes, source, created_at, updated_at')
     .eq('id', leadId)
@@ -411,13 +413,13 @@ export async function syncLeadToGoogleSheets(
     throw new Error('Google Sheets not connected for this AI');
   }
 
-  const { data: aiInfo } = await supabase
+  const { data: aiInfo } = await authenticatedSupabase
     .from('business_info')
     .select('ai_name')
     .eq('id', resolvedAiId)
     .maybeSingle();
 
-  const { data: tagMappings } = await supabase
+  const { data: tagMappings } = await authenticatedSupabase
     .from('lead_tag_map')
     .select('tag_id')
     .eq('lead_id', leadId);
@@ -426,7 +428,7 @@ export async function syncLeadToGoogleSheets(
   let tagsDisplay = '';
 
   if (tagIds.length > 0) {
-    const { data: tagsData } = await supabase
+    const { data: tagsData } = await authenticatedSupabase
       .from('lead_tags')
       .select('id, name')
       .in('id', tagIds);
@@ -458,7 +460,7 @@ export async function syncLeadToGoogleSheets(
 
   const rowValues = headers.map((header) => valueMap.get(header) ?? '');
 
-  const { data: existingMapping } = await supabase
+  const { data: existingMapping } = await authenticatedSupabase
     .from('sheet_lead_mappings')
     .select('id, row_number')
     .eq('lead_id', leadId)
@@ -479,22 +481,20 @@ export async function syncLeadToGoogleSheets(
 
     const now = new Date().toISOString();
 
-    await supabase
+    await authenticatedSupabase
       .from('sheet_lead_mappings')
       .upsert(
         {
-          id: existingMapping?.id,
           lead_id: leadId,
-          sheets_integration_id: desiredIntegrationState.id,
+          integration_id: desiredIntegrationState.id,
           row_number: rowNumber,
-          last_synced_at: now,
+          synced_at: now,
           sync_status: 'synced',
-          sync_error: null,
         },
         { onConflict: 'lead_id' }
       );
 
-    await supabase
+    await authenticatedSupabase
       .from('google_sheets_integrations')
       .update({ last_sync_at: now, header_config: headers })
       .eq('id', desiredIntegrationState.id);
@@ -503,7 +503,7 @@ export async function syncLeadToGoogleSheets(
   } catch (error) {
     const now = new Date().toISOString();
 
-    await supabase
+    await authenticatedSupabase
       .from('sheet_lead_mappings')
       .upsert(
         {
