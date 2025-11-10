@@ -453,6 +453,37 @@ export default function SalesLeadsPage() {
         return true;
       });
 
+      // Load Google Sheets sync state for deduped leads
+      const endUserIdsForSheets = Array.from(
+        new Set(
+          deduped
+            .map((row: any) => row.end_user_id)
+            .filter((id: unknown): id is string => typeof id === "string" && id.length > 0)
+        )
+      );
+
+      let sheetStatusMap: Record<string, { status: string | null; rowNumber: number | null }> = {};
+      if (endUserIdsForSheets.length > 0) {
+        const { data: sheetMappings, error: sheetMappingsError } = await supabase
+          .from("sheet_lead_mappings")
+          .select("lead_id, sync_status, row_number")
+          .in("lead_id", endUserIdsForSheets);
+
+        if (sheetMappingsError) {
+          console.error("Failed to load sheet sync status:", sheetMappingsError);
+        } else if (sheetMappings) {
+          sheetStatusMap = Object.fromEntries(
+            sheetMappings.map((mapping: any) => [
+              mapping.lead_id,
+              {
+                status: typeof mapping.sync_status === "string" ? mapping.sync_status : null,
+                rowNumber: typeof mapping.row_number === "number" ? mapping.row_number : null,
+              },
+            ])
+          );
+        }
+      }
+
       const customKeys = new Set<string>();
       deduped.forEach((row: any) => {
         const attrs = row.custom_attributes;
@@ -462,6 +493,15 @@ export default function SalesLeadsPage() {
               customKeys.add(key);
             }
           });
+        }
+
+        if (row.end_user_id && sheetStatusMap[row.end_user_id]) {
+          const sheetInfo = sheetStatusMap[row.end_user_id];
+          row.sheet_sync_status = sheetInfo.status ?? null;
+          row.sheet_row_number = sheetInfo.rowNumber ?? null;
+        } else {
+          row.sheet_sync_status = row.sheet_sync_status ?? null;
+          row.sheet_row_number = row.sheet_row_number ?? null;
         }
       });
 
