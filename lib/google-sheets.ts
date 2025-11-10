@@ -286,11 +286,11 @@ export async function appendRows(
     valueInputOption: 'RAW',
     insertDataOption: 'INSERT_ROWS',
     requestBody: {
-      values,
+      values: rows,
     },
   });
 
-  return response.data.updates?.updatedRange ?? null;
+  return response.data.updates?.updatedRange ?? '';
 }
 
 export async function updateRow(
