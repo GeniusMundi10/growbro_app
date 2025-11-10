@@ -139,6 +139,91 @@ export default function SalesLeadsPage() {
   const [query, setQuery] = useState("");
   const [customColumns, setCustomColumns] = useState<string[]>([]);
 
+  const syncLeadToSheets = React.useCallback(
+    async (lead: LeadRow, options: { silent?: boolean } = {}) => {
+      const { silent = false } = options;
+
+      if (!lead?.end_user_id) {
+        if (!silent) {
+          toast.error("This lead cannot be synced because it is missing an end user record.");
+        }
+        return;
+      }
+
+      if (!lead?.ai_id) {
+        if (!silent) {
+          toast.error("Assign this lead to an AI before syncing to Google Sheets.");
+        }
+        return;
+      }
+
+      if (!sheetsConnectionByAi[lead.ai_id]) {
+        if (!silent) {
+          toast.error("Google Sheets is not connected for this AI.");
+        }
+        return;
+      }
+
+      setSheetsSyncingLeads((prev) => {
+        const next = new Set(prev);
+        next.add(lead.chat_id);
+        return next;
+      });
+
+      if (!silent) {
+        toast.info("Syncing lead to Google Sheets...");
+      }
+
+      try {
+        const response = await fetch("/api/google-sheets/sync-lead", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ leadId: lead.end_user_id, ai_id: lead.ai_id }),
+        });
+
+        const data = await response.json().catch(() => ({}));
+
+        if (!response.ok || !data?.success) {
+          const message = data?.error || "Failed to sync lead to Google Sheets";
+          throw new Error(message);
+        }
+
+        const rowNumber: number | null = data?.result?.rowNumber ?? null;
+
+        setLeads((prev) =>
+          prev.map((item) =>
+            item.chat_id === lead.chat_id
+              ? {
+                  ...item,
+                  sheet_sync_status: "synced",
+                  sheet_row_number: rowNumber ?? item.sheet_row_number ?? null,
+                }
+              : item
+          )
+        );
+
+        if (!silent) {
+          toast.success("Lead synced to Google Sheets.");
+        }
+
+        return data.result;
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "Failed to sync lead to Google Sheets";
+        if (!silent) {
+          toast.error(message);
+        }
+        throw error;
+      } finally {
+        setSheetsSyncingLeads((prev) => {
+          const next = new Set(prev);
+          next.delete(lead.chat_id);
+          return next;
+        });
+      }
+    },
+    [sheetsConnectionByAi]
+  );
+
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   // Upload leads state

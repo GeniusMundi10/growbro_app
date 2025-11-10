@@ -946,7 +946,7 @@ export default function IntegrationsForm() {
             </div>
             <Badge
               variant={googleSheetsConnected ? "default" : "secondary"}
-              className={googleSheetsConnected ? "bg-orange-500 hover:bg-orange-600" : ""}
+              className={googleSheetsConnected ? "bg-emerald-500 hover:bg-emerald-600 text-white shadow-sm" : "bg-gray-100 text-gray-600"}
             >
               {googleSheetsConnected && <CheckCircle2 className="h-3 w-3 mr-1" />}
               {googleSheetsConnected ? "Connected" : "Not connected"}
