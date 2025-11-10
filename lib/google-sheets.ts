@@ -383,20 +383,29 @@ export async function syncLeadToGoogleSheets(
 ) {
   console.log('[syncLeadToGoogleSheets] Starting sync:', { leadId, aiId, userId });
   
+  // First, check if the lead exists at all (bypass RLS check)
+  const { data: authData } = await authenticatedSupabase.auth.getUser();
+  console.log('[syncLeadToGoogleSheets] Authenticated user:', authData?.user?.id);
+  
   const leadQuery = await authenticatedSupabase
     .from('end_users')
-    .select('id, client_id, name, email, phone, ai_id, custom_attributes, source, created_at, updated_at')
+    .select('id, client_id, name, email, phone, ai_id, custom_attributes, created_at')
     .eq('id', leadId)
     .maybeSingle();
 
   console.log('[syncLeadToGoogleSheets] Lead query result:', { 
     error: leadQuery.error, 
     hasData: !!leadQuery.data,
-    data: leadQuery.data 
+    data: leadQuery.data,
+    expectedClientId: authData?.user?.id,
+    actualClientId: leadQuery.data?.client_id
   });
 
   if (leadQuery.error || !leadQuery.data) {
     console.error('[syncLeadToGoogleSheets] Lead not found - Error:', leadQuery.error);
+    console.error('[syncLeadToGoogleSheets] This is likely due to RLS policy requiring client_id = auth.uid()');
+    console.error('[syncLeadToGoogleSheets] Auth user ID:', authData?.user?.id);
+    console.error('[syncLeadToGoogleSheets] Lead ID:', leadId);
     throw new Error('Lead not found');
   }
 
@@ -408,9 +417,7 @@ export async function syncLeadToGoogleSheets(
     phone: string | null;
     ai_id: string | null;
     custom_attributes: Record<string, unknown> | null;
-    source?: string | null;
     created_at: string;
-    updated_at: string;
   };
 
   if (lead.client_id !== userId) {
@@ -462,10 +469,10 @@ export async function syncLeadToGoogleSheets(
   valueMap.set('Email', lead.email ?? '');
   valueMap.set('Phone', lead.phone ?? '');
   valueMap.set('AI Name', aiInfo?.ai_name ?? '');
-  valueMap.set('Source', lead.source ?? '');
+  valueMap.set('Source', ''); // Source not available in end_users table
   valueMap.set('Tags', tagsDisplay);
   valueMap.set('Created At', lead.created_at ? new Date(lead.created_at).toISOString() : '');
-  valueMap.set('Last Updated', lead.updated_at ? new Date(lead.updated_at).toISOString() : '');
+  valueMap.set('Last Updated', lead.created_at ? new Date(lead.created_at).toISOString() : ''); // Use created_at as fallback
 
   Object.entries(customAttributes).forEach(([key, value]) => {
     const header = formatAttributeLabel(key);
