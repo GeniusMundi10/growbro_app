@@ -45,7 +45,10 @@ function createOAuthClient() {
   return new google.auth.OAuth2(GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET);
 }
 
-export async function refreshTokenIfNeeded(integration: GoogleSheetsIntegration) {
+export async function refreshTokenIfNeeded(
+  integration: GoogleSheetsIntegration,
+  authenticatedSupabase?: SupabaseClient
+) {
   const now = Date.now();
   const expiry = new Date(integration.token_expiry).getTime();
 
@@ -61,7 +64,8 @@ export async function refreshTokenIfNeeded(integration: GoogleSheetsIntegration)
 
   const { credentials } = await oauth2Client.refreshAccessToken();
 
-  await supabase
+  const client = authenticatedSupabase ?? supabase;
+  await client
     .from('google_sheets_integrations')
     .update({
       access_token: credentials.access_token!,
@@ -107,8 +111,11 @@ export async function getGoogleSheetsIntegration(
   };
 }
 
-async function getAuthorizedClients(integration: GoogleSheetsIntegration): Promise<AuthorizedClients> {
-  const tokens = await refreshTokenIfNeeded(integration);
+async function getAuthorizedClients(
+  integration: GoogleSheetsIntegration,
+  authenticatedSupabase?: SupabaseClient
+): Promise<AuthorizedClients> {
+  const tokens = await refreshTokenIfNeeded(integration, authenticatedSupabase);
 
   const oauth2 = createOAuthClient();
   oauth2.setCredentials({
@@ -124,12 +131,15 @@ async function getAuthorizedClients(integration: GoogleSheetsIntegration): Promi
   };
 }
 
-async function ensureSpreadsheet(integration: GoogleSheetsIntegration): Promise<GoogleSheetsIntegration> {
+async function ensureSpreadsheet(
+  integration: GoogleSheetsIntegration,
+  authenticatedSupabase?: SupabaseClient
+): Promise<GoogleSheetsIntegration> {
   if (integration.spreadsheet_id) {
     return integration;
   }
 
-  const { sheets } = await getAuthorizedClients(integration);
+  const { sheets } = await getAuthorizedClients(integration, authenticatedSupabase);
 
   const response = await sheets.spreadsheets.create({
     requestBody: {
@@ -154,7 +164,8 @@ async function ensureSpreadsheet(integration: GoogleSheetsIntegration): Promise<
   const worksheetId = worksheet?.sheetId?.toString() ?? null;
   const worksheetName = worksheet?.title ?? DEFAULT_WORKSHEET_TITLE;
 
-  const { data, error } = await supabase
+  const client = authenticatedSupabase ?? supabase;
+  const { data, error } = await client
     .from('google_sheets_integrations')
     .update({
       spreadsheet_id: spreadsheetId,
@@ -178,10 +189,11 @@ async function ensureSpreadsheet(integration: GoogleSheetsIntegration): Promise<
 
 export async function ensureWorksheetAndHeaders(
   integration: GoogleSheetsIntegration,
-  headers: string[]
+  headers: string[],
+  authenticatedSupabase?: SupabaseClient
 ) {
-  const updatedIntegration = await ensureSpreadsheet(integration);
-  const { sheets } = await getAuthorizedClients(updatedIntegration);
+  const updatedIntegration = await ensureSpreadsheet(integration, authenticatedSupabase);
+  const { sheets } = await getAuthorizedClients(updatedIntegration, authenticatedSupabase);
 
   const worksheetName = updatedIntegration.worksheet_name ?? DEFAULT_WORKSHEET_TITLE;
 
@@ -209,7 +221,8 @@ export async function ensureWorksheetAndHeaders(
     updatedIntegration.worksheet_id = newSheet?.sheetId?.toString() ?? null;
     updatedIntegration.worksheet_name = newSheet?.title ?? worksheetName;
 
-    await supabase
+    const client = authenticatedSupabase ?? supabase;
+    await client
       .from('google_sheets_integrations')
       .update({
         worksheet_id: updatedIntegration.worksheet_id,
@@ -243,7 +256,8 @@ export async function ensureWorksheetAndHeaders(
       },
     });
 
-    await supabase
+    const client = authenticatedSupabase ?? supabase;
+    await client
       .from('google_sheets_integrations')
       .update({ header_config: normalizedDesired })
       .eq('id', updatedIntegration.id);
@@ -256,14 +270,15 @@ export async function ensureWorksheetAndHeaders(
 
 export async function appendRows(
   integration: GoogleSheetsIntegration,
-  values: (string | number | null)[][]
-): Promise<string | null> {
+  rows: (string | number | null)[][],
+  authenticatedSupabase?: SupabaseClient
+): Promise<string> {
   const desiredHeaders = integration.header_config && integration.header_config.length > 0
     ? integration.header_config
     : DEFAULT_HEADER_COLUMNS;
 
-  const updatedIntegration = await ensureWorksheetAndHeaders(integration, desiredHeaders);
-  const { sheets } = await getAuthorizedClients(updatedIntegration);
+  const updatedIntegration = await ensureWorksheetAndHeaders(integration, desiredHeaders, authenticatedSupabase);
+  const { sheets } = await getAuthorizedClients(updatedIntegration, authenticatedSupabase);
 
   const response = await sheets.spreadsheets.values.append({
     spreadsheetId: updatedIntegration.spreadsheet_id!,
@@ -281,10 +296,11 @@ export async function appendRows(
 export async function updateRow(
   integration: GoogleSheetsIntegration,
   rowNumber: number,
-  values: (string | number | null)[]
+  values: (string | number | null)[],
+  authenticatedSupabase?: SupabaseClient
 ) {
-  const updatedIntegration = await ensureWorksheetAndHeaders(integration, integration.header_config || []);
-  const { sheets } = await getAuthorizedClients(updatedIntegration);
+  const updatedIntegration = await ensureWorksheetAndHeaders(integration, integration.header_config || [], authenticatedSupabase);
+  const { sheets } = await getAuthorizedClients(updatedIntegration, authenticatedSupabase);
 
   const headerLength = updatedIntegration.header_config?.length ?? values.length;
   const endColumnIndex = Math.max(headerLength, values.length);
@@ -462,7 +478,7 @@ export async function syncLeadToGoogleSheets(
 
   const headers = buildHeaderList(integration, additionalHeaders);
 
-  const desiredIntegrationState = await ensureWorksheetAndHeaders(integration, headers);
+  const desiredIntegrationState = await ensureWorksheetAndHeaders(integration, headers, authenticatedSupabase);
 
   const valueMap = new Map<string, string | null>();
   valueMap.set('Lead Name', lead.name ?? '');
@@ -492,9 +508,9 @@ export async function syncLeadToGoogleSheets(
 
   try {
     if (existingMapping && desiredIntegrationState.auto_update_leads && rowNumber) {
-      await updateRow(desiredIntegrationState, rowNumber, rowValues);
+      await updateRow(desiredIntegrationState, rowNumber, rowValues, authenticatedSupabase);
     } else if (!existingMapping && desiredIntegrationState.auto_append_leads) {
-      const updatedRange = await appendRows(desiredIntegrationState, [rowValues]);
+      const updatedRange = await appendRows(desiredIntegrationState, [rowValues], authenticatedSupabase);
       rowNumber = extractRowNumberFromRange(updatedRange);
     } else {
       return { skipped: true, reason: 'Sync disabled for this lead' };
