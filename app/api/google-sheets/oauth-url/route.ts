@@ -8,6 +8,7 @@ const REDIRECT_URI = `${process.env.NEXT_PUBLIC_APP_URL}/api/google-sheets/callb
 const SCOPES = [
   "https://www.googleapis.com/auth/spreadsheets",
   "https://www.googleapis.com/auth/drive.file",
+  "https://www.googleapis.com/auth/drive.metadata.readonly",
 ];
 
 export async function GET(request: NextRequest) {

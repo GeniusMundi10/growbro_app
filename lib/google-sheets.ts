@@ -24,6 +24,7 @@ export interface GoogleSheetsIntegration {
 
 type AuthorizedClients = {
   sheets: ReturnType<typeof google.sheets>;
+  drive: ReturnType<typeof google.drive>;
   oauth2: InstanceType<typeof google.auth.OAuth2>;
 };
 
@@ -43,6 +44,16 @@ export const DEFAULT_HEADER_COLUMNS = [
 
 function createOAuthClient() {
   return new google.auth.OAuth2(GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET);
+}
+
+function headersMatch(expected: string[], actual: string[]) {
+  if (expected.length !== actual.length) return false;
+  for (let i = 0; i < expected.length; i += 1) {
+    if (expected[i].trim() !== actual[i].trim()) {
+      return false;
+    }
+  }
+  return true;
 }
 
 export async function refreshTokenIfNeeded(
@@ -111,7 +122,7 @@ export async function getGoogleSheetsIntegration(
   };
 }
 
-async function getAuthorizedClients(
+export async function getAuthorizedClients(
   integration: GoogleSheetsIntegration,
   authenticatedSupabase?: SupabaseClient
 ): Promise<AuthorizedClients> {
@@ -124,10 +135,83 @@ async function getAuthorizedClients(
   });
 
   const sheets = google.sheets({ version: 'v4', auth: oauth2 });
+  const drive = google.drive({ version: 'v3', auth: oauth2 });
 
   return {
     sheets,
+    drive,
     oauth2,
+  };
+}
+
+export async function listAvailableSpreadsheets(
+  integration: GoogleSheetsIntegration,
+  authenticatedSupabase?: SupabaseClient
+) {
+  const { drive } = await getAuthorizedClients(integration, authenticatedSupabase);
+
+  const response = await drive.files.list({
+    q: "mimeType='application/vnd.google-apps.spreadsheet' and trashed = false",
+    fields: 'files(id, name, owners(displayName), createdTime, modifiedTime)',
+    pageSize: 100,
+    orderBy: 'modifiedTime desc',
+  });
+
+  return response.data.files ?? [];
+}
+
+export async function listWorksheets(
+  integration: GoogleSheetsIntegration,
+  spreadsheetId: string,
+  authenticatedSupabase?: SupabaseClient
+) {
+  const { sheets } = await getAuthorizedClients(integration, authenticatedSupabase);
+
+  const response = await sheets.spreadsheets.get({
+    spreadsheetId,
+    fields: 'sheets(properties(sheetId,title,index))',
+  });
+
+  return (
+    response.data.sheets?.map((sheet) => ({
+      id: sheet.properties?.sheetId?.toString() ?? '',
+      title: sheet.properties?.title ?? 'Sheet',
+      index: sheet.properties?.index ?? 0,
+    })) ?? []
+  );
+}
+
+export async function persistSheetSelection(
+  integration: GoogleSheetsIntegration,
+  selection: {
+    spreadsheet_id: string | null;
+    spreadsheet_name: string | null;
+    worksheet_id: string | null;
+    worksheet_name: string | null;
+  },
+  authenticatedSupabase?: SupabaseClient
+) {
+  const client = authenticatedSupabase ?? supabase;
+
+  const { data, error } = await client
+    .from('google_sheets_integrations')
+    .update({
+      spreadsheet_id: selection.spreadsheet_id,
+      spreadsheet_name: selection.spreadsheet_name,
+      worksheet_id: selection.worksheet_id,
+      worksheet_name: selection.worksheet_name,
+    })
+    .eq('id', integration.id)
+    .select()
+    .maybeSingle();
+
+  if (error || !data) {
+    throw error || new Error('Failed to update Google Sheets selection');
+  }
+
+  return {
+    ...(data as GoogleSheetsIntegration),
+    header_config: Array.isArray(data.header_config) ? (data.header_config as string[]) : null,
   };
 }
 
@@ -192,20 +276,51 @@ export async function ensureWorksheetAndHeaders(
   headers: string[],
   authenticatedSupabase?: SupabaseClient
 ) {
-  const updatedIntegration = await ensureSpreadsheet(integration, authenticatedSupabase);
+  const desiredHeaders = headers && headers.length > 0 ? headers : DEFAULT_HEADER_COLUMNS;
+  let updatedIntegration = await ensureSpreadsheet(integration, authenticatedSupabase);
   const { sheets } = await getAuthorizedClients(updatedIntegration, authenticatedSupabase);
 
-  const worksheetName = updatedIntegration.worksheet_name ?? DEFAULT_WORKSHEET_TITLE;
+  const hasExactHeaders =
+    Array.isArray(updatedIntegration.header_config) &&
+    headersMatch(desiredHeaders, updatedIntegration.header_config as string[]);
 
-  if (!updatedIntegration.worksheet_id) {
+  const spreadsheetId = updatedIntegration.spreadsheet_id;
+  if (!spreadsheetId) {
+    throw new Error('Missing spreadsheet_id for Google Sheets integration');
+  }
+
+  const spreadsheetResponse = await sheets.spreadsheets.get({
+    spreadsheetId,
+    fields: 'sheets(properties(sheetId,title,index))',
+  });
+
+  const availableSheets =
+    spreadsheetResponse.data.sheets?.map((sheet) => ({
+      id: sheet.properties?.sheetId?.toString() ?? '',
+      title: sheet.properties?.title ?? 'Sheet',
+      index: sheet.properties?.index ?? 0,
+    })) ?? [];
+
+  const client = authenticatedSupabase ?? supabase;
+
+  const findSheetById = (id: string | null) =>
+    id ? availableSheets.find((sheet) => sheet.id === id) ?? null : null;
+
+  const findSheetByTitle = (title: string | null) =>
+    title ? availableSheets.find((sheet) => sheet.title === title) ?? null : null;
+
+  let targetSheet = findSheetById(updatedIntegration.worksheet_id) || findSheetByTitle(updatedIntegration.worksheet_name);
+
+  if (!targetSheet) {
+    const worksheetTitle = updatedIntegration.worksheet_name || DEFAULT_WORKSHEET_TITLE;
     const addSheetResponse = await sheets.spreadsheets.batchUpdate({
-      spreadsheetId: updatedIntegration.spreadsheet_id!,
+      spreadsheetId,
       requestBody: {
         requests: [
           {
             addSheet: {
               properties: {
-                title: worksheetName,
+                title: worksheetTitle,
                 gridProperties: {
                   frozenRowCount: 1,
                 },
@@ -217,38 +332,71 @@ export async function ensureWorksheetAndHeaders(
     });
 
     const newSheet = addSheetResponse.data.replies?.[0]?.addSheet?.properties;
-
-    updatedIntegration.worksheet_id = newSheet?.sheetId?.toString() ?? null;
-    updatedIntegration.worksheet_name = newSheet?.title ?? worksheetName;
-
-    const client = authenticatedSupabase ?? supabase;
-    await client
-      .from('google_sheets_integrations')
-      .update({
-        worksheet_id: updatedIntegration.worksheet_id,
-        worksheet_name: updatedIntegration.worksheet_name,
-      })
-      .eq('id', updatedIntegration.id);
+    targetSheet = {
+      id: newSheet?.sheetId?.toString() ?? '',
+      title: newSheet?.title ?? worksheetTitle,
+      index: newSheet?.index ?? 0,
+    };
   }
 
-  const headersRange = `${updatedIntegration.worksheet_name || worksheetName}!1:1`;
+  const updates: Partial<GoogleSheetsIntegration> = {};
+  if (targetSheet.id && targetSheet.id !== updatedIntegration.worksheet_id) {
+    updates.worksheet_id = targetSheet.id;
+  }
+  if (targetSheet.title && targetSheet.title !== updatedIntegration.worksheet_name) {
+    updates.worksheet_name = targetSheet.title;
+  }
+
+  if (Object.keys(updates).length > 0) {
+    const { data: updatedData, error: updateError } = await client
+      .from('google_sheets_integrations')
+      .update(updates)
+      .eq('id', updatedIntegration.id)
+      .select()
+      .maybeSingle();
+
+    if (updateError || !updatedData) {
+      throw updateError || new Error('Failed to update worksheet metadata');
+    }
+
+    updatedIntegration = {
+      ...(updatedData as GoogleSheetsIntegration),
+      header_config: Array.isArray(updatedData.header_config)
+        ? (updatedData.header_config as string[])
+        : updatedIntegration.header_config,
+    };
+  } else {
+    updatedIntegration.worksheet_id = targetSheet.id;
+    updatedIntegration.worksheet_name = targetSheet.title;
+  }
+
+  const worksheetNameForRange = updatedIntegration.worksheet_name || targetSheet.title || DEFAULT_WORKSHEET_TITLE;
+  const headersRange = `${worksheetNameForRange}!1:1`;
+
   const currentHeadersResponse = await sheets.spreadsheets.values.get({
-    spreadsheetId: updatedIntegration.spreadsheet_id!,
+    spreadsheetId,
     range: headersRange,
   });
 
   const currentHeaders = currentHeadersResponse.data.values?.[0] ?? [];
 
   const normalizedCurrent = currentHeaders.map((header: unknown) => String(header).trim());
-  const normalizedDesired = headers.map((header: string) => header.trim());
+  const normalizedDesired = desiredHeaders.map((header: string) => header.trim());
 
-  const headersMatch =
-    normalizedCurrent.length === normalizedDesired.length &&
-    normalizedCurrent.every((value: string, idx: number) => value === normalizedDesired[idx]);
+  const needsHeaderUpdate = !headersMatch(normalizedDesired, normalizedCurrent);
 
-  if (!headersMatch) {
+  if (!needsHeaderUpdate && hasExactHeaders) {
+    return {
+      ...updatedIntegration,
+      worksheet_id: targetSheet.id,
+      worksheet_name: worksheetNameForRange,
+      header_config: normalizedDesired,
+    };
+  }
+
+  if (needsHeaderUpdate) {
     await sheets.spreadsheets.values.update({
-      spreadsheetId: updatedIntegration.spreadsheet_id!,
+      spreadsheetId,
       range: headersRange,
       valueInputOption: 'RAW',
       requestBody: {
@@ -256,16 +404,48 @@ export async function ensureWorksheetAndHeaders(
       },
     });
 
-    const client = authenticatedSupabase ?? supabase;
-    await client
+    const { data: updatedData, error: headerUpdateError } = await client
       .from('google_sheets_integrations')
       .update({ header_config: normalizedDesired })
-      .eq('id', updatedIntegration.id);
+      .eq('id', updatedIntegration.id)
+      .select()
+      .maybeSingle();
 
-    updatedIntegration.header_config = normalizedDesired;
+    if (headerUpdateError || !updatedData) {
+      throw headerUpdateError || new Error('Failed to update header configuration');
+    }
+
+    updatedIntegration = {
+      ...(updatedData as GoogleSheetsIntegration),
+      header_config: normalizedDesired,
+    };
+    return updatedIntegration;
   }
 
-  return updatedIntegration;
+  if (!hasExactHeaders) {
+    const { data: syncedHeaders, error: headerSyncError } = await client
+      .from('google_sheets_integrations')
+      .update({ header_config: normalizedDesired })
+      .eq('id', updatedIntegration.id)
+      .select()
+      .maybeSingle();
+
+    if (!headerSyncError && syncedHeaders) {
+      updatedIntegration = {
+        ...(syncedHeaders as GoogleSheetsIntegration),
+        header_config: normalizedDesired,
+      };
+    } else {
+      updatedIntegration.header_config = normalizedDesired;
+    }
+  }
+
+  return {
+    ...updatedIntegration,
+    worksheet_id: targetSheet.id,
+    worksheet_name: worksheetNameForRange,
+    header_config: normalizedDesired,
+  };
 }
 
 export async function appendRows(
