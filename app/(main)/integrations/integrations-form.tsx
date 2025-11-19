@@ -14,9 +14,7 @@ import {
   Sheet,
   ListChecks,
 } from "lucide-react";
-import siHubspot from "simple-icons/icons/siHubspot";
-import siWhatsapp from "simple-icons/icons/siWhatsapp";
-import siGooglesheets from "simple-icons/icons/siGooglesheets";
+import { siHubspot, siWhatsapp, siGooglesheets } from "simple-icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
