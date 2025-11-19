@@ -1,22 +1,22 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useUser } from "@/context/UserContext";
 import {
   CheckCircle2,
   Trash2,
   ExternalLink,
-  ArrowRight,
   Settings,
   Calendar,
   FileSpreadsheet,
   Loader2,
   Sheet,
   ListChecks,
-  Search,
 } from "lucide-react";
-import { siHubspot, siWhatsapp, siGooglesheets } from 'simple-icons';
+import siHubspot from "simple-icons/icons/siHubspot";
+import siWhatsapp from "simple-icons/icons/siWhatsapp";
+import siGooglesheets from "simple-icons/icons/siGooglesheets";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -32,9 +32,17 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Label as ShadLabel } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 
+declare global {
+  interface Window {
+    gapi?: any;
+    google?: any;
+  }
+}
+
 // WhatsApp OAuth redirect URI - MUST be a public, non-redirecting URL
 // This avoids auth or slash normalization during Meta's code binding step
 const WA_REDIRECT_URI = "https://crm.growbro.ai/wa-es-redirect";
+const GOOGLE_PICKER_API_KEY = process.env.NEXT_PUBLIC_GOOGLE_PICKER_API_KEY;
 
 export default function IntegrationsForm() {
   const { user } = useUser();
@@ -56,14 +64,17 @@ export default function IntegrationsForm() {
   const [googleSheetsConnecting, setGoogleSheetsConnecting] = useState<boolean>(false);
   const [googleSheetsSelectionOpen, setGoogleSheetsSelectionOpen] = useState(false);
   const [googleSheetsLoadingOptions, setGoogleSheetsLoadingOptions] = useState(false);
-  const [spreadsheetOptions, setSpreadsheetOptions] = useState<Array<{ id: string; name: string; owners?: string; createdTime?: string; modifiedTime?: string }>>([]);
   const [worksheetOptions, setWorksheetOptions] = useState<Array<{ id: string; title: string; index: number }>>([]);
   const [selectedSpreadsheetId, setSelectedSpreadsheetId] = useState<string | null>(null);
+  const [selectedSpreadsheetName, setSelectedSpreadsheetName] = useState<string | null>(null);
+  const [selectedSpreadsheetUrl, setSelectedSpreadsheetUrl] = useState<string | null>(null);
   const [selectedWorksheetId, setSelectedWorksheetId] = useState<string | null>(null);
   const [selectionSubmitting, setSelectionSubmitting] = useState(false);
   const [selectionError, setSelectionError] = useState<string | null>(null);
-  const [searchFilter, setSearchFilter] = useState("");
   const [createNewSheet, setCreateNewSheet] = useState(false);
+  const [pickerScriptsReady, setPickerScriptsReady] = useState(false);
+  const [pickerLaunching, setPickerLaunching] = useState(false);
+  const [pickerError, setPickerError] = useState<string | null>(null);
   const [aiList, setAiList] = useState<Array<any>>([]);
   const [loading, setLoading] = useState(true);
   const [testTo, setTestTo] = useState("");
@@ -443,37 +454,7 @@ export default function IntegrationsForm() {
     }
   };
 
-  const loadSpreadsheetOptions = async (aiId: string | null) => {
-    if (!aiId) return;
-    setGoogleSheetsLoadingOptions(true);
-    setSelectionError(null);
-    try {
-      const res = await fetch(`/api/google-sheets/list-spreadsheets?ai_id=${encodeURIComponent(aiId)}`);
-      if (!res.ok) {
-        throw new Error((await res.json())?.error || "Failed to load spreadsheets");
-      }
-      const data = await res.json();
-      const items = Array.isArray(data?.items)
-        ? data.items.map((item: any) => ({
-            id: item.id,
-            name: item.name,
-            owners: item?.owners?.map((o: any) => o?.displayName).filter(Boolean).join(', '),
-            createdTime: item.createdTime,
-            modifiedTime: item.modifiedTime,
-          }))
-        : [];
-      setSpreadsheetOptions(items);
-      return items;
-    } catch (err: any) {
-      console.error("Failed to load spreadsheets", err);
-      setSelectionError(err?.message || "Unable to load spreadsheets");
-      setSpreadsheetOptions([]);
-    } finally {
-      setGoogleSheetsLoadingOptions(false);
-    }
-  };
-
-  const loadWorksheetOptions = async (aiId: string | null, spreadsheetId: string | null) => {
+  const loadWorksheetOptions = useCallback(async (aiId: string | null, spreadsheetId: string | null) => {
     if (!aiId || !spreadsheetId) {
       setWorksheetOptions([]);
       return;
@@ -504,18 +485,170 @@ export default function IntegrationsForm() {
     } finally {
       setGoogleSheetsLoadingOptions(false);
     }
-  };
+  }, []);
+
+  const loadPickerScripts = useCallback(() => {
+    if (typeof window === "undefined" || pickerScriptsReady) return;
+    const ensurePickerReady = () => {
+      if (window.gapi) {
+        window.gapi.load("picker", () => setPickerScriptsReady(true));
+      }
+    };
+
+    if (window.gapi) {
+      ensurePickerReady();
+      return;
+    }
+
+    const existing = document.getElementById("google-api-script");
+    if (existing) {
+      existing.addEventListener("load", () => ensurePickerReady(), { once: true });
+      return;
+    }
+
+    const script = document.createElement("script");
+    script.id = "google-api-script";
+    script.src = "https://apis.google.com/js/api.js";
+    script.async = true;
+    script.onload = () => ensurePickerReady();
+    script.onerror = () => setPickerError("Failed to load Google Picker libraries");
+    document.body.appendChild(script);
+  }, [pickerScriptsReady]);
+
+  useEffect(() => {
+    loadPickerScripts();
+  }, [loadPickerScripts]);
+
+  const fetchPickerAccessToken = useCallback(async () => {
+    if (!googleSheetsAiId) {
+      throw new Error("Select an AI to connect Google Sheets");
+    }
+    const res = await fetch(`/api/google-sheets/picker-token?ai_id=${encodeURIComponent(googleSheetsAiId)}`);
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      throw new Error(body?.error || "Failed to fetch Google Picker token");
+    }
+    const data = await res.json();
+    if (!data?.access_token) {
+      throw new Error("Google Picker token missing from server");
+    }
+    return data.access_token as string;
+  }, [googleSheetsAiId]);
+
+  const handlePickerSelection = useCallback(
+    (doc: any) => {
+      if (!doc) return;
+      const googleObj = window.google;
+      const docId = doc[googleObj?.picker?.Document?.ID] ?? doc.id;
+      const docName = doc[googleObj?.picker?.Document?.NAME] ?? doc.name;
+      const docUrl =
+        doc[googleObj?.picker?.Document?.URL] || (docId ? `https://docs.google.com/spreadsheets/d/${docId}` : null);
+
+      setCreateNewSheet(false);
+      setSelectedSpreadsheetId(docId || null);
+      setSelectedSpreadsheetName(docName || "Untitled spreadsheet");
+      setSelectedSpreadsheetUrl(docUrl);
+      setSelectedWorksheetId(null);
+      setWorksheetOptions([]);
+
+      if (googleSheetsAiId && docId) {
+        loadWorksheetOptions(googleSheetsAiId, docId);
+      }
+    },
+    [googleSheetsAiId, loadWorksheetOptions]
+  );
+
+  const launchPicker = useCallback(async () => {
+    if (!googleSheetsAiId) {
+      toast.error("Select an AI first");
+      return;
+    }
+    if (!GOOGLE_PICKER_API_KEY) {
+      toast.error("Missing Google Picker API key");
+      return;
+    }
+    if (typeof window === "undefined") return;
+
+    setPickerError(null);
+
+    if (!pickerScriptsReady) {
+      setPickerError("Google Picker is still loading. Please try again in a moment.");
+      loadPickerScripts();
+      return;
+    }
+
+    const googleObj = window.google;
+    if (!googleObj?.picker) {
+      setPickerError("Google Picker is not available yet. Please refresh and try again.");
+      return;
+    }
+
+    setPickerLaunching(true);
+    try {
+      const accessToken = await fetchPickerAccessToken();
+      const view = new googleObj.picker.DocsView(googleObj.picker.ViewId.SPREADSHEETS)
+        .setIncludeFolders(true)
+        .setSelectFolderEnabled(false);
+
+      const picker = new googleObj.picker.PickerBuilder()
+        .setDeveloperKey(GOOGLE_PICKER_API_KEY)
+        .setOAuthToken(accessToken)
+        .addView(view)
+        .setOrigin(window.location.origin)
+        .setCallback((data: any) => {
+          const action = data?.[googleObj.picker.Response.ACTION];
+          if (action === googleObj.picker.Action.PICKED) {
+            const docs = data?.[googleObj.picker.Response.DOCUMENTS] || [];
+            const doc = docs[0];
+            handlePickerSelection(doc);
+          }
+        })
+        .build();
+
+      picker.setVisible(true);
+    } catch (error) {
+      console.error("Google Picker error", error);
+      const message = error instanceof Error ? error.message : "Failed to launch Google Picker";
+      setPickerError(message);
+      toast.error(message);
+    } finally {
+      setPickerLaunching(false);
+    }
+  }, [fetchPickerAccessToken, googleSheetsAiId, handlePickerSelection, loadPickerScripts, pickerScriptsReady]);
 
   const openSheetsSelection = async () => {
     if (!googleSheetsAiId) {
       toast.error("Select an AI first");
       return;
     }
-    setSelectedSpreadsheetId(null);
-    setSelectedWorksheetId(null);
-    setCreateNewSheet(false);
-    setSearchFilter("");
-    await loadSpreadsheetOptions(googleSheetsAiId);
+
+    setSelectionError(null);
+    setPickerError(null);
+
+    const hasExisting = Boolean(googleSheetsInfo?.spreadsheet_id);
+    setCreateNewSheet(!hasExisting);
+
+    if (hasExisting) {
+      const spreadsheetId = googleSheetsInfo?.spreadsheet_id ?? null;
+      setSelectedSpreadsheetId(spreadsheetId);
+      setSelectedSpreadsheetName(googleSheetsInfo?.spreadsheet_name ?? null);
+      setSelectedSpreadsheetUrl(
+        spreadsheetId ? `https://docs.google.com/spreadsheets/d/${spreadsheetId}` : null
+      );
+      setSelectedWorksheetId(googleSheetsInfo?.worksheet_id ?? null);
+      if (spreadsheetId) {
+        await loadWorksheetOptions(googleSheetsAiId, spreadsheetId);
+      } else {
+        setWorksheetOptions([]);
+      }
+    } else {
+      setSelectedSpreadsheetId(null);
+      setSelectedSpreadsheetName(null);
+      setSelectedSpreadsheetUrl(null);
+      setSelectedWorksheetId(null);
+      setWorksheetOptions([]);
+    }
+
     setGoogleSheetsSelectionOpen(true);
   };
 
@@ -539,7 +672,12 @@ export default function IntegrationsForm() {
     setSelectionSubmitting(true);
     setSelectionError(null);
     try {
-      const selectedSpreadsheet = spreadsheetOptions.find((s) => s.id === selectedSpreadsheetId) || null;
+      const selectedSpreadsheet = selectedSpreadsheetId
+        ? {
+            id: selectedSpreadsheetId,
+            name: selectedSpreadsheetName,
+          }
+        : null;
       const selectedWorksheet = worksheetOptions.find((w) => w.id === selectedWorksheetId) || null;
 
       const res = await fetch("/api/google-sheets/select-sheet", {
@@ -570,15 +708,6 @@ export default function IntegrationsForm() {
       setSelectionSubmitting(false);
     }
   };
-
-  useEffect(() => {
-    if (!googleSheetsSelectionOpen) {
-      setSelectionError(null);
-      setSearchFilter("");
-    } else if (!createNewSheet && googleSheetsAiId && spreadsheetOptions.length === 0 && !googleSheetsLoadingOptions) {
-      loadSpreadsheetOptions(googleSheetsAiId);
-    }
-  }, [googleSheetsSelectionOpen, createNewSheet, googleSheetsAiId, spreadsheetOptions.length, googleSheetsLoadingOptions]);
 
   // ---- WhatsApp Embedded Signup helpers ----
   const loadFacebookSdk = () => {
@@ -1303,88 +1432,75 @@ export default function IntegrationsForm() {
             </RadioGroup>
 
             {!createNewSheet && (
-              <div className="grid gap-4 md:grid-cols-[minmax(0,_2fr)_minmax(0,_1.5fr)]">
-                <div className="rounded-lg border border-gray-200">
-                  <div className="flex items-center gap-2 border-b border-gray-200 px-3 py-2">
-                    <Search className="h-4 w-4 text-gray-500" />
-                    <Input
-                      value={searchFilter}
-                      onChange={(e) => setSearchFilter(e.target.value)}
-                      placeholder="Search spreadsheets"
-                      className="h-8 border-0 px-0"
-                    />
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      className="h-7 w-7 text-gray-500 hover:text-gray-700"
-                      onClick={() => loadSpreadsheetOptions(googleSheetsAiId)}
-                    >
-                      <Loader2 className={cn("h-4 w-4", googleSheetsLoadingOptions ? "animate-spin" : "hidden")} />
-                      {!googleSheetsLoadingOptions && <ArrowRight className="h-4 w-4 rotate-90" />}
-                    </Button>
+              <div className="space-y-5">
+                {pickerError && (
+                  <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                    {pickerError}
                   </div>
-                  <ScrollArea className="h-64">
-                    <div className="divide-y">
-                      {spreadsheetOptions
-                        .filter((sheet) =>
-                          searchFilter
-                            ? sheet.name?.toLowerCase().includes(searchFilter.trim().toLowerCase()) ||
-                              sheet.owners?.toLowerCase().includes(searchFilter.trim().toLowerCase())
-                            : true
-                        )
-                        .map((sheet) => (
-                          <button
-                            type="button"
-                            key={sheet.id}
-                            onClick={async () => {
-                              if (selectedSpreadsheetId !== sheet.id) {
-                                setSelectedSpreadsheetId(sheet.id);
-                                setSelectedWorksheetId(null);
-                                await loadWorksheetOptions(googleSheetsAiId, sheet.id);
-                              }
-                            }}
-                            className={cn(
-                              "w-full text-left px-4 py-3 transition-colors",
-                              selectedSpreadsheetId === sheet.id
-                                ? "bg-emerald-50 text-emerald-700"
-                                : "hover:bg-slate-50"
-                            )}
-                          >
-                            <div className="font-medium">{sheet.name}</div>
-                            <div className="text-xs text-muted-foreground space-y-1">
-                              {sheet.owners && <p>Owner: {sheet.owners}</p>}
-                              {sheet.modifiedTime && (
-                                <p>
-                                  Updated {new Date(sheet.modifiedTime).toLocaleDateString()} • Created {" "}
-                                  {sheet.createdTime ? new Date(sheet.createdTime).toLocaleDateString() : ""}
-                                </p>
-                              )}
-                            </div>
-                          </button>
-                        ))}
+                )}
 
-                      {!googleSheetsLoadingOptions && spreadsheetOptions.length === 0 && (
-                        <div className="px-4 py-6 text-center text-sm text-muted-foreground">
-                          No spreadsheets found with Drive access. Ensure GrowBro has permission to view your files.
-                        </div>
-                      )}
-
-                      {googleSheetsLoadingOptions && (
-                        <div className="flex items-center justify-center gap-2 px-4 py-6 text-sm text-muted-foreground">
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                          Loading spreadsheets…
-                        </div>
+                <div className="rounded-lg border border-gray-200">
+                  <div className="border-b border-gray-200 px-3 py-2 flex items-center justify-between">
+                    <div>
+                      <ShadLabel className="text-xs uppercase tracking-wide text-muted-foreground">
+                        Selected spreadsheet
+                      </ShadLabel>
+                      <p className="text-sm font-medium text-gray-900">
+                        {selectedSpreadsheetName || "No spreadsheet selected"}
+                      </p>
+                      {selectedSpreadsheetUrl && (
+                        <a
+                          href={selectedSpreadsheetUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-xs text-blue-600 hover:underline"
+                        >
+                          Open in Google Sheets
+                        </a>
                       )}
                     </div>
-                  </ScrollArea>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="gap-2"
+                      onClick={launchPicker}
+                      disabled={pickerLaunching}
+                    >
+                      {pickerLaunching && <Loader2 className="h-4 w-4 animate-spin" />}
+                      Choose spreadsheet
+                    </Button>
+                  </div>
+                  {!selectedSpreadsheetId && (
+                    <div className="px-3 py-2 text-sm text-muted-foreground">
+                      Use Google Picker to grant GrowBro access only to the file you choose. We no longer list your Drive.
+                    </div>
+                  )}
+                  {selectedSpreadsheetId && (
+                    <div className="px-3 py-2 text-xs text-muted-foreground border-t border-gray-100">
+                      Spreadsheet ID: <span className="font-mono">{selectedSpreadsheetId}</span>
+                    </div>
+                  )}
                 </div>
 
                 <div className="rounded-lg border border-gray-200">
-                  <div className="border-b border-gray-200 px-3 py-2">
+                  <div className="flex items-center justify-between border-b border-gray-200 px-3 py-2">
                     <ShadLabel className="text-xs uppercase tracking-wide text-muted-foreground">
                       Worksheets
                     </ShadLabel>
+                    {selectedSpreadsheetId && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        className="h-7 px-2 text-xs"
+                        onClick={() => loadWorksheetOptions(googleSheetsAiId, selectedSpreadsheetId)}
+                        disabled={googleSheetsLoadingOptions}
+                      >
+                        {googleSheetsLoadingOptions && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />}
+                        Refresh
+                      </Button>
+                    )}
                   </div>
                   <ScrollArea className="h-64">
                     <div className="divide-y">
@@ -1413,7 +1529,7 @@ export default function IntegrationsForm() {
 
                       {!selectedSpreadsheetId && (
                         <div className="px-4 py-6 text-center text-sm text-muted-foreground">
-                          Select a spreadsheet to view its worksheets.
+                          Pick a spreadsheet above to load its worksheets.
                         </div>
                       )}
 
