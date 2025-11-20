@@ -13,12 +13,15 @@ import {
     TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Plus, ArrowLeft, Send, Edit, Trash2, ExternalLink } from "lucide-react";
+import { Plus, ArrowLeft, Edit, Trash2, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 import Link from "next/link";
 import { format } from "date-fns";
 
+// Force dynamic rendering
+export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+export const revalidate = 0;
 
 interface Flow {
     id: string;
