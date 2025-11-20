@@ -18,6 +18,8 @@ import { toast } from "sonner";
 import Link from "next/link";
 import { format } from "date-fns";
 
+export const dynamic = 'force-dynamic';
+
 interface Flow {
     id: string;
     flow_id: string | null;
