@@ -535,24 +535,64 @@ export default function IntegrationsForm() {
 
   const handlePickerSelection = useCallback(
     (doc: any) => {
-      console.log("handlePickerSelection called with:", doc);
-      if (!doc) return;
+      console.log("=== handlePickerSelection called ===");
+      console.log("Raw doc object:", JSON.stringify(doc, null, 2));
+
+      if (!doc) {
+        console.warn("No document provided to handlePickerSelection");
+        return;
+      }
+
       const googleObj = window.google;
+      console.log("Google Picker constants available:", {
+        hasGoogle: !!googleObj,
+        hasPicker: !!googleObj?.picker,
+        hasDocument: !!googleObj?.picker?.Document
+      });
 
-      // Try to get fields using constants, fallback to direct properties
-      const docId = doc[googleObj?.picker?.Document?.ID] || doc.id;
-      const docName = doc[googleObj?.picker?.Document?.NAME] || doc.name;
-      const docUrl =
-        doc[googleObj?.picker?.Document?.URL] || doc.url || (docId ? `https://docs.google.com/spreadsheets/d/${docId}` : null);
+      // Try multiple methods to extract document data
+      let docId = null;
+      let docName = null;
+      let docUrl = null;
 
-      console.log("Extracted picker data:", { docId, docName, docUrl });
+      // Method 1: Using Google Picker constants
+      if (googleObj?.picker?.Document) {
+        docId = doc[googleObj.picker.Document.ID];
+        docName = doc[googleObj.picker.Document.NAME];
+        docUrl = doc[googleObj.picker.Document.URL];
+        console.log("Method 1 (constants):", { docId, docName, docUrl });
+      }
 
+      // Method 2: Direct property access (fallback)
+      if (!docId) docId = doc.id;
+      if (!docName) docName = doc.name || doc.title;
+      if (!docUrl) docUrl = doc.url;
+      console.log("After fallback:", { docId, docName, docUrl });
+
+      // Method 3: Construct URL from ID if not available
+      if (!docUrl && docId) {
+        docUrl = `https://docs.google.com/spreadsheets/d/${docId}`;
+        console.log("Constructed URL from ID:", docUrl);
+      }
+
+      if (!docId) {
+        console.error("Failed to extract document ID from picker response");
+        toast.error("Failed to get spreadsheet information");
+        return;
+      }
+
+      console.log("Final extracted data:", { docId, docName, docUrl });
+
+      // Update state
       setCreateNewSheet(false);
-      setSelectedSpreadsheetId(docId || null);
+      setSelectedSpreadsheetId(docId);
       setSelectedSpreadsheetName(docName || "Untitled spreadsheet");
       setSelectedSpreadsheetUrl(docUrl);
       setSelectedWorksheetId(null);
       setWorksheetOptions([]);
+
+      console.log("State updated, loading worksheets...");
+      toast.success(`Selected: ${docName || "Untitled spreadsheet"}`);
 
       if (googleSheetsAiId && docId) {
         loadWorksheetOptions(googleSheetsAiId, docId);
