@@ -72,6 +72,7 @@ export default function IntegrationsForm() {
   const [createNewSheet, setCreateNewSheet] = useState(false);
   const [pickerScriptsReady, setPickerScriptsReady] = useState(false);
   const [pickerLaunching, setPickerLaunching] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerError, setPickerError] = useState<string | null>(null);
   const [aiList, setAiList] = useState<Array<any>>([]);
   const [loading, setLoading] = useState(true);
@@ -645,23 +646,28 @@ export default function IntegrationsForm() {
             if (action === googleObj.picker.Action.PICKED) {
               const docs = data?.[googleObj.picker.Response.DOCUMENTS] || [];
               const doc = docs[0];
+              setPickerOpen(false); // Picker is closing
               handlePickerSelection(doc);
             } else if (action === googleObj.picker.Action.CANCEL) {
               console.log("Picker cancelled");
+              setPickerOpen(false); // Picker is closing
             }
           } catch (e) {
             console.error("Error in picker callback:", e);
             toast.error("Failed to process selection");
+            setPickerOpen(false); // Picker is closing
           }
         })
         .build();
 
+      setPickerOpen(true); // Picker is opening
       picker.setVisible(true);
     } catch (error) {
       console.error("Google Picker error", error);
       const message = error instanceof Error ? error.message : "Failed to launch Google Picker";
       setPickerError(message);
       toast.error(message);
+      setPickerOpen(false);
     } finally {
       setPickerLaunching(false);
     }
@@ -1425,15 +1431,16 @@ export default function IntegrationsForm() {
         <Dialog
           open={googleSheetsSelectionOpen}
           onOpenChange={setGoogleSheetsSelectionOpen}
+          modal={!pickerOpen}
         >
           <DialogContent
             className="max-w-2xl"
             onInteractOutside={(e) => {
-              // Prevent closing when clicking outside (e.g., when Google Picker opens)
+              // Always prevent closing on outside click to keep dialog open during the flow
               e.preventDefault();
             }}
             onEscapeKeyDown={(e) => {
-              // Prevent closing on ESC key
+              // Always prevent closing on ESC to avoid accidental closes
               e.preventDefault();
             }}
           >
