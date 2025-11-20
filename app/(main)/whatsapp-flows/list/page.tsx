@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -13,7 +13,7 @@ import {
     TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Plus, ArrowLeft, Edit, Trash2, ExternalLink } from "lucide-react";
+import { Plus, ArrowLeft, Edit, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import Link from "next/link";
 import { format } from "date-fns";
@@ -31,7 +31,7 @@ interface Flow {
     categories: string[];
 }
 
-export default function FlowsListPage() {
+function FlowsListContent() {
     const searchParams = useSearchParams();
     const router = useRouter();
     const ai_id = searchParams.get("ai_id");
@@ -49,56 +49,54 @@ export default function FlowsListPage() {
     }, [ai_id]);
 
     const loadFlows = async () => {
+        if (!ai_id) return;
+
         setLoading(true);
         try {
             const res = await fetch(`/api/whatsapp/flows/list?ai_id=${ai_id}`);
             const data = await res.json();
-            if (data.flows) {
-                setFlows(data.flows);
-            } else {
-                toast.error(data.error || "Failed to load flows");
-            }
-        } catch (e) {
+
+            if (!res.ok) throw new Error(data.error || "Failed to load flows");
+
+            setFlows(data.flows || []);
+        } catch (e: any) {
             console.error("Error loading flows:", e);
-            toast.error("Failed to load flows");
+            toast.error(e.message || "Failed to load flows");
         } finally {
             setLoading(false);
         }
     };
 
     const handleDelete = async (flowId: string) => {
-        if (!confirm("Are you sure you want to delete this flow? This cannot be undone.")) return;
+        if (!confirm("Are you sure you want to delete this flow?")) return;
 
         try {
             const res = await fetch("/api/whatsapp/flows/delete", {
                 method: "POST",
+                headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ flow_id: flowId }),
             });
+
             const data = await res.json();
-            if (data.success) {
-                toast.success("Flow deleted");
-                loadFlows();
-            } else {
-                toast.error(data.error || "Failed to delete flow");
-            }
-        } catch (e) {
-            toast.error("Error deleting flow");
+            if (!res.ok) throw new Error(data.error || "Failed to delete flow");
+
+            toast.success("Flow deleted successfully");
+            loadFlows();
+        } catch (e: any) {
+            console.error("Error deleting flow:", e);
+            toast.error(e.message || "Failed to delete flow");
         }
     };
 
-    const getStatusBadge = (status: string) => {
-        switch (status) {
-            case "PUBLISHED":
-                return <Badge className="bg-green-500">Published</Badge>;
-            case "DRAFT":
-                return <Badge variant="secondary">Draft</Badge>;
-            case "DEPRECATED":
-                return <Badge variant="destructive">Deprecated</Badge>;
-            case "SYNC_FAILED":
-                return <Badge variant="destructive">Sync Failed</Badge>;
-            default:
-                return <Badge variant="outline">{status}</Badge>;
-        }
+    const getStatusBadge = (status: Flow["status"]) => {
+        const variants: Record<Flow["status"], { variant: "default" | "secondary" | "destructive" | "outline"; label: string }> = {
+            DRAFT: { variant: "secondary", label: "Draft" },
+            PUBLISHED: { variant: "default", label: "Published" },
+            DEPRECATED: { variant: "destructive", label: "Deprecated" },
+            SYNC_FAILED: { variant: "destructive", label: "Sync Failed" },
+        };
+        const config = variants[status];
+        return <Badge variant={config.variant}>{config.label}</Badge>;
     };
 
     return (
@@ -200,5 +198,17 @@ export default function FlowsListPage() {
                 </CardContent>
             </Card>
         </div>
+    );
+}
+
+export default function FlowsListPage() {
+    return (
+        <Suspense fallback={
+            <div className="p-6 space-y-6 max-w-6xl mx-auto">
+                <div className="text-center py-10">Loading...</div>
+            </div>
+        }>
+            <FlowsListContent />
+        </Suspense>
     );
 }
