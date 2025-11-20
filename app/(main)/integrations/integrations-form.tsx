@@ -1321,7 +1321,9 @@ export default function IntegrationsForm() {
           <CardContent className="space-y-4 flex-1">
             <p className="text-sm text-muted-foreground leading-relaxed">
               {googleSheetsConnected
-                ? `Connected to ${googleSheetsInfo?.spreadsheet_name || "your spreadsheet"}. Leads will automatically sync.`
+                ? selectedSpreadsheetName && selectedSpreadsheetName !== googleSheetsInfo?.spreadsheet_name
+                  ? `Pending: ${selectedSpreadsheetName}. Click "Manage Sheets" to save your selection.`
+                  : `Connected to ${googleSheetsInfo?.spreadsheet_name || "your spreadsheet"}. Leads will automatically sync.`
                 : "Connect your Google Sheets to automatically sync leads as spreadsheet rows."}
             </p>
             <div className="space-y-4">
@@ -1351,15 +1353,22 @@ export default function IntegrationsForm() {
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">Spreadsheet</span>
                       <span className="text-sm font-semibold text-gray-900">
-                        {googleSheetsInfo?.spreadsheet_name || "Will create GrowBro Sales Leads"}
+                        {selectedSpreadsheetName || googleSheetsInfo?.spreadsheet_name || "Will create GrowBro Sales Leads"}
                       </span>
                     </div>
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">Worksheet</span>
                       <span className="text-sm font-semibold text-gray-900">
-                        {googleSheetsInfo?.worksheet_name || "Leads"}
+                        {worksheetOptions.find(w => w.id === selectedWorksheetId)?.title || googleSheetsInfo?.worksheet_name || "Leads"}
                       </span>
                     </div>
+                    {selectedSpreadsheetName && selectedSpreadsheetName !== googleSheetsInfo?.spreadsheet_name && (
+                      <div className="pt-2 border-t border-gray-200">
+                        <p className="text-xs text-amber-700 bg-amber-50 px-2 py-1 rounded">
+                          ⚠️ Pending changes - click "Save selection" to apply
+                        </p>
+                      </div>
+                    )}
                   </div>
                   <Button
                     variant="outline"
