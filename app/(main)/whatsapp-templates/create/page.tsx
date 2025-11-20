@@ -20,11 +20,18 @@ import { createClientComponentClient } from "@supabase/auth-helpers-nextjs";
 
 type TemplateCategory = "UTILITY" | "MARKETING" | "AUTHENTICATION";
 type TemplateType = "TEXT" | "IMAGE" | "VIDEO" | "DOCUMENT" | "LOCATION";
-type ButtonLayout = "NONE" | "QUICK_REPLY" | "CALL_TO_ACTION";
+type ButtonLayout = "NONE" | "QUICK_REPLY" | "CALL_TO_ACTION" | "FLOW";
 
 interface WhatsAppNumber {
   id: string;
   ai_name: string | null;
+}
+
+interface Flow {
+  id: string;
+  flow_id: string | null;
+  name: string;
+  status: string;
 }
 
 export default function CreateTemplatePage() {
@@ -53,6 +60,11 @@ export default function CreateTemplatePage() {
   const [ctaWebsiteEnabled, setCtaWebsiteEnabled] = useState(false);
   const [ctaWebsiteText, setCtaWebsiteText] = useState("");
   const [ctaWebsiteUrl, setCtaWebsiteUrl] = useState("");
+  const [flowButtonEnabled, setFlowButtonEnabled] = useState(false);
+  const [flowButtonText, setFlowButtonText] = useState("");
+  const [selectedFlowId, setSelectedFlowId] = useState("");
+  const [flows, setFlows] = useState<Flow[]>([]);
+  const [loadingFlows, setLoadingFlows] = useState(false);
   const [headerUploadLoading, setHeaderUploadLoading] = useState(false);
   const [headerUploadError, setHeaderUploadError] = useState<string | null>(null);
   const [headerMediaFileName, setHeaderMediaFileName] = useState<string | null>(null);
@@ -104,6 +116,34 @@ export default function CreateTemplatePage() {
   }, [templateType]);
 
   useEffect(() => {
+    const loadFlows = async () => {
+      if (!selectedAi) {
+        setFlows([]);
+        return;
+      }
+      setLoadingFlows(true);
+      try {
+        const res = await fetch(`/api/whatsapp/flows/list?ai_id=${selectedAi}`);
+        const data = await res.json();
+        if (data.success && data.flows) {
+          // Only show published flows
+          const publishedFlows = data.flows.filter((f: Flow) => f.status === "PUBLISHED");
+          setFlows(publishedFlows);
+        } else {
+          setFlows([]);
+        }
+      } catch (err) {
+        console.error("Error loading flows:", err);
+        setFlows([]);
+      } finally {
+        setLoadingFlows(false);
+      }
+    };
+
+    loadFlows();
+  }, [selectedAi]);
+
+  useEffect(() => {
     if (buttonLayout === "QUICK_REPLY") {
       setCtaPhoneEnabled(false);
       setCtaPhoneText("");
@@ -111,11 +151,25 @@ export default function CreateTemplatePage() {
       setCtaWebsiteEnabled(false);
       setCtaWebsiteText("");
       setCtaWebsiteUrl("");
+      setFlowButtonEnabled(false);
+      setFlowButtonText("");
+      setSelectedFlowId("");
       if (quickReplies.length === 0) {
         setQuickReplies([""]);
       }
     } else if (buttonLayout === "CALL_TO_ACTION") {
       setQuickReplies([""]);
+      setFlowButtonEnabled(false);
+      setFlowButtonText("");
+      setSelectedFlowId("");
+    } else if (buttonLayout === "FLOW") {
+      setQuickReplies([""]);
+      setCtaPhoneEnabled(false);
+      setCtaPhoneText("");
+      setCtaPhoneNumber("");
+      setCtaWebsiteEnabled(false);
+      setCtaWebsiteText("");
+      setCtaWebsiteUrl("");
     } else {
       setQuickReplies([""]);
       setCtaPhoneEnabled(false);
@@ -124,6 +178,9 @@ export default function CreateTemplatePage() {
       setCtaWebsiteEnabled(false);
       setCtaWebsiteText("");
       setCtaWebsiteUrl("");
+      setFlowButtonEnabled(false);
+      setFlowButtonText("");
+      setSelectedFlowId("");
     }
   }, [buttonLayout]);
 
@@ -393,6 +450,35 @@ export default function CreateTemplatePage() {
       }
 
       buttonsPayload = ctaButtons;
+    } else if (buttonLayout === "FLOW") {
+      if (!selectedFlowId) {
+        toast.error("Select a flow for the button");
+        return;
+      }
+
+      if (!flowButtonText.trim()) {
+        toast.error("Provide button text for the flow");
+        return;
+      }
+
+      if (flowButtonText.trim().length > 20) {
+        toast.error("Flow button text must be 20 characters or fewer");
+        return;
+      }
+
+      // Get the selected flow to retrieve its Meta flow_id
+      const selectedFlow = flows.find(f => f.id === selectedFlowId);
+      if (!selectedFlow || !selectedFlow.flow_id) {
+        toast.error("Selected flow is not properly synced to Meta");
+        return;
+      }
+
+      buttonsPayload = [{
+        type: "FLOW",
+        text: flowButtonText.trim(),
+        flow_id: selectedFlow.flow_id, // Use Meta's flow_id
+        navigate_screen: "SCREEN_0" // Default to first screen
+      }];
     }
 
     setCreating(true);
@@ -441,16 +527,16 @@ export default function CreateTemplatePage() {
 
   return (
     <div className="min-h-screen bg-white">
-      <Header 
-        title="Create WhatsApp Template" 
+      <Header
+        title="Create WhatsApp Template"
         description="Design your message template and submit for Meta approval"
         showTitleInHeader={false}
       />
-      
+
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-6 max-w-5xl">
         <div className="mb-4">
-          <Button 
-            variant="ghost" 
+          <Button
+            variant="ghost"
             onClick={() => router.push("/whatsapp-templates")}
             className="text-gray-600 hover:text-gray-900"
           >
@@ -614,12 +700,12 @@ export default function CreateTemplatePage() {
                   {templateType === "TEXT"
                     ? "Header text will be displayed at the top of your message"
                     : templateType === "IMAGE"
-                    ? "Provide a direct HTTPS URL to your image file (JPG/PNG)."
-                    : templateType === "VIDEO"
-                    ? "Provide a direct HTTPS URL to your video file (MP4)."
-                    : templateType === "DOCUMENT"
-                    ? "Provide a direct HTTPS URL to your document file (PDF)."
-                    : "Location headers are not yet supported."}
+                      ? "Provide a direct HTTPS URL to your image file (JPG/PNG)."
+                      : templateType === "VIDEO"
+                        ? "Provide a direct HTTPS URL to your video file (MP4)."
+                        : templateType === "DOCUMENT"
+                          ? "Provide a direct HTTPS URL to your document file (PDF)."
+                          : "Location headers are not yet supported."}
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -812,6 +898,10 @@ export default function CreateTemplatePage() {
                       <RadioGroupItem value="QUICK_REPLY" id="quick" />
                       <Label htmlFor="quick">Quick Reply (up to 3 responses)</Label>
                     </div>
+                    <div className="flex items-center space-x-2">
+                      <RadioGroupItem value="FLOW" id="flow" />
+                      <Label htmlFor="flow">Flow Button (Interactive Form)</Label>
+                    </div>
                   </div>
                 </RadioGroup>
 
@@ -926,19 +1016,63 @@ export default function CreateTemplatePage() {
                     </p>
                   </div>
                 )}
+
+                {buttonLayout === "FLOW" && (
+                  <div className="space-y-4 pt-3 border-t">
+                    <div className="space-y-3">
+                      <Label>Select Flow *</Label>
+                      <Select
+                        value={selectedFlowId}
+                        onValueChange={setSelectedFlowId}
+                        disabled={loadingFlows || flows.length === 0}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder={loadingFlows ? "Loading flows..." : flows.length === 0 ? "No published flows available" : "Select a flow"} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {flows.map(flow => (
+                            <SelectItem key={flow.id} value={flow.id}>
+                              {flow.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      {flows.length === 0 && !loadingFlows && (
+                        <p className="text-xs text-amber-600">
+                          No published flows found. Create and publish a flow first.
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label>Button Text *</Label>
+                      <Input
+                        placeholder="e.g., Book Now, Fill Form, Get Started"
+                        value={flowButtonText}
+                        onChange={(e) => setFlowButtonText(e.target.value)}
+                        maxLength={20}
+                      />
+                      <p className="text-xs text-gray-500">{flowButtonText.length}/20 characters</p>
+                    </div>
+
+                    <p className="text-xs text-gray-500">
+                      When users tap this button, the selected Flow will open as an interactive form within WhatsApp.
+                    </p>
+                  </div>
+                )}
               </CardContent>
             </Card>
 
             {/* Submit Button */}
             <div className="flex justify-end gap-3">
-              <Button 
-                variant="outline" 
+              <Button
+                variant="outline"
                 onClick={() => router.push("/whatsapp-templates")}
                 disabled={creating}
               >
                 Cancel
               </Button>
-              <Button 
+              <Button
                 onClick={handleSubmit}
                 disabled={creating}
                 className="bg-emerald-600 hover:bg-emerald-700"

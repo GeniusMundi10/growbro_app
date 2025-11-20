@@ -1,0 +1,149 @@
+import { create } from 'zustand';
+import { v4 as uuidv4 } from 'uuid';
+import { FlowState, FlowScreen, FlowComponent, ComponentType } from './types';
+
+const INITIAL_SCREEN: FlowScreen = {
+    id: 'WELCOME',
+    title: 'Welcome',
+    terminal: false,
+    success: true,
+    layout: 'SingleColumnLayout',
+    components: [
+        {
+            id: uuidv4(),
+            type: 'TextHeading',
+            props: { text: 'Welcome to our Flow' }
+        },
+        {
+            id: uuidv4(),
+            type: 'TextBody',
+            props: { text: 'Please complete the form below.' }
+        },
+        {
+            id: uuidv4(),
+            type: 'Footer',
+            props: { label: 'Start', 'on-click-action': { name: 'data_exchange', payload: {} } }
+        }
+    ]
+};
+
+export const useFlowStore = create<FlowState>((set) => ({
+    screens: [INITIAL_SCREEN],
+    currentScreenId: 'WELCOME',
+    selectedComponentId: null,
+    flowName: 'New Flow',
+    categories: ['OTHER'],
+
+    setFlowName: (name) => set({ flowName: name }),
+
+    addScreen: () => set((state) => {
+        const newId = `SCREEN_${state.screens.length + 1}`;
+        const newScreen: FlowScreen = {
+            id: newId,
+            title: `Screen ${state.screens.length + 1}`,
+            terminal: false,
+            success: true,
+            layout: 'SingleColumnLayout',
+            components: []
+        };
+        return {
+            screens: [...state.screens, newScreen],
+            currentScreenId: newId,
+            selectedComponentId: null
+        };
+    }),
+
+    deleteScreen: (id) => set((state) => {
+        if (state.screens.length <= 1) return state; // Can't delete last screen
+        const newScreens = state.screens.filter(s => s.id !== id);
+        return {
+            screens: newScreens,
+            currentScreenId: state.currentScreenId === id ? newScreens[0].id : state.currentScreenId,
+            selectedComponentId: null
+        };
+    }),
+
+    selectScreen: (id) => set({ currentScreenId: id, selectedComponentId: null }),
+
+    selectComponent: (id) => set({ selectedComponentId: id }),
+
+    updateScreen: (id, updates) => set((state) => ({
+        screens: state.screens.map(s => s.id === id ? { ...s, ...updates } : s)
+    })),
+
+    addComponent: (screenId, type) => set((state) => {
+        const newComponent: FlowComponent = {
+            id: uuidv4(),
+            type,
+            props: getDefaultProps(type)
+        };
+        return {
+            screens: state.screens.map(s => {
+                if (s.id === screenId) {
+                    return { ...s, components: [...s.components, newComponent] };
+                }
+                return s;
+            })
+        };
+    }),
+
+    deleteComponent: (screenId, componentId) => set((state) => ({
+        screens: state.screens.map(s => {
+            if (s.id === screenId) {
+                return { ...s, components: s.components.filter(c => c.id !== componentId) };
+            }
+            return s;
+        })
+    })),
+
+    updateComponent: (screenId, componentId, props) => set((state) => ({
+        screens: state.screens.map(s => {
+            if (s.id === screenId) {
+                return {
+                    ...s,
+                    components: s.components.map(c =>
+                        c.id === componentId ? { ...c, props: { ...c.props, ...props } } : c
+                    )
+                };
+            }
+            return s;
+        })
+    })),
+
+    moveComponent: (screenId, componentId, direction) => set((state) => ({
+        screens: state.screens.map(s => {
+            if (s.id === screenId) {
+                const index = s.components.findIndex(c => c.id === componentId);
+                if (index === -1) return s;
+                if (direction === 'up' && index === 0) return s;
+                if (direction === 'down' && index === s.components.length - 1) return s;
+
+                const newComponents = [...s.components];
+                const swapIndex = direction === 'up' ? index - 1 : index + 1;
+                [newComponents[index], newComponents[swapIndex]] = [newComponents[swapIndex], newComponents[index]];
+
+                return { ...s, components: newComponents };
+            }
+            return s;
+        })
+    })),
+
+    loadState: (newState) => set((state) => ({ ...state, ...newState }))
+}));
+
+function getDefaultProps(type: ComponentType): Record<string, any> {
+    const uniqueId = Date.now().toString().slice(-6);
+    switch (type) {
+        case 'TextHeading': return { text: 'Heading' };
+        case 'TextBody': return { text: 'Body text' };
+        case 'TextCaption': return { text: 'Caption text' };
+        case 'TextInput': return { label: 'Label', name: `field_${uniqueId}`, required: true, 'input-type': 'text' };
+        case 'TextArea': return { label: 'Label', name: `field_${uniqueId}`, required: true };
+        case 'CheckboxGroup': return { label: 'Select options', name: `field_${uniqueId}`, required: true, 'min-selected-items': 1, 'max-selected-items': 2, options: [{ id: 'opt1', title: 'Option 1' }] };
+        case 'RadioButtonsGroup': return { label: 'Select one', name: `field_${uniqueId}`, required: true, options: [{ id: 'opt1', title: 'Option 1' }] };
+        case 'Dropdown': return { label: 'Select one', name: `field_${uniqueId}`, required: true, options: [{ id: 'opt1', title: 'Option 1' }] };
+        case 'Footer': return { label: 'Continue', 'on-click-action': { name: 'data_exchange', payload: {} } };
+        case 'OptIn': return { label: 'I agree to terms', name: `opt_in_${uniqueId}`, required: true };
+        default: return {};
+    }
+}

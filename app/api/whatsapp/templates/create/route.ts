@@ -126,7 +126,7 @@ const uploadHeaderMediaAttachment = async (
 export async function POST(req: NextRequest) {
   const supabase = createRouteHandlerClient({ cookies });
   const { data: { user } } = await supabase.auth.getUser();
-  
+
   if (!user) {
     return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
   }
@@ -323,6 +323,18 @@ export async function POST(req: NextRequest) {
               type: "URL",
               text: btn.text,
               url: btn.url
+            });
+          }
+        });
+      } else if (button_type === "FLOW") {
+        buttons.forEach((btn: any) => {
+          const normalizedType = (btn?.type || "").toUpperCase();
+          if (normalizedType === "FLOW" && btn?.text && btn?.flow_id) {
+            buttonComponent.buttons.push({
+              type: "FLOW",
+              text: btn.text,
+              flow_id: btn.flow_id,
+              navigate_screen: btn.navigate_screen || "SCREEN_0"
             });
           }
         });
