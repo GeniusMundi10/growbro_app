@@ -1387,26 +1387,14 @@ export default function IntegrationsForm() {
               {aiList.length > 0 ? (
                 <div className="flex gap-2">
                   {googleSheetsConnected ? (
-                    <>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="flex-1"
-                        onClick={openSheetsSelection}
-                        disabled={googleSheetsLoadingOptions}
-                      >
-                        {googleSheetsLoadingOptions && <Loader2 className="h-4 w-4 animate-spin" />}
-                        Manage Sheets
-                      </Button>
-                      <Button
-                        variant="destructive"
-                        size="sm"
-                        className="flex-1"
-                        onClick={handleDisconnectGoogleSheets}
-                      >
-                        Disconnect
-                      </Button>
-                    </>
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      className="flex-1"
+                      onClick={handleDisconnectGoogleSheets}
+                    >
+                      Disconnect
+                    </Button>
                   ) : (
                     <Button
                       onClick={handleConnectGoogleSheets}
@@ -1434,8 +1422,21 @@ export default function IntegrationsForm() {
           </CardContent>
         </Card>
 
-        <Dialog open={googleSheetsSelectionOpen} onOpenChange={setGoogleSheetsSelectionOpen}>
-          <DialogContent className="max-w-2xl">
+        <Dialog
+          open={googleSheetsSelectionOpen}
+          onOpenChange={setGoogleSheetsSelectionOpen}
+        >
+          <DialogContent
+            className="max-w-2xl"
+            onInteractOutside={(e) => {
+              // Prevent closing when clicking outside (e.g., when Google Picker opens)
+              e.preventDefault();
+            }}
+            onEscapeKeyDown={(e) => {
+              // Prevent closing on ESC key
+              e.preventDefault();
+            }}
+          >
             <DialogHeader className="space-y-1">
               <DialogTitle>Select Google Sheet</DialogTitle>
               <DialogDescription>
