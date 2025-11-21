@@ -106,6 +106,48 @@ const ScreenNode = ({ data, selected }: NodeProps<FlowScreen>) => {
                                 )}
                             </div>
 
+                            {/* Actions Overlay */}
+                            <div className={cn(
+                                "absolute top-1 right-1 flex gap-1 bg-white shadow-sm rounded-md border p-0.5 z-10",
+                                selectedComponentId === comp.id ? "opacity-100" : "opacity-0 group-hover:opacity-100 transition-opacity"
+                            )}>
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-5 w-5"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        moveComponent(data.id, comp.id, 'up');
+                                    }}
+                                    disabled={index === 0}
+                                >
+                                    <ArrowUp className="h-3 w-3" />
+                                </Button>
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-5 w-5"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        moveComponent(data.id, comp.id, 'down');
+                                    }}
+                                    disabled={index === data.components.length - 1}
+                                >
+                                    <ArrowDown className="h-3 w-3" />
+                                </Button>
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-5 w-5 text-red-500 hover:text-red-600 hover:bg-red-50"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        deleteComponent(data.id, comp.id);
+                                    }}
+                                >
+                                    <Trash2 className="h-3 w-3" />
+                                </Button>
+                            </div>
+
                             {/* Output Handle for Navigation */}
                             {/* Only show handle if component can trigger navigation */}
                             {/* For now, let's assume Footer and maybe others can navigate */}
