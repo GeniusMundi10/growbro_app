@@ -143,13 +143,152 @@ export const PropertiesPanel: React.FC = () => {
                 )}
 
                 {selectedComponent.type === 'Footer' && (
-                    <div className="space-y-2">
-                        <Label>Button Label</Label>
-                        <Input
-                            value={selectedComponent.props.label || ''}
-                            onChange={(e) => handleChange('label', e.target.value)}
-                        />
-                    </div>
+                    <>
+                        <div className="space-y-2">
+                            <Label>Button Label</Label>
+                            <Input
+                                value={selectedComponent.props.label || ''}
+                                onChange={(e) => handleChange('label', e.target.value)}
+                            />
+                        </div>
+
+                        <div className="space-y-2">
+                            <Label>Action Type</Label>
+                            <select
+                                className="w-full border rounded-md p-2 text-sm"
+                                value={selectedComponent.props['on-click-action']?.name || 'complete'}
+                                onChange={(e) => {
+                                    const currentAction = selectedComponent.props['on-click-action'] || {};
+                                    const newAction = { ...currentAction, name: e.target.value };
+
+                                    // Set default values based on action type
+                                    if (e.target.value === 'navigate') {
+                                        newAction.next = { type: 'screen', name: screens[0]?.id || 'WELCOME' };
+                                        newAction.payload = {};
+                                    } else if (e.target.value === 'complete' || e.target.value === 'data_exchange') {
+                                        newAction.payload = {};
+                                        delete newAction.next;
+                                    }
+
+                                    handleChange('on-click-action', newAction);
+                                }}
+                            >
+                                <option value="complete">Complete (End Flow)</option>
+                                <option value="navigate">Navigate to Screen</option>
+                                <option value="data_exchange">Data Exchange</option>
+                            </select>
+                        </div>
+
+                        {selectedComponent.props['on-click-action']?.name === 'navigate' && (
+                            <div className="space-y-2">
+                                <Label>Target Screen</Label>
+                                <select
+                                    className="w-full border rounded-md p-2 text-sm"
+                                    value={selectedComponent.props['on-click-action']?.next?.name || ''}
+                                    onChange={(e) => {
+                                        const currentAction = selectedComponent.props['on-click-action'] || {};
+                                        const newAction = {
+                                            ...currentAction,
+                                            next: { type: 'screen', name: e.target.value }
+                                        };
+                                        handleChange('on-click-action', newAction);
+                                    }}
+                                >
+                                    <option value="">Select screen...</option>
+                                    {screens.map(screen => (
+                                        <option key={screen.id} value={screen.id}>
+                                            {screen.title} ({screen.id})
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                        )}
+                    </>
+                )}
+
+                {selectedComponent.type === 'EmbeddedLink' && (
+                    <>
+                        <div className="space-y-2">
+                            <Label>Link Text</Label>
+                            <Input
+                                value={selectedComponent.props.text || ''}
+                                onChange={(e) => handleChange('text', e.target.value)}
+                                placeholder="Click here"
+                            />
+                        </div>
+
+                        <div className="space-y-2">
+                            <Label>Action Type</Label>
+                            <select
+                                className="w-full border rounded-md p-2 text-sm"
+                                value={selectedComponent.props['on-click-action']?.name || 'navigate'}
+                                onChange={(e) => {
+                                    const currentAction = selectedComponent.props['on-click-action'] || {};
+                                    const newAction = { ...currentAction, name: e.target.value };
+
+                                    // Set default values based on action type
+                                    if (e.target.value === 'navigate') {
+                                        newAction.next = { type: 'screen', name: screens[0]?.id || 'WELCOME' };
+                                        newAction.payload = {};
+                                    } else if (e.target.value === 'data_exchange') {
+                                        newAction.payload = {};
+                                        delete newAction.next;
+                                        delete newAction.url;
+                                    } else if (e.target.value === 'open_url') {
+                                        newAction.url = 'https://';
+                                        delete newAction.next;
+                                        delete newAction.payload;
+                                    }
+
+                                    handleChange('on-click-action', newAction);
+                                }}
+                            >
+                                <option value="navigate">Navigate to Screen</option>
+                                <option value="data_exchange">Data Exchange</option>
+                                <option value="open_url">Open URL</option>
+                            </select>
+                        </div>
+
+                        {selectedComponent.props['on-click-action']?.name === 'navigate' && (
+                            <div className="space-y-2">
+                                <Label>Target Screen</Label>
+                                <select
+                                    className="w-full border rounded-md p-2 text-sm"
+                                    value={selectedComponent.props['on-click-action']?.next?.name || ''}
+                                    onChange={(e) => {
+                                        const currentAction = selectedComponent.props['on-click-action'] || {};
+                                        const newAction = {
+                                            ...currentAction,
+                                            next: { type: 'screen', name: e.target.value }
+                                        };
+                                        handleChange('on-click-action', newAction);
+                                    }}
+                                >
+                                    <option value="">Select screen...</option>
+                                    {screens.map(screen => (
+                                        <option key={screen.id} value={screen.id}>
+                                            {screen.title} ({screen.id})
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                        )}
+
+                        {selectedComponent.props['on-click-action']?.name === 'open_url' && (
+                            <div className="space-y-2">
+                                <Label>URL</Label>
+                                <Input
+                                    value={selectedComponent.props['on-click-action']?.url || ''}
+                                    onChange={(e) => {
+                                        const currentAction = selectedComponent.props['on-click-action'] || {};
+                                        const newAction = { ...currentAction, url: e.target.value };
+                                        handleChange('on-click-action', newAction);
+                                    }}
+                                    placeholder="https://example.com"
+                                />
+                            </div>
+                        )}
+                    </>
                 )}
 
                 {selectedComponent.type === 'OptIn' && (
