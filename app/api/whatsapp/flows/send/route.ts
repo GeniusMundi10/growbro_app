@@ -20,7 +20,7 @@ export async function POST(req: NextRequest) {
             phone_number, // Accept both for backward compatibility
             flow_id,
             flow_cta = "Open", // Default value
-            mode = "published",
+            mode, // No default - will be determined by flow status
             header_text,
             body_text,
             footer_text,
