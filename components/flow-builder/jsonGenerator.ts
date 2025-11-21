@@ -45,7 +45,7 @@ const COMPONENT_ALLOWED_PROPS: Record<string, string[]> = {
     'Footer': ['type', 'label', 'left-caption', 'center-caption', 'right-caption', 'enabled', 'on-click-action'],
     'OptIn': ['type', 'label', 'name', 'required', 'visible', 'enabled', 'init-value', 'error-message'],
     'EmbeddedLink': ['type', 'text', 'on-click-action', 'visible'],
-    'NavigationList': ['type', 'label', 'description', 'list-items'],
+    'NavigationList': ['type', 'name', 'label', 'description', 'list-items'],
     'Image': ['type', 'src', 'width', 'height', 'scale-type', 'aspect-ratio', 'alt-text'],
 };
 
@@ -77,9 +77,20 @@ export function generateFlowJSON(state: FlowState): MetaFlowJSON {
         state.screens.forEach(screen => {
             const destinations: string[] = [];
             screen.components.forEach(comp => {
+                // Standard component navigation
                 const action = comp.props['on-click-action'];
                 if (action && action.name === 'navigate' && action.next && action.next.name) {
                     destinations.push(action.next.name);
+                }
+
+                // NavigationList item navigation
+                if (comp.type === 'NavigationList' && comp.props['list-items']) {
+                    comp.props['list-items'].forEach((item: any) => {
+                        const itemAction = item['on-click-action'];
+                        if (itemAction && itemAction.name === 'navigate' && itemAction.next && itemAction.next.name) {
+                            destinations.push(itemAction.next.name);
+                        }
+                    });
                 }
             });
             if (destinations.length > 0) {
@@ -132,6 +143,27 @@ function mapComponentToMeta(component: FlowComponent): MetaComponent {
             name: 'complete',
             payload: {}
         };
+    }
+
+    // Special handling for NavigationList
+    if (type === 'NavigationList') {
+        // Ensure name exists (required by Meta)
+        if (!metaComp.name) {
+            metaComp.name = `nav_list_${Math.random().toString(36).substr(2, 9)}`;
+        }
+
+        // Clean up list items
+        if (metaComp['list-items'] && Array.isArray(metaComp['list-items'])) {
+            metaComp['list-items'] = metaComp['list-items'].map((item: any) => {
+                const newItem = { ...item };
+                // Remove empty description
+                if (newItem['main-content'] && (newItem['main-content'].description === '' || newItem['main-content'].description === undefined)) {
+                    const { description, ...restMainContent } = newItem['main-content'];
+                    newItem['main-content'] = restMainContent;
+                }
+                return newItem;
+            });
+        }
     }
 
     return metaComp;
