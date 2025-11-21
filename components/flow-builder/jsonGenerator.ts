@@ -10,7 +10,7 @@ interface MetaScreen {
     id: string;
     title: string;
     terminal: boolean;
-    success: boolean;
+    success?: boolean;
     data: Record<string, any>;
     layout: {
         type: string;
@@ -32,17 +32,25 @@ interface MetaComponent {
 }
 
 export function generateFlowJSON(state: FlowState): MetaFlowJSON {
-    const screens: MetaScreen[] = state.screens.map(screen => ({
-        id: screen.id,
-        title: screen.title,
-        terminal: screen.terminal,
-        success: screen.success,
-        data: {},
-        layout: {
-            type: screen.layout,
-            children: screen.components.map(comp => mapComponentToMeta(comp))
+    const screens: MetaScreen[] = state.screens.map(screen => {
+        const screenData: MetaScreen = {
+            id: screen.id,
+            title: screen.title,
+            terminal: screen.terminal,
+            data: {},
+            layout: {
+                type: screen.layout,
+                children: screen.components.map(comp => mapComponentToMeta(comp))
+            }
+        };
+
+        // Only include success property on terminal screens
+        if (screen.terminal) {
+            screenData.success = screen.success;
         }
-    }));
+
+        return screenData;
+    });
 
     // Auto-generate routing model if multiple screens exist
     // This is a simplified routing model where each screen leads to the next one sequentially

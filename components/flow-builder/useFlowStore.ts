@@ -39,12 +39,14 @@ export const useFlowStore = create<FlowState>((set) => ({
     setFlowName: (name) => set({ flowName: name }),
 
     addScreen: () => set((state) => {
-        const newId = `SCREEN_${state.screens.length + 1}`;
+        const screenCount = state.screens.length;
+        const screenNames = ['WELCOME', 'SCREEN_ONE', 'SCREEN_TWO', 'SCREEN_THREE', 'SCREEN_FOUR', 'SCREEN_FIVE', 'SCREEN_SIX', 'SCREEN_SEVEN', 'SCREEN_EIGHT', 'SCREEN_NINE', 'SCREEN_TEN'];
+        const newId = screenNames[screenCount] || `SCREEN_${screenCount}`;
         const newScreen: FlowScreen = {
             id: newId,
             title: `Screen ${state.screens.length + 1}`,
             terminal: false,
-            success: true,
+            success: false,
             layout: 'SingleColumnLayout',
             components: [],
             x: 100 + (state.screens.length * 50),
