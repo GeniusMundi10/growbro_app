@@ -23,7 +23,8 @@ const VALID_COMPONENT_TYPES = [
     "Dropdown",
     "DatePicker",
     "Image",
-    "EmbeddedLink"
+    "EmbeddedLink",
+    "NavigationList"
 ];
 
 const VALID_LAYOUT_TYPES = ["SingleColumnLayout"];
@@ -216,6 +217,22 @@ function validateComponent(component: any, componentPrefix: string, errors: stri
             }
             if (!component["on-click-action"]) {
                 errors.push(`${componentPrefix}: EmbeddedLink missing required 'on-click-action' field`);
+            }
+            break;
+
+        case "NavigationList":
+            if (!component["list-items"] || !Array.isArray(component["list-items"])) {
+                errors.push(`${componentPrefix}: NavigationList missing required 'list-items' array`);
+            } else {
+                // Validate list items
+                component["list-items"].forEach((item: any, idx: number) => {
+                    if (!item["main-content"] || !item["main-content"].title) {
+                        errors.push(`${componentPrefix}, Item ${idx}: Missing required 'title'`);
+                    }
+                    if (item["on-click-action"]) {
+                        validateAction(item["on-click-action"], `${componentPrefix}, Item ${idx}`, errors, warnings);
+                    }
+                });
             }
             break;
     }
