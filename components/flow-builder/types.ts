@@ -23,6 +23,8 @@ export interface FlowScreen {
     terminal: boolean;
     success: boolean;
     layout: 'SingleColumnLayout'; // Only one supported for now
+    x?: number;
+    y?: number;
 }
 
 export interface FlowState {
@@ -39,6 +41,7 @@ export interface FlowState {
     selectScreen: (id: string) => void;
     selectComponent: (id: string | null) => void;
     updateScreen: (id: string, updates: Partial<FlowScreen>) => void;
+    updateScreenPosition: (id: string, x: number, y: number) => void;
 
     addComponent: (screenId: string, type: ComponentType) => void;
     deleteComponent: (screenId: string, componentId: string) => void;

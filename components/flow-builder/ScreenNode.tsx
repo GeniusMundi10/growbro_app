@@ -1,0 +1,127 @@
+import React, { memo } from 'react';
+import { Handle, Position, NodeProps } from 'reactflow';
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useFlowStore } from './useFlowStore';
+import { cn } from "@/lib/utils";
+import { FlowScreen } from './types';
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Trash2, ArrowUp, ArrowDown, Settings, Copy } from 'lucide-react';
+
+// Custom Node Component
+const ScreenNode = ({ data, selected }: NodeProps<FlowScreen>) => {
+    const {
+        currentScreenId,
+        selectedComponentId,
+        selectScreen,
+        selectComponent,
+        deleteComponent,
+        moveComponent
+    } = useFlowStore();
+
+    const isSelected = currentScreenId === data.id;
+
+    return (
+        <div
+            className={cn(
+                "w-[350px] bg-white rounded-lg shadow-md border-2 transition-all",
+                isSelected ? "border-primary ring-2 ring-primary/20" : "border-slate-200 hover:border-primary/50"
+            )}
+            onClick={(e) => {
+                e.stopPropagation(); // Prevent canvas click
+                selectScreen(data.id);
+            }}
+        >
+            {/* Input Handle for incoming connections */}
+            <Handle
+                type="target"
+                position={Position.Left}
+                className="w-4 h-4 !bg-slate-400 !border-2 !border-white"
+            />
+
+            {/* Header */}
+            <div className="p-3 border-b bg-slate-50 rounded-t-lg flex items-center justify-between">
+                <div>
+                    <h3 className="font-semibold text-sm">{data.title}</h3>
+                    <p className="text-xs text-muted-foreground">ID: {data.id}</p>
+                </div>
+                {data.terminal && (
+                    <span className="bg-red-100 text-red-700 px-2 py-0.5 rounded text-[10px] font-medium">
+                        Terminal
+                    </span>
+                )}
+            </div>
+
+            {/* Body - Component List */}
+            <div className="p-2 space-y-2 min-h-[100px]">
+                {data.components.length === 0 ? (
+                    <div className="text-center py-8 text-xs text-slate-400 border-2 border-dashed rounded">
+                        Empty Screen
+                    </div>
+                ) : (
+                    data.components.map((comp, index) => (
+                        <div
+                            key={comp.id}
+                            className={cn(
+                                "relative group border rounded p-2 text-sm bg-white transition-colors cursor-pointer",
+                                selectedComponentId === comp.id ? "border-primary bg-primary/5" : "hover:border-primary/30"
+                            )}
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                selectComponent(comp.id);
+                                selectScreen(data.id); // Ensure screen is selected too
+                            }}
+                        >
+                            {/* Component Content Preview */}
+                            <div className="pr-6">
+                                {comp.type === 'TextHeading' && <span className="font-bold block truncate">{comp.props.text}</span>}
+                                {comp.type === 'TextBody' && <span className="block truncate text-slate-600">{comp.props.text}</span>}
+                                {comp.type === 'TextCaption' && <span className="block truncate text-xs text-slate-500">{comp.props.text}</span>}
+
+                                {(comp.type === 'TextInput' || comp.type === 'TextArea') && (
+                                    <div className="flex items-center gap-2">
+                                        <span className="text-xs font-medium bg-slate-100 px-1 rounded">Input</span>
+                                        <span className="truncate">{comp.props.label}</span>
+                                    </div>
+                                )}
+
+                                {(comp.type === 'CheckboxGroup' || comp.type === 'RadioButtonsGroup' || comp.type === 'Dropdown') && (
+                                    <div className="flex items-center gap-2">
+                                        <span className="text-xs font-medium bg-slate-100 px-1 rounded">Select</span>
+                                        <span className="truncate">{comp.props.label}</span>
+                                    </div>
+                                )}
+
+                                {comp.type === 'Footer' && (
+                                    <div className="flex items-center justify-between">
+                                        <span className="font-medium text-primary">{comp.props.label}</span>
+                                    </div>
+                                )}
+
+                                {comp.type === 'OptIn' && (
+                                    <div className="flex items-center gap-2">
+                                        <div className="w-3 h-3 border rounded" />
+                                        <span className="truncate">{comp.props.label}</span>
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Output Handle for Navigation */}
+                            {/* Only show handle if component can trigger navigation */}
+                            {/* For now, let's assume Footer and maybe others can navigate */}
+                            {/* Ideally we check if 'on-click-action' is 'navigate' or 'data_exchange' */}
+                            <Handle
+                                type="source"
+                                position={Position.Right}
+                                id={comp.id}
+                                className="w-3 h-3 !bg-primary !border-2 !border-white -right-[9px]"
+                            />
+                        </div>
+                    ))
+                )}
+            </div>
+        </div>
+    );
+};
+
+export default memo(ScreenNode);

@@ -24,7 +24,9 @@ const INITIAL_SCREEN: FlowScreen = {
             type: 'Footer',
             props: { label: 'Start', 'on-click-action': { name: 'data_exchange', payload: {} } }
         }
-    ]
+    ],
+    x: 100,
+    y: 100
 };
 
 export const useFlowStore = create<FlowState>((set) => ({
@@ -44,7 +46,9 @@ export const useFlowStore = create<FlowState>((set) => ({
             terminal: false,
             success: true,
             layout: 'SingleColumnLayout',
-            components: []
+            components: [],
+            x: 100 + (state.screens.length * 50),
+            y: 100 + (state.screens.length * 50)
         };
         return {
             screens: [...state.screens, newScreen],
@@ -69,6 +73,10 @@ export const useFlowStore = create<FlowState>((set) => ({
 
     updateScreen: (id, updates) => set((state) => ({
         screens: state.screens.map(s => s.id === id ? { ...s, ...updates } : s)
+    })),
+
+    updateScreenPosition: (id, x, y) => set((state) => ({
+        screens: state.screens.map(s => s.id === id ? { ...s, x, y } : s)
     })),
 
     addComponent: (screenId, type) => set((state) => {

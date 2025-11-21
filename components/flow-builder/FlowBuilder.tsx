@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { useFlowStore } from './useFlowStore';
 import { ComponentToolbox } from './ComponentToolbox';
-import { ScreenEditor } from './ScreenEditor';
+import { FlowCanvas } from './FlowCanvas';
 import { PropertiesPanel } from './PropertiesPanel';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -86,7 +86,8 @@ export const FlowBuilder: React.FC = () => {
                 deleteComponent: () => { },
                 updateComponent: () => { },
                 moveComponent: () => { },
-                loadState: () => { }
+                loadState: () => { },
+                updateScreenPosition: () => { }
             });
 
             const builderState = {
@@ -336,7 +337,7 @@ export const FlowBuilder: React.FC = () => {
             {/* Main Content */}
             <div className="flex flex-1 overflow-hidden">
                 <ComponentToolbox />
-                <ScreenEditor />
+                <FlowCanvas />
                 <PropertiesPanel />
             </div>
         </div>
