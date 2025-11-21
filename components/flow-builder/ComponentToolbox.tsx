@@ -10,7 +10,8 @@ import {
     MousePointerClick,
     FileText,
     Heading,
-    Text
+    Text,
+    Image as ImageIcon
 } from 'lucide-react';
 import { ComponentType } from './types';
 import { useFlowStore } from './useFlowStore';
@@ -102,6 +103,18 @@ export const ComponentToolbox: React.FC = () => {
                             label="Dropdown"
                             icon={<ChevronDown className="h-4 w-4" />}
                             onClick={() => handleAdd('Dropdown')}
+                        />
+                    </div>
+                </div>
+
+                <div>
+                    <h4 className="text-xs font-medium mb-2 text-muted-foreground">Media</h4>
+                    <div className="space-y-2">
+                        <ToolboxItem
+                            type="Image"
+                            label="Image"
+                            icon={<ImageIcon className="h-4 w-4" />}
+                            onClick={() => handleAdd('Image')}
                         />
                     </div>
                 </div>

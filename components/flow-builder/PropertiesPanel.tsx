@@ -576,6 +576,39 @@ export const PropertiesPanel: React.FC = () => {
                         </div>
                     </>
                 )}
+
+                {selectedComponent.type === 'Image' && (
+                    <>
+                        <div className="space-y-2">
+                            <Label>Image URL</Label>
+                            <Input
+                                value={selectedComponent.props.src || ''}
+                                onChange={(e) => handleChange('src', e.target.value)}
+                                placeholder="https://example.com/image.jpg"
+                            />
+                            <p className="text-[10px] text-muted-foreground">Must be a direct HTTPS link (JPG/PNG)</p>
+                        </div>
+                        <div className="space-y-2">
+                            <Label>Height (px)</Label>
+                            <Input
+                                type="number"
+                                value={selectedComponent.props.height || ''}
+                                onChange={(e) => handleChange('height', parseInt(e.target.value))}
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <Label>Scale Type</Label>
+                            <select
+                                className="w-full border rounded-md p-2 text-sm"
+                                value={selectedComponent.props['scale-type'] || 'cover'}
+                                onChange={(e) => handleChange('scale-type', e.target.value)}
+                            >
+                                <option value="cover">Cover (Fill)</option>
+                                <option value="contain">Contain (Fit)</option>
+                            </select>
+                        </div>
+                    </>
+                )}
             </div>
         </div>
     );

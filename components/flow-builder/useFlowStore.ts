@@ -173,6 +173,11 @@ function getDefaultProps(type: ComponentType): Record<string, any> {
         };
         case 'Footer': return { label: 'Continue', 'on-click-action': { name: 'complete', payload: {} } };
         case 'OptIn': return { label: 'I agree to terms', name: `opt_in_${uniqueId}`, required: true };
+        case 'Image': return {
+            src: 'https://placehold.co/600x400',
+            height: 200,
+            'scale-type': 'cover'
+        };
         default: return {};
     }
 }
