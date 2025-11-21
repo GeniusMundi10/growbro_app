@@ -110,6 +110,12 @@ export const ComponentToolbox: React.FC = () => {
                     <h4 className="text-xs font-medium mb-2 text-muted-foreground">Actions</h4>
                     <div className="space-y-2">
                         <ToolboxItem
+                            type="EmbeddedLink"
+                            label="Clickable Link"
+                            icon={<MousePointerClick className="h-4 w-4" />}
+                            onClick={() => handleAdd('EmbeddedLink')}
+                        />
+                        <ToolboxItem
                             type="Footer"
                             label="Footer / Button"
                             icon={<MousePointerClick className="h-4 w-4" />}

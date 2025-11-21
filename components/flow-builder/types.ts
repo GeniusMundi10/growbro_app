@@ -7,6 +7,7 @@ export type ComponentType =
     | 'CheckboxGroup'
     | 'RadioButtonsGroup'
     | 'Dropdown'
+    | 'EmbeddedLink'
     | 'Footer'
     | 'OptIn';
 
