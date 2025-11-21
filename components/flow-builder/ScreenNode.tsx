@@ -124,9 +124,25 @@ const ScreenNode = ({ data, selected }: NodeProps<FlowScreen>) => {
                                 )}
 
                                 {(comp.type === 'CheckboxGroup' || comp.type === 'RadioButtonsGroup' || comp.type === 'Dropdown') && (
-                                    <div className="flex items-center gap-2">
-                                        <span className="text-xs font-medium bg-slate-100 px-1 rounded">Select</span>
-                                        <span className="truncate">{comp.props.label}</span>
+                                    <div className="space-y-1">
+                                        {comp.props.label && <div className="text-xs font-semibold text-slate-500 mb-1">{comp.props.label}</div>}
+                                        {comp.props.options?.map((option: any, i: number) => (
+                                            <div key={i} className="flex items-center gap-2 bg-slate-50 p-1.5 rounded border border-slate-100">
+                                                {comp.type === 'CheckboxGroup' && (
+                                                    <div className="w-3 h-3 border border-slate-400 rounded" />
+                                                )}
+                                                {comp.type === 'RadioButtonsGroup' && (
+                                                    <div className="w-3 h-3 border border-slate-400 rounded-full" />
+                                                )}
+                                                {comp.type === 'Dropdown' && (
+                                                    <span className="text-xs text-slate-400">▫</span>
+                                                )}
+                                                <span className="text-xs truncate">{option.title}</span>
+                                            </div>
+                                        ))}
+                                        {(!comp.props.options || comp.props.options.length === 0) && (
+                                            <div className="text-[10px] text-slate-400 italic">No options</div>
+                                        )}
                                     </div>
                                 )}
 

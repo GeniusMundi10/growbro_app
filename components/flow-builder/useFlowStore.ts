@@ -34,7 +34,7 @@ export const useFlowStore = create<FlowState>((set) => ({
     currentScreenId: 'WELCOME',
     selectedComponentId: null,
     flowName: 'New Flow',
-    categories: ['OTHER'],
+    categories: ['SIGN_UP'],
 
     setFlowName: (name) => set({ flowName: name }),
 
@@ -148,7 +148,7 @@ export const useFlowStore = create<FlowState>((set) => ({
         currentScreenId: 'WELCOME',
         selectedComponentId: null,
         flowName: 'New Flow',
-        categories: ['OTHER']
+        categories: ['SIGN_UP']
     })
 }));
 
