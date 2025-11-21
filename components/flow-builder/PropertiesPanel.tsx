@@ -1,17 +1,59 @@
-import React from 'react';
+import React, { useState, useRef } from 'react';
 import { useFlowStore } from './useFlowStore';
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Trash2, Plus } from 'lucide-react';
+import { Trash2, Plus, UploadCloud, Loader2 } from 'lucide-react';
 
 export const PropertiesPanel: React.FC = () => {
     const { screens, currentScreenId, selectedComponentId, updateComponent } = useFlowStore();
+    const [uploading, setUploading] = useState(false);
+    const fileInputRef = useRef<HTMLInputElement>(null);
 
     const currentScreen = screens.find(s => s.id === currentScreenId);
     const selectedComponent = currentScreen?.components.find(c => c.id === selectedComponentId);
+
+    const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+
+        if (!file.type.startsWith('image/')) {
+            alert("Please upload an image file");
+            return;
+        }
+
+        setUploading(true);
+        try {
+            const formData = new FormData();
+            formData.append('file', file);
+
+            const res = await fetch('/api/whatsapp/flows/upload', {
+                method: 'POST',
+                body: formData
+            });
+
+            const data = await res.json();
+
+            if (data.success && data.url) {
+                if (currentScreenId && selectedComponentId) {
+                    updateComponent(currentScreenId, selectedComponentId, { src: data.url });
+                }
+            } else {
+                console.error("Upload failed:", data.error);
+                alert("Upload failed: " + (data.error || "Unknown error"));
+            }
+        } catch (err) {
+            console.error("Upload error:", err);
+            alert("Upload failed");
+        } finally {
+            setUploading(false);
+            if (fileInputRef.current) {
+                fileInputRef.current.value = '';
+            }
+        }
+    };
 
     if (!selectedComponent) {
         return (
@@ -581,11 +623,33 @@ export const PropertiesPanel: React.FC = () => {
                     <>
                         <div className="space-y-2">
                             <Label>Image URL</Label>
-                            <Input
-                                value={selectedComponent.props.src || ''}
-                                onChange={(e) => handleChange('src', e.target.value)}
-                                placeholder="https://example.com/image.jpg"
-                            />
+                            <div className="flex gap-2">
+                                <Input
+                                    value={selectedComponent.props.src || ''}
+                                    onChange={(e) => handleChange('src', e.target.value)}
+                                    placeholder="https://example.com/image.jpg"
+                                />
+                                <input
+                                    type="file"
+                                    ref={fileInputRef}
+                                    className="hidden"
+                                    accept="image/*"
+                                    onChange={handleImageUpload}
+                                />
+                                <Button
+                                    variant="outline"
+                                    size="icon"
+                                    title="Upload Image"
+                                    onClick={() => fileInputRef.current?.click()}
+                                    disabled={uploading}
+                                >
+                                    {uploading ? (
+                                        <Loader2 className="h-4 w-4 animate-spin" />
+                                    ) : (
+                                        <UploadCloud className="h-4 w-4" />
+                                    )}
+                                </Button>
+                            </div>
                             <p className="text-[10px] text-muted-foreground">Must be a direct HTTPS link (JPG/PNG)</p>
                         </div>
                         <div className="space-y-2">
