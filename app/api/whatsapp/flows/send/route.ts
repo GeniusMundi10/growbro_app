@@ -38,10 +38,10 @@ export async function POST(req: NextRequest) {
             );
         }
 
-        // 1. Get Flow from DB to get Meta ID
+        // 1. Get Flow from DB to get Meta ID and status
         const { data: flow } = await supabase
             .from("whatsapp_flows")
-            .select("flow_id")
+            .select("flow_id, status")
             .eq("id", flow_id)
             .maybeSingle();
 
@@ -70,6 +70,9 @@ export async function POST(req: NextRequest) {
         }
 
         // 3. Construct Message Payload
+        // Use flow status to determine mode: DRAFT flows need mode: "draft", PUBLISHED flows need mode: "published"
+        const flowMode = mode || (flow.status === "PUBLISHED" ? "published" : "draft");
+
         const interactivePayload: any = {
             type: "flow",
             body: {
@@ -81,7 +84,7 @@ export async function POST(req: NextRequest) {
                     flow_message_version: "3",
                     flow_id: metaFlowId, // Use Meta ID
                     flow_cta: flow_cta,
-                    mode: mode,
+                    mode: flowMode,
                     flow_token: flow_token || flow_id // Use UUID as token if not provided
                 }
             }
