@@ -149,7 +149,7 @@ const composeCampaignMessageContent = (
 export async function POST(req: NextRequest) {
   const supabase = createRouteHandlerClient({ cookies });
   const { data: { user } } = await supabase.auth.getUser();
-  
+
   if (!user) {
     return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
   }
@@ -211,8 +211,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const template = Array.isArray(campaign.whatsapp_templates) 
-      ? campaign.whatsapp_templates[0] 
+    const template = Array.isArray(campaign.whatsapp_templates)
+      ? campaign.whatsapp_templates[0]
       : campaign.whatsapp_templates;
 
     if (!template || template.status !== "APPROVED") {
@@ -324,8 +324,8 @@ export async function POST(req: NextRequest) {
               image: mediaId
                 ? { id: mediaId }
                 : mediaHandle
-                ? { id: mediaHandle }
-                : { link: mediaUrl as string }
+                  ? { id: mediaHandle }
+                  : { link: mediaUrl as string }
             }
           ]
         };
@@ -339,8 +339,8 @@ export async function POST(req: NextRequest) {
               video: mediaId
                 ? { id: mediaId }
                 : mediaHandle
-                ? { id: mediaHandle }
-                : { link: mediaUrl as string }
+                  ? { id: mediaHandle }
+                  : { link: mediaUrl as string }
             }
           ]
         };
@@ -357,8 +357,8 @@ export async function POST(req: NextRequest) {
               document: mediaId
                 ? { id: mediaId, filename: fileName }
                 : mediaHandle
-                ? { id: mediaHandle, filename: fileName }
-                : { link: mediaUrl as string, filename: fileName }
+                  ? { id: mediaHandle, filename: fileName }
+                  : { link: mediaUrl as string, filename: fileName }
             }
           ]
         };
@@ -429,9 +429,43 @@ export async function POST(req: NextRequest) {
           });
         }
 
+        // Add button components if template has buttons
+        if (template.buttons && Array.isArray(template.buttons) && template.buttons.length > 0) {
+          const buttonParameters: any[] = [];
+
+          template.buttons.forEach((button: any, index: number) => {
+            if (button.type === "FLOW") {
+              buttonParameters.push({
+                type: "button",
+                sub_type: "flow",
+                index: index.toString(),
+                parameters: [
+                  {
+                    type: "action",
+                    action: {
+                      flow_token: `campaign_${campaign_id}_msg_${message.id}`,
+                      flow_action_data: {
+                        campaign_id: campaign_id,
+                        message_id: message.id,
+                        end_user_id: message.end_user_id
+                      }
+                    }
+                  }
+                ]
+              });
+            }
+          });
+
+          if (buttonParameters.length > 0) {
+            templateComponents.push(...buttonParameters);
+          }
+        }
+
         if (templateComponents.length > 0) {
           payload.template.components = templateComponents;
         }
+
+        console.log("[Campaign] Sending message payload:", JSON.stringify(payload, null, 2));
 
         const response = await fetch(metaUrl, {
           method: "POST",
@@ -462,11 +496,11 @@ export async function POST(req: NextRequest) {
 
           if (!conversationId) {
             const { data: existingConv } = await supabase
-            .from("conversations")
-            .select("id")
-            .eq("ai_id", campaign.ai_id)
-            .eq("end_user_id", message.end_user_id)
-            .maybeSingle();
+              .from("conversations")
+              .select("id")
+              .eq("ai_id", campaign.ai_id)
+              .eq("end_user_id", message.end_user_id)
+              .maybeSingle();
 
             conversationId = existingConv?.id || null;
           }
@@ -510,7 +544,7 @@ export async function POST(req: NextRequest) {
 
             const headerType = (template?.header_type || "").toUpperCase();
             const hasMedia = ["IMAGE", "VIDEO", "DOCUMENT"].includes(headerType);
-            
+
             const metadata: Record<string, any> = {
               source: "whatsapp_campaign",
               campaign_id: campaign.id,
