@@ -127,6 +127,13 @@ export async function POST(req: NextRequest) {
 
         // 4. Send via Meta API
         const url = `https://graph.facebook.com/${GRAPH_API_VERSION}/${integration.phone_number_id}/messages`;
+
+        // Debug logging
+        console.log("=== SEND FLOW DEBUG ===");
+        console.log("URL:", url);
+        console.log("Payload:", JSON.stringify(payload, null, 2));
+        console.log("======================");
+
         const res = await fetch(url, {
             method: "POST",
             headers: {
@@ -139,8 +146,12 @@ export async function POST(req: NextRequest) {
         const data = await res.json();
 
         if (!res.ok) {
+            console.error("=== META API ERROR ===");
+            console.error("Status:", res.status);
+            console.error("Response:", JSON.stringify(data, null, 2));
+            console.error("======================");
             return NextResponse.json(
-                { success: false, error: data.error?.message || "Failed to send flow message" },
+                { success: false, error: data.error?.message || "Failed to send flow message", meta_error: data },
                 { status: res.status }
             );
         }
