@@ -64,23 +64,39 @@ export async function POST(req: NextRequest) {
         // 2. If no Meta ID (new flow), create in Meta
         if (!metaFlowId) {
             const url = `https://graph.facebook.com/${GRAPH_API_VERSION}/${integration.waba_id}/flows`;
+            const payload = {
+                name: name,
+                categories: categories || ["SIGN_UP"]
+            };
+
+            console.log("[Flow Create] Meta API Request:", {
+                url,
+                payload,
+                waba_id: integration.waba_id,
+                has_token: !!integration.business_token
+            });
+
             const res = await fetch(url, {
                 method: "POST",
                 headers: {
                     "Authorization": `Bearer ${integration.business_token}`,
                     "Content-Type": "application/json"
                 },
-                body: JSON.stringify({
-                    name: name,
-                    categories: categories || ["SIGN_UP"]
-                })
+                body: JSON.stringify(payload)
             });
 
             const data = await res.json();
 
+            console.log("[Flow Create] Meta API Response:", {
+                status: res.status,
+                ok: res.ok,
+                data
+            });
+
             if (!res.ok) {
+                console.error("[Flow Create] Meta API Error Details:", JSON.stringify(data, null, 2));
                 return NextResponse.json(
-                    { success: false, error: data.error?.message || "Failed to create flow in Meta" },
+                    { success: false, error: data.error?.message || data.error || "Failed to create flow in Meta", meta_error: data },
                     { status: res.status }
                 );
             }
