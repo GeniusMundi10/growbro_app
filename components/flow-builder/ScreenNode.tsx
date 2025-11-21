@@ -42,30 +42,48 @@ const ScreenNode = ({ data, selected }: NodeProps<FlowScreen>) => {
             />
 
             {/* Header */}
-            <div className="p-3 border-b bg-slate-50 rounded-t-lg flex items-center justify-between">
-                <div>
-                    <h3 className="font-semibold text-sm">{data.title}</h3>
-                    <p className="text-xs text-muted-foreground">ID: {data.id}</p>
+            <div className="p-3 border-b bg-slate-50 rounded-t-lg">
+                <div className="flex items-center justify-between mb-2">
+                    <div>
+                        <h3 className="font-semibold text-sm">{data.title}</h3>
+                        <p className="text-xs text-muted-foreground">ID: {data.id}</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                        {data.terminal && (
+                            <span className="bg-red-100 text-red-700 px-2 py-0.5 rounded text-[10px] font-medium">
+                                Terminal
+                            </span>
+                        )}
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-6 w-6 text-red-500 hover:text-red-600 hover:bg-red-50"
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                if (confirm(`Delete screen "${data.title}"?`)) {
+                                    deleteScreen(data.id);
+                                }
+                            }}
+                        >
+                            <Trash2 className="h-3 w-3" />
+                        </Button>
+                    </div>
                 </div>
-                <div className="flex items-center gap-2">
-                    {data.terminal && (
-                        <span className="bg-red-100 text-red-700 px-2 py-0.5 rounded text-[10px] font-medium">
-                            Terminal
-                        </span>
-                    )}
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-6 w-6 text-red-500 hover:text-red-600 hover:bg-red-50"
-                        onClick={(e) => {
+                <div className="flex items-center gap-2 text-xs">
+                    <input
+                        type="checkbox"
+                        id={`terminal-${data.id}`}
+                        checked={data.terminal}
+                        onChange={(e) => {
                             e.stopPropagation();
-                            if (confirm(`Delete screen "${data.title}"?`)) {
-                                deleteScreen(data.id);
-                            }
+                            const { updateScreen } = useFlowStore.getState();
+                            updateScreen(data.id, { terminal: e.target.checked });
                         }}
-                    >
-                        <Trash2 className="h-3 w-3" />
-                    </Button>
+                        className="rounded border-gray-300"
+                    />
+                    <label htmlFor={`terminal-${data.id}`} className="text-muted-foreground cursor-pointer">
+                        Terminal Screen (ends flow)
+                    </label>
                 </div>
             </div>
 
