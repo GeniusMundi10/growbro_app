@@ -142,6 +142,13 @@ const ScreenNode = ({ data, selected }: NodeProps<FlowScreen>) => {
                                         <span className="truncate">{comp.props.label}</span>
                                     </div>
                                 )}
+
+                                {comp.type === 'EmbeddedLink' && (
+                                    <div className="flex items-center gap-2 text-primary">
+                                        <span className="text-xs font-medium bg-blue-50 px-1 rounded">Link</span>
+                                        <span className="truncate font-medium">{comp.props.text || 'Click here'}</span>
+                                    </div>
+                                )}
                             </div>
 
                             {/* Actions Overlay */}
