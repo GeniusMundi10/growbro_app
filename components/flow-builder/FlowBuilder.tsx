@@ -26,7 +26,7 @@ import { Label } from "@/components/ui/label";
 import { Smartphone } from 'lucide-react';
 
 export const FlowBuilder: React.FC = () => {
-    const { flowName, setFlowName, screens, categories, loadState, addScreen } = useFlowStore();
+    const { flowName, setFlowName, screens, categories, loadState, addScreen, reset } = useFlowStore();
     const [saving, setSaving] = useState(false);
     const [previewOpen, setPreviewOpen] = useState(false);
     const [previewPhone, setPreviewPhone] = useState("");
@@ -37,10 +37,12 @@ export const FlowBuilder: React.FC = () => {
     const ai_id = searchParams.get('ai_id');
     const flow_id = searchParams.get('flow_id');
 
-    // Load existing flow if editing
+    // Load existing flow if editing, otherwise reset state
     useEffect(() => {
         if (flow_id) {
             loadFlow(flow_id);
+        } else {
+            reset();
         }
     }, [flow_id]);
 
@@ -87,7 +89,8 @@ export const FlowBuilder: React.FC = () => {
                 updateComponent: () => { },
                 moveComponent: () => { },
                 loadState: () => { },
-                updateScreenPosition: () => { }
+                updateScreenPosition: () => { },
+                reset: () => { }
             });
 
             const builderState = {

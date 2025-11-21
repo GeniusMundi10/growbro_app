@@ -52,4 +52,5 @@ export interface FlowState {
     moveComponent: (screenId: string, componentId: string, direction: 'up' | 'down') => void;
 
     loadState: (state: Partial<FlowState>) => void;
+    reset: () => void;
 }

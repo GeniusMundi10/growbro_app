@@ -141,7 +141,15 @@ export const useFlowStore = create<FlowState>((set) => ({
         })
     })),
 
-    loadState: (newState) => set((state) => ({ ...state, ...newState }))
+    loadState: (newState) => set((state) => ({ ...state, ...newState })),
+
+    reset: () => set({
+        screens: [INITIAL_SCREEN],
+        currentScreenId: 'WELCOME',
+        selectedComponentId: null,
+        flowName: 'New Flow',
+        categories: ['OTHER']
+    })
 }));
 
 function getDefaultProps(type: ComponentType): Record<string, any> {

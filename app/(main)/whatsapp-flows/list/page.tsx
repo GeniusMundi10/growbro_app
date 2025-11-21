@@ -140,6 +140,7 @@ function FlowsListContent() {
                                 <TableRow>
                                     <TableHead>Name</TableHead>
                                     <TableHead>Status</TableHead>
+                                    <TableHead>Stats</TableHead>
                                     <TableHead>Categories</TableHead>
                                     <TableHead>Last Updated</TableHead>
                                     <TableHead className="text-right">Actions</TableHead>
@@ -159,6 +160,12 @@ function FlowsListContent() {
                                             </div>
                                         </TableCell>
                                         <TableCell>{getStatusBadge(flow.status)}</TableCell>
+                                        <TableCell>
+                                            <div className="flex flex-col text-xs text-muted-foreground">
+                                                <span>Sent: 0</span>
+                                                <span>Opened: 0</span>
+                                            </div>
+                                        </TableCell>
                                         <TableCell>
                                             <div className="flex gap-1 flex-wrap">
                                                 {flow.categories?.map((cat) => (
