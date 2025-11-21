@@ -65,7 +65,7 @@ export function generateFlowJSON(state: FlowState): MetaFlowJSON {
     }
 
     const json: MetaFlowJSON = {
-        version: "5.0",
+        version: "3.0",
         screens: screens
     };
 
