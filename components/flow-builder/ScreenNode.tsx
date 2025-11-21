@@ -16,7 +16,8 @@ const ScreenNode = ({ data, selected }: NodeProps<FlowScreen>) => {
         selectScreen,
         selectComponent,
         deleteComponent,
-        moveComponent
+        moveComponent,
+        deleteScreen
     } = useFlowStore();
 
     const isSelected = currentScreenId === data.id;
@@ -46,11 +47,26 @@ const ScreenNode = ({ data, selected }: NodeProps<FlowScreen>) => {
                     <h3 className="font-semibold text-sm">{data.title}</h3>
                     <p className="text-xs text-muted-foreground">ID: {data.id}</p>
                 </div>
-                {data.terminal && (
-                    <span className="bg-red-100 text-red-700 px-2 py-0.5 rounded text-[10px] font-medium">
-                        Terminal
-                    </span>
-                )}
+                <div className="flex items-center gap-2">
+                    {data.terminal && (
+                        <span className="bg-red-100 text-red-700 px-2 py-0.5 rounded text-[10px] font-medium">
+                            Terminal
+                        </span>
+                    )}
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-6 w-6 text-red-500 hover:text-red-600 hover:bg-red-50"
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            if (confirm(`Delete screen "${data.title}"?`)) {
+                                deleteScreen(data.id);
+                            }
+                        }}
+                    >
+                        <Trash2 className="h-3 w-3" />
+                    </Button>
+                </div>
             </div>
 
             {/* Body - Component List */}
