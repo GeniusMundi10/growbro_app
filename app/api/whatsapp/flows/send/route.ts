@@ -73,6 +73,23 @@ export async function POST(req: NextRequest) {
         // Use flow status to determine mode: DRAFT flows need mode: "draft", PUBLISHED flows need mode: "published"
         const flowMode = mode || (flow.status === "PUBLISHED" ? "published" : "draft");
 
+        // Build minimal required parameters first
+        const flowParameters: any = {
+            flow_message_version: "3",
+            flow_id: metaFlowId,
+            flow_cta: flow_cta
+        };
+
+        // Only add mode if it's draft (published is default)
+        if (flowMode === "draft") {
+            flowParameters.mode = "draft";
+        }
+
+        // Only add flow_token if provided
+        if (flow_token) {
+            flowParameters.flow_token = flow_token;
+        }
+
         const interactivePayload: any = {
             type: "flow",
             body: {
@@ -80,13 +97,7 @@ export async function POST(req: NextRequest) {
             },
             action: {
                 name: "flow",
-                parameters: {
-                    flow_message_version: "3",
-                    flow_id: metaFlowId, // Use Meta ID
-                    flow_cta: flow_cta,
-                    mode: flowMode,
-                    flow_token: flow_token || flow_id // Use UUID as token if not provided
-                }
+                parameters: flowParameters
             }
         };
 
