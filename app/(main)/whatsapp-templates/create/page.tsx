@@ -32,6 +32,7 @@ interface Flow {
   flow_id: string | null;
   name: string;
   status: string;
+  builder_state: any;
 }
 
 export default function CreateTemplatePage() {
@@ -473,11 +474,17 @@ export default function CreateTemplatePage() {
         return;
       }
 
+      // Get entry screen ID from builder state
+      let firstScreenId = "SCREEN_0"; // Fallback
+      if (selectedFlow.builder_state && selectedFlow.builder_state.screens && selectedFlow.builder_state.screens.length > 0) {
+        firstScreenId = selectedFlow.builder_state.screens[0].id;
+      }
+
       buttonsPayload = [{
         type: "FLOW",
         text: flowButtonText.trim(),
         flow_id: selectedFlow.flow_id, // Use Meta's flow_id
-        navigate_screen: "SCREEN_0" // Default to first screen
+        navigate_screen: firstScreenId
       }];
     }
 
