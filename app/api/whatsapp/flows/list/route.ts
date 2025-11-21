@@ -19,7 +19,7 @@ export async function GET(req: NextRequest) {
         // Fetch from DB
         const { data: flows, error } = await supabase
             .from("whatsapp_flows")
-            .select("*")
+            .select("*, responses:whatsapp_flow_responses(count)")
             .eq("ai_id", ai_id)
             .order("created_at", { ascending: false });
 

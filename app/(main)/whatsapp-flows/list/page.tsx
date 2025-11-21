@@ -28,6 +28,7 @@ interface Flow {
     status: "DRAFT" | "PUBLISHED" | "DEPRECATED" | "SYNC_FAILED";
     created_at: string;
     updated_at: string;
+    responses?: { count: number }[];
     categories: string[];
 }
 
@@ -162,8 +163,7 @@ function FlowsListContent() {
                                         <TableCell>{getStatusBadge(flow.status)}</TableCell>
                                         <TableCell>
                                             <div className="flex flex-col text-xs text-muted-foreground">
-                                                <span>Sent: 0</span>
-                                                <span>Opened: 0</span>
+                                                <span>Responses: {flow.responses?.[0]?.count || 0}</span>
                                             </div>
                                         </TableCell>
                                         <TableCell>
