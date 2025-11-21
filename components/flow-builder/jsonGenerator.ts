@@ -49,10 +49,19 @@ export function generateFlowJSON(state: FlowState): MetaFlowJSON {
     // In a real app, we'd let users define this
     const routing_model: Record<string, string[]> = {};
 
-    if (screens.length > 1) {
-        for (let i = 0; i < screens.length - 1; i++) {
-            routing_model[screens[i].id] = [screens[i + 1].id];
-        }
+    if (state.screens.length > 1) {
+        state.screens.forEach(screen => {
+            const destinations: string[] = [];
+            screen.components.forEach(comp => {
+                const action = comp.props['on-click-action'];
+                if (action && action.name === 'navigate' && action.next && action.next.name) {
+                    destinations.push(action.next.name);
+                }
+            });
+            if (destinations.length > 0) {
+                routing_model[screen.id] = destinations;
+            }
+        });
     }
 
     const json: MetaFlowJSON = {
@@ -85,6 +94,12 @@ function mapComponentToMeta(component: FlowComponent): MetaComponent {
                 payload: {}
             };
         }
+    }
+
+    // Map options to data-source for selection components
+    if ((type === 'CheckboxGroup' || type === 'RadioButtonsGroup' || type === 'Dropdown') && props.options) {
+        metaComp['data-source'] = props.options;
+        delete metaComp.options; // Remove options from final JSON as it's not standard
     }
 
     return metaComp;
