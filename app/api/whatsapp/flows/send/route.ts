@@ -73,6 +73,12 @@ export async function POST(req: NextRequest) {
         // Use flow status to determine mode: DRAFT flows need mode: "draft", PUBLISHED flows need mode: "published"
         const flowMode = mode || (flow.status === "PUBLISHED" ? "published" : "draft");
 
+        console.log("=== FLOW MODE DEBUG ===");
+        console.log("Flow status from DB:", flow.status);
+        console.log("Mode parameter:", mode);
+        console.log("Calculated flowMode:", flowMode);
+        console.log("======================");
+
         // Build minimal required parameters first
         const flowParameters: any = {
             flow_message_version: "3",
@@ -83,6 +89,9 @@ export async function POST(req: NextRequest) {
         // Only add mode if it's draft (published is default)
         if (flowMode === "draft") {
             flowParameters.mode = "draft";
+            console.log("✓ Added mode: draft to parameters");
+        } else {
+            console.log("✗ Not adding mode (flowMode is:", flowMode, ")");
         }
 
         // Only add flow_token if provided
