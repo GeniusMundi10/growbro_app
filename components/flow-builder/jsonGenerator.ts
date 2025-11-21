@@ -31,6 +31,23 @@ interface MetaComponent {
     [key: string]: any;
 }
 
+// Define allowed properties for each component type based on Meta docs
+const COMPONENT_ALLOWED_PROPS: Record<string, string[]> = {
+    'TextHeading': ['type', 'text', 'visible'],
+    'TextSubheading': ['type', 'text', 'visible'],
+    'TextBody': ['type', 'text', 'visible'],
+    'TextCaption': ['type', 'text', 'visible'],
+    'TextInput': ['type', 'label', 'label-variant', 'input-type', 'pattern', 'required', 'min-chars', 'max-chars', 'helper-text', 'name', 'visible', 'init-value', 'error-message', 'enabled'],
+    'TextArea': ['type', 'label', 'label-variant', 'required', 'max-length', 'name', 'helper-text', 'enabled', 'visible', 'init-value', 'error-message'],
+    'CheckboxGroup': ['type', 'label', 'name', 'data-source', 'required', 'min-selected-items', 'max-selected-items', 'visible', 'enabled', 'init-value'],
+    'RadioButtonsGroup': ['type', 'label', 'name', 'data-source', 'required', 'visible', 'enabled', 'init-value'],
+    'Dropdown': ['type', 'label', 'name', 'data-source', 'required', 'enabled', 'visible', 'init-value'],
+    'Footer': ['type', 'label', 'left-caption', 'center-caption', 'right-caption', 'enabled', 'on-click-action'],
+    'OptIn': ['type', 'label', 'name', 'required', 'visible', 'enabled', 'init-value'],
+    'EmbeddedLink': ['type', 'text', 'on-click-action'],
+    'Image': ['type', 'src', 'width', 'height', 'scale-type', 'aspect-ratio', 'alt-text'],
+};
+
 export function generateFlowJSON(state: FlowState): MetaFlowJSON {
     const screens: MetaScreen[] = state.screens.map(screen => {
         const screenData: MetaScreen = {
@@ -53,8 +70,6 @@ export function generateFlowJSON(state: FlowState): MetaFlowJSON {
     });
 
     // Auto-generate routing model if multiple screens exist
-    // This is a simplified routing model where each screen leads to the next one sequentially
-    // In a real app, we'd let users define this
     const routing_model: Record<string, string[]> = {};
 
     if (state.screens.length > 1) {
@@ -87,27 +102,35 @@ export function generateFlowJSON(state: FlowState): MetaFlowJSON {
 function mapComponentToMeta(component: FlowComponent): MetaComponent {
     const { type, props } = component;
 
-    // Base component structure
+    // Get allowed properties for this component type
+    const allowedProps = COMPONENT_ALLOWED_PROPS[type] || [];
+
+    // Start with just the type
     const metaComp: MetaComponent = {
-        type: type,
-        ...props
+        type: type
     };
 
-    // Specific adjustments for certain types
-    if (type === 'Footer') {
-        // Ensure on-click-action is present
-        if (!metaComp['on-click-action']) {
-            metaComp['on-click-action'] = {
-                name: 'data_exchange',
-                payload: {}
-            };
-        }
-    }
+    // Only copy allowed properties
+    allowedProps.forEach(propKey => {
+        if (propKey === 'type') return; // Already set
 
-    // Map options to data-source for selection components
+        if (props.hasOwnProperty(propKey)) {
+            metaComp[propKey] = props[propKey];
+        }
+    });
+
+    // Special handling for selection components: map options to data-source
     if ((type === 'CheckboxGroup' || type === 'RadioButtonsGroup' || type === 'Dropdown') && props.options) {
         metaComp['data-source'] = props.options;
-        delete metaComp.options; // Remove options from final JSON as it's not standard
+        delete metaComp.options; // Remove options if it was copied
+    }
+
+    // Ensure Footer has on-click-action
+    if (type === 'Footer' && !metaComp['on-click-action']) {
+        metaComp['on-click-action'] = {
+            name: 'complete',
+            payload: {}
+        };
     }
 
     return metaComp;
