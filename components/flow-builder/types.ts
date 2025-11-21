@@ -10,7 +10,8 @@ export type ComponentType =
     | 'EmbeddedLink'
     | 'NavigationList'
     | 'Footer'
-    | 'OptIn';
+    | 'OptIn'
+    | 'Image';
 
 export interface FlowComponent {
     id: string;
