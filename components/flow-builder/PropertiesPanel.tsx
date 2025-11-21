@@ -325,6 +325,146 @@ export const PropertiesPanel: React.FC = () => {
                     </div>
                 )}
 
+                {selectedComponent.type === 'NavigationList' && (
+                    <>
+                        <div className="space-y-2">
+                            <Label>List Title (Optional)</Label>
+                            <Input
+                                value={selectedComponent.props.label || ''}
+                                onChange={(e) => handleChange('label', e.target.value)}
+                                placeholder="e.g. Our Products"
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <Label>Description (Optional)</Label>
+                            <Input
+                                value={selectedComponent.props.description || ''}
+                                onChange={(e) => handleChange('description', e.target.value)}
+                                placeholder="Select a product to view details"
+                            />
+                        </div>
+
+                        <div className="space-y-4 mt-4">
+                            <div className="flex items-center justify-between">
+                                <Label className="font-semibold">List Items</Label>
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => {
+                                        const newItems = [...(selectedComponent.props['list-items'] || [])];
+                                        newItems.push({
+                                            id: `item_${Date.now()}`,
+                                            'main-content': { title: 'New Item', description: '' },
+                                            'on-click-action': { name: 'navigate', next: { type: 'screen', name: screens[0]?.id || 'WELCOME' }, payload: {} }
+                                        });
+                                        handleChange('list-items', newItems);
+                                    }}
+                                >
+                                    <Plus className="h-3 w-3 mr-2" /> Add Item
+                                </Button>
+                            </div>
+
+                            <div className="space-y-4">
+                                {selectedComponent.props['list-items']?.map((item: any, idx: number) => (
+                                    <div key={idx} className="border rounded-md p-3 space-y-3 bg-slate-50">
+                                        <div className="flex items-center justify-between">
+                                            <span className="text-xs font-medium text-muted-foreground">Item {idx + 1}</span>
+                                            <Button
+                                                variant="ghost"
+                                                size="icon"
+                                                className="h-6 w-6 text-red-500"
+                                                onClick={() => {
+                                                    const newItems = selectedComponent.props['list-items'].filter((_: any, i: number) => i !== idx);
+                                                    handleChange('list-items', newItems);
+                                                }}
+                                            >
+                                                <Trash2 className="h-3 w-3" />
+                                            </Button>
+                                        </div>
+
+                                        <div className="space-y-2">
+                                            <Input
+                                                value={item['main-content']?.title || ''}
+                                                onChange={(e) => {
+                                                    const newItems = [...selectedComponent.props['list-items']];
+                                                    newItems[idx] = {
+                                                        ...item,
+                                                        'main-content': { ...item['main-content'], title: e.target.value }
+                                                    };
+                                                    handleChange('list-items', newItems);
+                                                }}
+                                                placeholder="Item Title"
+                                                className="bg-white"
+                                            />
+                                            <Input
+                                                value={item['main-content']?.description || ''}
+                                                onChange={(e) => {
+                                                    const newItems = [...selectedComponent.props['list-items']];
+                                                    newItems[idx] = {
+                                                        ...item,
+                                                        'main-content': { ...item['main-content'], description: e.target.value }
+                                                    };
+                                                    handleChange('list-items', newItems);
+                                                }}
+                                                placeholder="Description (optional)"
+                                                className="bg-white text-xs"
+                                            />
+                                        </div>
+
+                                        <div className="space-y-2">
+                                            <Label className="text-xs">Action</Label>
+                                            <select
+                                                className="w-full border rounded-md p-2 text-xs bg-white"
+                                                value={item['on-click-action']?.name || 'navigate'}
+                                                onChange={(e) => {
+                                                    const newItems = [...selectedComponent.props['list-items']];
+                                                    const newAction = { ...item['on-click-action'], name: e.target.value };
+                                                    if (e.target.value === 'navigate') {
+                                                        newAction.next = { type: 'screen', name: screens[0]?.id || 'WELCOME' };
+                                                    } else {
+                                                        delete newAction.next;
+                                                    }
+                                                    newItems[idx] = { ...item, 'on-click-action': newAction };
+                                                    handleChange('list-items', newItems);
+                                                }}
+                                            >
+                                                <option value="navigate">Navigate</option>
+                                                <option value="data_exchange">Data Exchange</option>
+                                            </select>
+                                        </div>
+
+                                        {item['on-click-action']?.name === 'navigate' && (
+                                            <div className="space-y-2">
+                                                <Label className="text-xs">Target Screen</Label>
+                                                <select
+                                                    className="w-full border rounded-md p-2 text-xs bg-white"
+                                                    value={item['on-click-action']?.next?.name || ''}
+                                                    onChange={(e) => {
+                                                        const newItems = [...selectedComponent.props['list-items']];
+                                                        const newAction = {
+                                                            ...item['on-click-action'],
+                                                            next: { type: 'screen', name: e.target.value }
+                                                        };
+                                                        newItems[idx] = { ...item, 'on-click-action': newAction };
+                                                        handleChange('list-items', newItems);
+                                                    }}
+                                                >
+                                                    <option value="">Select screen...</option>
+                                                    {screens.map(screen => (
+                                                        <option key={screen.id} value={screen.id}>
+                                                            {screen.title} ({screen.id})
+                                                        </option>
+                                                    ))}
+                                                </select>
+                                            </div>
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </>
+                )}
+
                 {selectedComponent.type === 'EmbeddedLink' && (
                     <>
                         <div className="space-y-2">

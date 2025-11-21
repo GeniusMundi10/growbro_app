@@ -156,6 +156,21 @@ function getDefaultProps(type: ComponentType): Record<string, any> {
         case 'RadioButtonsGroup': return { label: 'Select one', name: `field_${uniqueId}`, required: true, options: [{ id: 'opt1', title: 'Option 1' }] };
         case 'Dropdown': return { label: 'Select one', name: `field_${uniqueId}`, required: true, options: [{ id: 'opt1', title: 'Option 1' }] };
         case 'EmbeddedLink': return { text: 'Click here', 'on-click-action': { name: 'navigate', next: { type: 'screen', name: 'WELCOME' }, payload: {} } };
+        case 'NavigationList': return {
+            label: 'Menu',
+            'list-items': [
+                {
+                    id: `item_${uniqueId}_1`,
+                    'main-content': { title: 'Item 1', description: 'Description' },
+                    'on-click-action': { name: 'navigate', next: { type: 'screen', name: 'WELCOME' }, payload: {} }
+                },
+                {
+                    id: `item_${uniqueId}_2`,
+                    'main-content': { title: 'Item 2', description: 'Description' },
+                    'on-click-action': { name: 'navigate', next: { type: 'screen', name: 'WELCOME' }, payload: {} }
+                }
+            ]
+        };
         case 'Footer': return { label: 'Continue', 'on-click-action': { name: 'complete', payload: {} } };
         case 'OptIn': return { label: 'I agree to terms', name: `opt_in_${uniqueId}`, required: true };
         default: return {};

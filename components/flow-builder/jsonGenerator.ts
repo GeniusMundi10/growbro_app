@@ -45,6 +45,7 @@ const COMPONENT_ALLOWED_PROPS: Record<string, string[]> = {
     'Footer': ['type', 'label', 'left-caption', 'center-caption', 'right-caption', 'enabled', 'on-click-action'],
     'OptIn': ['type', 'label', 'name', 'required', 'visible', 'enabled', 'init-value', 'error-message'],
     'EmbeddedLink': ['type', 'text', 'on-click-action', 'visible'],
+    'NavigationList': ['type', 'label', 'description', 'list-items'],
     'Image': ['type', 'src', 'width', 'height', 'scale-type', 'aspect-ratio', 'alt-text'],
 };
 

@@ -8,6 +8,7 @@ export type ComponentType =
     | 'RadioButtonsGroup'
     | 'Dropdown'
     | 'EmbeddedLink'
+    | 'NavigationList'
     | 'Footer'
     | 'OptIn';
 

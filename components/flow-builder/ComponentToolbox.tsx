@@ -116,6 +116,12 @@ export const ComponentToolbox: React.FC = () => {
                             onClick={() => handleAdd('EmbeddedLink')}
                         />
                         <ToolboxItem
+                            type="NavigationList"
+                            label="Navigation List"
+                            icon={<AlignLeft className="h-4 w-4" />}
+                            onClick={() => handleAdd('NavigationList')}
+                        />
+                        <ToolboxItem
                             type="Footer"
                             label="Footer / Button"
                             icon={<MousePointerClick className="h-4 w-4" />}
