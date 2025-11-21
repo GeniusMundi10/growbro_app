@@ -5,7 +5,7 @@ import { FlowState, FlowScreen, FlowComponent, ComponentType } from './types';
 const INITIAL_SCREEN: FlowScreen = {
     id: 'WELCOME',
     title: 'Welcome',
-    terminal: false,
+    terminal: true,
     success: true,
     layout: 'SingleColumnLayout',
     components: [
