@@ -7,7 +7,7 @@ import { FlowCanvas } from './FlowCanvas';
 import { PropertiesPanel } from './PropertiesPanel';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ArrowLeft, Save, Play, UploadCloud } from 'lucide-react';
+import { ArrowLeft, Save, Play, UploadCloud, Plus } from 'lucide-react';
 import Link from "next/link";
 import { toast } from "sonner";
 import { generateFlowJSON } from './jsonGenerator';
@@ -26,7 +26,7 @@ import { Label } from "@/components/ui/label";
 import { Smartphone } from 'lucide-react';
 
 export const FlowBuilder: React.FC = () => {
-    const { flowName, setFlowName, screens, categories, loadState } = useFlowStore();
+    const { flowName, setFlowName, screens, categories, loadState, addScreen } = useFlowStore();
     const [saving, setSaving] = useState(false);
     const [previewOpen, setPreviewOpen] = useState(false);
     const [previewPhone, setPreviewPhone] = useState("");
@@ -287,6 +287,10 @@ export const FlowBuilder: React.FC = () => {
                     </div>
                 </div>
                 <div className="flex items-center gap-2">
+                    <Button variant="outline" size="sm" onClick={() => addScreen()}>
+                        <Plus className="w-4 h-4 mr-2" />
+                        Add Screen
+                    </Button>
                     <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
                         <DialogTrigger asChild>
                             <Button variant="outline" size="sm">

@@ -39,7 +39,7 @@ export interface FlowState {
     addScreen: () => void;
     deleteScreen: (id: string) => void;
     selectScreen: (id: string) => void;
-    selectComponent: (id: string | null) => void;
+    selectComponent: (screenId: string | null, componentId: string | null) => void;
     updateScreen: (id: string, updates: Partial<FlowScreen>) => void;
     updateScreenPosition: (id: string, x: number, y: number) => void;
 

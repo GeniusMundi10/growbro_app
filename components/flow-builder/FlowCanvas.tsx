@@ -123,7 +123,7 @@ export const FlowCanvas: React.FC = () => {
 
     const onPaneClick = useCallback(() => {
         selectScreen(''); // Deselect
-        selectComponent(null);
+        selectComponent(null, null);
     }, [selectScreen, selectComponent]);
 
     return (

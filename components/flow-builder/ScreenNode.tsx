@@ -30,6 +30,7 @@ const ScreenNode = ({ data, selected }: NodeProps<FlowScreen>) => {
             onClick={(e) => {
                 e.stopPropagation(); // Prevent canvas click
                 selectScreen(data.id);
+                selectComponent(data.id, null); // Deselect component but keep screen
             }}
         >
             {/* Input Handle for incoming connections */}
@@ -68,8 +69,7 @@ const ScreenNode = ({ data, selected }: NodeProps<FlowScreen>) => {
                             )}
                             onClick={(e) => {
                                 e.stopPropagation();
-                                selectComponent(comp.id);
-                                selectScreen(data.id); // Ensure screen is selected too
+                                selectComponent(data.id, comp.id);
                             }}
                         >
                             {/* Component Content Preview */}

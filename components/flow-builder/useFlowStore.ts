@@ -69,7 +69,10 @@ export const useFlowStore = create<FlowState>((set) => ({
 
     selectScreen: (id) => set({ currentScreenId: id, selectedComponentId: null }),
 
-    selectComponent: (id) => set({ selectedComponentId: id }),
+    selectComponent: (screenId, componentId) => set((state) => ({
+        selectedComponentId: componentId,
+        currentScreenId: screenId || state.currentScreenId
+    })),
 
     updateScreen: (id, updates) => set((state) => ({
         screens: state.screens.map(s => s.id === id ? { ...s, ...updates } : s)
