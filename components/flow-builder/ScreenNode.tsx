@@ -154,7 +154,7 @@ const ScreenNode = ({ data, selected }: NodeProps<FlowScreen>) => {
                                     <div className="space-y-1">
                                         {comp.props.label && <div className="text-xs font-semibold text-slate-500 mb-1">{comp.props.label}</div>}
                                         {comp.props['list-items']?.map((item: any, i: number) => (
-                                            <div key={i} className="flex items-center justify-between bg-slate-50 p-1.5 rounded border border-slate-100">
+                                            <div key={i} className="flex items-center justify-between bg-slate-50 p-1.5 rounded border border-slate-100 relative">
                                                 <div className="flex flex-col overflow-hidden">
                                                     <span className="text-xs font-medium truncate">{item['main-content']?.title}</span>
                                                     {item['main-content']?.description && (
@@ -164,6 +164,15 @@ const ScreenNode = ({ data, selected }: NodeProps<FlowScreen>) => {
                                                 <div className="text-[10px] text-blue-500 font-medium px-1">
                                                     {item['on-click-action']?.name === 'navigate' ? '→' : '⚡'}
                                                 </div>
+
+                                                {/* Handle for individual item navigation */}
+                                                <Handle
+                                                    type="source"
+                                                    position={Position.Right}
+                                                    id={`${comp.id}-item-${i}`}
+                                                    className="w-2 h-2 !bg-blue-500 !border-1 !border-white -right-[14px]"
+                                                    style={{ top: '50%' }}
+                                                />
                                             </div>
                                         ))}
                                         {(!comp.props['list-items'] || comp.props['list-items'].length === 0) && (

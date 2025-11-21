@@ -56,9 +56,7 @@ export const FlowCanvas: React.FC = () => {
         const newEdges: Edge[] = [];
         screens.forEach(screen => {
             screen.components.forEach(comp => {
-                // Check if component has navigation action
-                // This logic depends on how we store navigation. 
-                // For now, let's assume 'navigate' action with 'next' payload pointing to screen ID
+                // Check if component has navigation action (Standard components)
                 const action = comp.props['on-click-action'];
                 if (action && action.name === 'navigate' && action.next && action.next.name) {
                     newEdges.push({
@@ -68,6 +66,23 @@ export const FlowCanvas: React.FC = () => {
                         target: action.next.name,
                         animated: true,
                         style: { stroke: '#22c55e' }
+                    });
+                }
+
+                // Check for NavigationList items
+                if (comp.type === 'NavigationList' && comp.props['list-items']) {
+                    comp.props['list-items'].forEach((item: any, idx: number) => {
+                        const itemAction = item['on-click-action'];
+                        if (itemAction && itemAction.name === 'navigate' && itemAction.next && itemAction.next.name) {
+                            newEdges.push({
+                                id: `e-${screen.id}-${comp.id}-item-${idx}-${itemAction.next.name}`,
+                                source: screen.id,
+                                sourceHandle: `${comp.id}-item-${idx}`,
+                                target: itemAction.next.name,
+                                animated: true,
+                                style: { stroke: '#3b82f6' } // Different color for list items
+                            });
+                        }
                     });
                 }
             });
