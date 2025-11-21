@@ -77,7 +77,11 @@ const ScreenNode = ({ data, selected }: NodeProps<FlowScreen>) => {
                         onChange={(e) => {
                             e.stopPropagation();
                             const { updateScreen } = useFlowStore.getState();
-                            updateScreen(data.id, { terminal: e.target.checked });
+                            // When marking as terminal, also set success to true
+                            updateScreen(data.id, {
+                                terminal: e.target.checked,
+                                success: e.target.checked
+                            });
                         }}
                         className="rounded border-gray-300"
                     />
