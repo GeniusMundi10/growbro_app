@@ -70,23 +70,83 @@ export const PropertiesPanel: React.FC = () => {
                                 onCheckedChange={(checked) => handleChange('required', checked)}
                             />
                         </div>
+                        <div className="flex items-center justify-between">
+                            <Label>Enabled</Label>
+                            <Switch
+                                checked={selectedComponent.props.enabled !== false}
+                                onCheckedChange={(checked) => handleChange('enabled', checked)}
+                            />
+                        </div>
+                        <div className="flex items-center justify-between">
+                            <Label>Visible</Label>
+                            <Switch
+                                checked={selectedComponent.props.visible !== false}
+                                onCheckedChange={(checked) => handleChange('visible', checked)}
+                            />
+                        </div>
                     </>
                 )}
 
                 {selectedComponent.type === 'TextInput' && (
+                    <>
+                        <div className="space-y-2">
+                            <Label>Input Type</Label>
+                            <select
+                                className="w-full border rounded-md p-2 text-sm"
+                                value={selectedComponent.props['input-type'] || 'text'}
+                                onChange={(e) => handleChange('input-type', e.target.value)}
+                            >
+                                <option value="text">Text</option>
+                                <option value="email">Email</option>
+                                <option value="number">Number</option>
+                                <option value="phone">Phone</option>
+                                <option value="url">URL</option>
+                            </select>
+                        </div>
+                        <div className="space-y-2">
+                            <Label>Helper Text</Label>
+                            <Input
+                                value={selectedComponent.props['helper-text'] || ''}
+                                onChange={(e) => handleChange('helper-text', e.target.value)}
+                                placeholder="Helpful hint"
+                            />
+                        </div>
+                        <div className="grid grid-cols-2 gap-2">
+                            <div className="space-y-2">
+                                <Label>Min Chars</Label>
+                                <Input
+                                    type="number"
+                                    value={selectedComponent.props['min-chars'] || ''}
+                                    onChange={(e) => handleChange('min-chars', parseInt(e.target.value))}
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <Label>Max Chars</Label>
+                                <Input
+                                    type="number"
+                                    value={selectedComponent.props['max-chars'] || ''}
+                                    onChange={(e) => handleChange('max-chars', parseInt(e.target.value))}
+                                />
+                            </div>
+                        </div>
+                        <div className="space-y-2">
+                            <Label>Regex Pattern</Label>
+                            <Input
+                                value={selectedComponent.props.pattern || ''}
+                                onChange={(e) => handleChange('pattern', e.target.value)}
+                                className="font-mono text-xs"
+                            />
+                        </div>
+                    </>
+                )}
+
+                {(selectedComponent.type === 'TextInput' || selectedComponent.type === 'TextArea') && (
                     <div className="space-y-2">
-                        <Label>Input Type</Label>
-                        <select
-                            className="w-full border rounded-md p-2 text-sm"
-                            value={selectedComponent.props['input-type'] || 'text'}
-                            onChange={(e) => handleChange('input-type', e.target.value)}
-                        >
-                            <option value="text">Text</option>
-                            <option value="email">Email</option>
-                            <option value="number">Number</option>
-                            <option value="phone">Phone</option>
-                            <option value="url">URL</option>
-                        </select>
+                        <Label>Initial Value</Label>
+                        <Input
+                            value={selectedComponent.props['init-value'] || ''}
+                            onChange={(e) => handleChange('init-value', e.target.value)}
+                        />
                     </div>
                 )}
 
@@ -152,6 +212,33 @@ export const PropertiesPanel: React.FC = () => {
                             />
                         </div>
 
+                        <div className="grid grid-cols-3 gap-2">
+                            <div className="space-y-2">
+                                <Label className="text-xs">Left Caption</Label>
+                                <Input
+                                    className="text-xs"
+                                    value={selectedComponent.props['left-caption'] || ''}
+                                    onChange={(e) => handleChange('left-caption', e.target.value)}
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <Label className="text-xs">Center</Label>
+                                <Input
+                                    className="text-xs"
+                                    value={selectedComponent.props['center-caption'] || ''}
+                                    onChange={(e) => handleChange('center-caption', e.target.value)}
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <Label className="text-xs">Right Caption</Label>
+                                <Input
+                                    className="text-xs"
+                                    value={selectedComponent.props['right-caption'] || ''}
+                                    onChange={(e) => handleChange('right-caption', e.target.value)}
+                                />
+                            </div>
+                        </div>
+
                         <div className="space-y-2">
                             <Label>Action Type</Label>
                             <select
@@ -203,7 +290,39 @@ export const PropertiesPanel: React.FC = () => {
                                 </select>
                             </div>
                         )}
+
+                        <div className="flex items-center justify-between">
+                            <Label>Enabled</Label>
+                            <Switch
+                                checked={selectedComponent.props.enabled !== false}
+                                onCheckedChange={(checked) => handleChange('enabled', checked)}
+                            />
+                        </div>
                     </>
+                )}
+
+                {selectedComponent.type === 'RadioButtonsGroup' && (
+                    <div className="space-y-2 border-t pt-4 mt-4">
+                        <Label className="font-semibold">Selection Action</Label>
+                        <div className="space-y-2">
+                            <Label>Action Type</Label>
+                            <select
+                                className="w-full border rounded-md p-2 text-sm"
+                                value={selectedComponent.props['on-select-action']?.name || ''}
+                                onChange={(e) => {
+                                    if (!e.target.value) {
+                                        handleChange('on-select-action', undefined);
+                                        return;
+                                    }
+                                    const newAction = { name: e.target.value, payload: {} };
+                                    handleChange('on-select-action', newAction);
+                                }}
+                            >
+                                <option value="">None</option>
+                                <option value="data_exchange">Data Exchange</option>
+                            </select>
+                        </div>
+                    </div>
                 )}
 
                 {selectedComponent.type === 'EmbeddedLink' && (

@@ -39,12 +39,12 @@ const COMPONENT_ALLOWED_PROPS: Record<string, string[]> = {
     'TextCaption': ['type', 'text', 'visible'],
     'TextInput': ['type', 'label', 'label-variant', 'input-type', 'pattern', 'required', 'min-chars', 'max-chars', 'helper-text', 'name', 'visible', 'init-value', 'error-message', 'enabled'],
     'TextArea': ['type', 'label', 'label-variant', 'required', 'max-length', 'name', 'helper-text', 'enabled', 'visible', 'init-value', 'error-message'],
-    'CheckboxGroup': ['type', 'label', 'name', 'data-source', 'required', 'min-selected-items', 'max-selected-items', 'visible', 'enabled', 'init-value'],
-    'RadioButtonsGroup': ['type', 'label', 'name', 'data-source', 'required', 'visible', 'enabled', 'init-value'],
-    'Dropdown': ['type', 'label', 'name', 'data-source', 'required', 'enabled', 'visible', 'init-value'],
+    'CheckboxGroup': ['type', 'label', 'name', 'data-source', 'required', 'min-selected-items', 'max-selected-items', 'visible', 'enabled', 'init-value', 'error-message'],
+    'RadioButtonsGroup': ['type', 'label', 'name', 'data-source', 'required', 'visible', 'enabled', 'init-value', 'error-message', 'on-select-action'],
+    'Dropdown': ['type', 'label', 'name', 'data-source', 'required', 'enabled', 'visible', 'init-value', 'error-message'],
     'Footer': ['type', 'label', 'left-caption', 'center-caption', 'right-caption', 'enabled', 'on-click-action'],
-    'OptIn': ['type', 'label', 'name', 'required', 'visible', 'enabled', 'init-value'],
-    'EmbeddedLink': ['type', 'text', 'on-click-action'],
+    'OptIn': ['type', 'label', 'name', 'required', 'visible', 'enabled', 'init-value', 'error-message'],
+    'EmbeddedLink': ['type', 'text', 'on-click-action', 'visible'],
     'Image': ['type', 'src', 'width', 'height', 'scale-type', 'aspect-ratio', 'alt-text'],
 };
 
