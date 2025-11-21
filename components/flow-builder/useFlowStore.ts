@@ -155,7 +155,7 @@ function getDefaultProps(type: ComponentType): Record<string, any> {
         case 'CheckboxGroup': return { label: 'Select options', name: `field_${uniqueId}`, required: true, 'min-selected-items': 1, 'max-selected-items': 2, options: [{ id: 'opt1', title: 'Option 1' }] };
         case 'RadioButtonsGroup': return { label: 'Select one', name: `field_${uniqueId}`, required: true, options: [{ id: 'opt1', title: 'Option 1' }] };
         case 'Dropdown': return { label: 'Select one', name: `field_${uniqueId}`, required: true, options: [{ id: 'opt1', title: 'Option 1' }] };
-        case 'Footer': return { label: 'Continue', 'on-click-action': { name: 'data_exchange', payload: {} } };
+        case 'Footer': return { label: 'Continue', 'on-click-action': { name: 'complete', payload: {} } };
         case 'OptIn': return { label: 'I agree to terms', name: `opt_in_${uniqueId}`, required: true };
         default: return {};
     }
