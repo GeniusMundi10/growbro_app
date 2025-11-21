@@ -180,6 +180,26 @@ const ScreenNode = ({ data, selected }: NodeProps<FlowScreen>) => {
                                         )}
                                     </div>
                                 )}
+
+                                {comp.type === 'Image' && (
+                                    <div
+                                        className="w-full bg-slate-100 rounded overflow-hidden relative mt-2"
+                                        style={{ height: `${comp.props.height || 200}px` }}
+                                    >
+                                        {comp.props.src ? (
+                                            <img
+                                                src={comp.props.src}
+                                                alt="Component Preview"
+                                                className="w-full h-full"
+                                                style={{ objectFit: comp.props['scale-type'] || 'cover' }}
+                                            />
+                                        ) : (
+                                            <div className="flex items-center justify-center h-full text-slate-400 text-xs">
+                                                No Image URL
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
                             </div>
 
                             {/* Actions Overlay */}
