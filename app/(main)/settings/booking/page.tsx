@@ -1356,7 +1356,7 @@ export default function AgentWorkflowsPage() {
             <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-4 flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-0">
               <div className="flex items-center gap-2 sm:gap-3">
                 <p className="text-xs sm:text-sm text-gray-600">
-                  Saving to <strong>Grow AI</strong>
+                  Saving to <strong>{aiList.find(a => a.id === aiId)?.ai_name || "Selected AI"}</strong>
                 </p>
                 {hasUnsavedChanges && (
                   <Badge variant="outline" className="bg-orange-50 text-orange-700 border-orange-200 text-xs">
