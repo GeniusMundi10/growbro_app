@@ -103,6 +103,8 @@ export const FlowBuilder: React.FC = () => {
                 deleteRule: () => { }
             });
 
+            console.log("GENERATED FLOW JSON:", JSON.stringify(flowJson, null, 2));
+
             // Inject Logic Rules into flow_json
             // This is where we save the rules for the backend Rule Engine
             (flowJson as any).logic = {
