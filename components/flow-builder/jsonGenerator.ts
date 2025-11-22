@@ -74,6 +74,60 @@ export function generateFlowJSON(state: FlowState): MetaFlowJSON {
     // Auto-generate routing model if multiple screens exist
     const routing_model: Record<string, string[]> = {};
 
+    // GENERALIZED ROUTING ALGORITHM
+    // Meta requires a Directed Acyclic Graph (DAG).
+    // To generate this dynamically without hardcoding, we calculate the "Logical Depth" of each screen.
+    // 1. Identify Start Screen (screens[0]).
+    // 2. Perform BFS to assign a depth to each screen based on EXPLICIT navigation.
+    // 3. For Data Exchange (dynamic) nodes, only allow routing to screens with Depth > CurrentDepth.
+    // This guarantees no backward edges (cycles) while allowing flexible flow structure.
+
+    const screenDepths: Record<string, number> = {};
+    const startScreen = state.screens[0];
+
+    if (startScreen) {
+        // BFS to calculate depths
+        const queue: { id: string, depth: number }[] = [{ id: startScreen.id, depth: 0 }];
+        const visited = new Set<string>();
+
+        while (queue.length > 0) {
+            const { id, depth } = queue.shift()!;
+            if (visited.has(id)) continue;
+            visited.add(id);
+            screenDepths[id] = depth;
+
+            const screen = state.screens.find(s => s.id === id);
+            if (screen) {
+                screen.components.forEach(comp => {
+                    // Check explicit navigation
+                    const action = comp.props['on-click-action'];
+                    if (action && action.name === 'navigate' && action.next?.name) {
+                        queue.push({ id: action.next.name, depth: depth + 1 });
+                    }
+                    // Check list items
+                    if (comp.type === 'NavigationList' && comp.props['list-items']) {
+                        comp.props['list-items'].forEach((item: any) => {
+                            const itemAction = item['on-click-action'];
+                            if (itemAction && itemAction.name === 'navigate' && itemAction.next?.name) {
+                                queue.push({ id: itemAction.next.name, depth: depth + 1 });
+                            }
+                        });
+                    }
+                });
+            }
+        }
+    }
+
+    // Assign a default depth (Infinity) to unreachable screens so they can be routed TO, but not FROM (unless they start a new chain)
+    // Actually, better to assign them a depth based on their list index as a fallback to ensure they are "after" the start.
+    state.screens.forEach((s, index) => {
+        if (screenDepths[s.id] === undefined) {
+            // If unreachable via explicit links, assume it's a "deep" screen (e.g. only reachable via logic)
+            // We add the index to ensure uniqueness and order among disconnected screens
+            screenDepths[s.id] = 100 + index;
+        }
+    });
+
     if (state.screens.length > 1) {
         state.screens.forEach(screen => {
             const destinations: string[] = [];
@@ -112,17 +166,16 @@ export function generateFlowJSON(state: FlowState): MetaFlowJSON {
                 }
             });
 
-            // If a screen has a Data Exchange action, it *could* technically go anywhere.
-            // If a screen has a Data Exchange action, it *could* technically go anywhere.
-            // Meta forbids cycles (e.g. A -> B -> A).
-            // The most common cycle is going back to the Start Screen.
-            // So, we allow routing to ANY screen, EXCEPT the Start Screen (screens[0]).
-            // This prevents the "Backward route to Start" error while allowing flexible creation order.
+            // Dynamic Routing Logic:
+            // If Data Exchange is present, allow routing to any screen that is "Deeper" in the flow.
+            // This is the generalized solution for DAG enforcement.
             if (hasDataExchange) {
-                const startScreenId = state.screens[0]?.id;
+                const currentDepth = screenDepths[screen.id];
                 state.screens.forEach(s => {
-                    // Don't link to self, and don't link back to Start
-                    if (s.id !== screen.id && s.id !== startScreenId) {
+                    const targetDepth = screenDepths[s.id];
+                    // Only allow routing to deeper screens
+                    // Also exclude self
+                    if (targetDepth > currentDepth && s.id !== screen.id) {
                         destinations.push(s.id);
                     }
                 });
