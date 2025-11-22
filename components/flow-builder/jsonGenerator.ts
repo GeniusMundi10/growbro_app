@@ -113,12 +113,16 @@ export function generateFlowJSON(state: FlowState): MetaFlowJSON {
             });
 
             // If a screen has a Data Exchange action, it *could* technically go anywhere.
-            // To satisfy Meta's static validation that "all screens must be connected",
-            // we add ALL other screens as potential destinations if data_exchange is present.
-            // This is a necessary workaround for dynamic routing.
+            // If a screen has a Data Exchange action, it *could* technically go anywhere.
+            // Meta forbids cycles (e.g. A -> B -> A).
+            // The most common cycle is going back to the Start Screen.
+            // So, we allow routing to ANY screen, EXCEPT the Start Screen (screens[0]).
+            // This prevents the "Backward route to Start" error while allowing flexible creation order.
             if (hasDataExchange) {
+                const startScreenId = state.screens[0]?.id;
                 state.screens.forEach(s => {
-                    if (s.id !== screen.id) {
+                    // Don't link to self, and don't link back to Start
+                    if (s.id !== screen.id && s.id !== startScreenId) {
                         destinations.push(s.id);
                     }
                 });
