@@ -101,7 +101,7 @@ export function generateFlowJSON(state: FlowState): MetaFlowJSON {
     }
 
     const json: MetaFlowJSON = {
-        version: "3.1", // Flow JSON version (3.1 is stable, 7.2 might be too new/beta)
+        version: "7.2", // 3.1 is deprecated, using 7.2 as per latest docs
         data_api_version: "3.0", // Required for Endpoint interaction
         screens: screens
     };
