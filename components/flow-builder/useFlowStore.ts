@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { v4 as uuidv4 } from 'uuid';
-import { FlowState, FlowScreen, FlowComponent, ComponentType } from './types';
+import { FlowState, FlowScreen, FlowComponent, ComponentType, LogicRule } from './types';
 
 const INITIAL_SCREEN: FlowScreen = {
     id: 'WELCOME',
@@ -148,8 +148,21 @@ export const useFlowStore = create<FlowState>((set) => ({
         currentScreenId: 'WELCOME',
         selectedComponentId: null,
         flowName: 'New Flow',
-        categories: ['SIGN_UP']
-    })
+        categories: ['SIGN_UP'],
+        logicRules: []
+    }),
+
+    // Logic Rules Actions
+    logicRules: [],
+    addRule: (rule) => set((state) => ({
+        logicRules: [...state.logicRules, { ...rule, id: uuidv4() }]
+    })),
+    updateRule: (id, updates) => set((state) => ({
+        logicRules: state.logicRules.map(r => r.id === id ? { ...r, ...updates } : r)
+    })),
+    deleteRule: (id) => set((state) => ({
+        logicRules: state.logicRules.filter(r => r.id !== id)
+    }))
 }));
 
 function getDefaultProps(type: ComponentType): Record<string, any> {

@@ -94,9 +94,13 @@ export async function POST(req: NextRequest) {
             console.log("✗ Not adding mode (flowMode is:", flowMode, ")");
         }
 
-        // Only add flow_token if provided
+        // Only add flow_token if provided, otherwise generate one for preview
         if (flow_token) {
             flowParameters.flow_token = flow_token;
+        } else {
+            // Generate a preview token so the backend can identify the flow
+            flowParameters.flow_token = `flow_${flow_id}_preview`;
+            console.log("✓ Generated preview flow_token:", flowParameters.flow_token);
         }
 
         const interactivePayload: any = {

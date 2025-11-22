@@ -30,12 +30,23 @@ export interface FlowScreen {
     y?: number;
 }
 
+export interface LogicRule {
+    id: string;
+    screen: string;
+    condition: string;
+    action: 'navigate' | 'complete' | 'error';
+    next_screen?: string;
+    data?: Record<string, any>;
+    error_message?: string;
+}
+
 export interface FlowState {
     screens: FlowScreen[];
     currentScreenId: string;
     selectedComponentId: string | null;
     flowName: string;
     categories: string[];
+    logicRules: LogicRule[];
 
     // Actions
     setFlowName: (name: string) => void;
@@ -50,6 +61,11 @@ export interface FlowState {
     deleteComponent: (screenId: string, componentId: string) => void;
     updateComponent: (screenId: string, componentId: string, props: Record<string, any>) => void;
     moveComponent: (screenId: string, componentId: string, direction: 'up' | 'down') => void;
+
+    // Logic Actions
+    addRule: (rule: Omit<LogicRule, 'id'>) => void;
+    updateRule: (id: string, updates: Partial<LogicRule>) => void;
+    deleteRule: (id: string) => void;
 
     loadState: (state: Partial<FlowState>) => void;
     reset: () => void;

@@ -2,6 +2,7 @@ import { FlowState, FlowScreen, FlowComponent } from './types';
 
 export interface MetaFlowJSON {
     version: string;
+    data_api_version?: string;
     screens: MetaScreen[];
     routing_model?: Record<string, string[]>;
 }
@@ -100,7 +101,8 @@ export function generateFlowJSON(state: FlowState): MetaFlowJSON {
     }
 
     const json: MetaFlowJSON = {
-        version: "7.2",
+        version: "3.1", // Flow JSON version (3.1 is stable, 7.2 might be too new/beta)
+        data_api_version: "3.0", // Required for Endpoint interaction
         screens: screens
     };
 

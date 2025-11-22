@@ -435,6 +435,10 @@ export async function POST(req: NextRequest) {
 
           template.buttons.forEach((button: any, index: number) => {
             if (button.type === "FLOW") {
+              // Extract flow_id from the button parameters if available
+              // Note: The template structure from Meta/DB should have the flow_id
+              const flowId = button.flow_id || "unknown";
+
               buttonParameters.push({
                 type: "button",
                 sub_type: "flow",
@@ -443,9 +447,11 @@ export async function POST(req: NextRequest) {
                   {
                     type: "action",
                     action: {
-                      flow_token: `campaign_${campaign_id}_msg_${message.id}`,
+                      // Embed flow_id in the token so backend knows which flow to load
+                      flow_token: `flow_${flowId}_campaign_${campaign_id}_msg_${message.id}`,
                       flow_action: "data_exchange",  // Enable dynamic data exchange
                       flow_action_data: {
+                        flow_id: flowId,
                         campaign_id: campaign_id,
                         message_id: message.id,
                         end_user_id: message.end_user_id
