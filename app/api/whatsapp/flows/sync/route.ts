@@ -59,7 +59,11 @@ export async function POST(req: NextRequest) {
         }
 
         // 3. Upload JSON to Meta using Meta Flow ID
-        const flowJsonStr = JSON.stringify(flow.flow_json);
+        // IMPORTANT: Strip out the custom 'logic' key before sending to Meta
+        const flowJsonForMeta = { ...flow.flow_json };
+        delete flowJsonForMeta.logic;
+
+        const flowJsonStr = JSON.stringify(flowJsonForMeta);
         const blob = new Blob([flowJsonStr], { type: "application/json" });
         const formData = new FormData();
         formData.append("file", blob, "flow.json");
