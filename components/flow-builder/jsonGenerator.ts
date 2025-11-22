@@ -77,25 +77,58 @@ export function generateFlowJSON(state: FlowState): MetaFlowJSON {
     if (state.screens.length > 1) {
         state.screens.forEach(screen => {
             const destinations: string[] = [];
+            let hasDataExchange = false;
+
             screen.components.forEach(comp => {
                 // Standard component navigation
                 const action = comp.props['on-click-action'];
-                if (action && action.name === 'navigate' && action.next && action.next.name) {
-                    destinations.push(action.next.name);
+                if (action) {
+                    if (action.name === 'navigate' && action.next && action.next.name) {
+                        destinations.push(action.next.name);
+                    } else if (action.name === 'data_exchange') {
+                        hasDataExchange = true;
+                    }
                 }
 
                 // NavigationList item navigation
                 if (comp.type === 'NavigationList' && comp.props['list-items']) {
                     comp.props['list-items'].forEach((item: any) => {
                         const itemAction = item['on-click-action'];
-                        if (itemAction && itemAction.name === 'navigate' && itemAction.next && itemAction.next.name) {
-                            destinations.push(itemAction.next.name);
+                        if (itemAction) {
+                            if (itemAction.name === 'navigate' && itemAction.next && itemAction.next.name) {
+                                destinations.push(itemAction.next.name);
+                            } else if (itemAction.name === 'data_exchange') {
+                                hasDataExchange = true;
+                            }
                         }
                     });
                 }
+
+                // RadioButtonsGroup selection action
+                if (comp.type === 'RadioButtonsGroup' && comp.props['on-select-action']) {
+                    if (comp.props['on-select-action'].name === 'data_exchange') {
+                        hasDataExchange = true;
+                    }
+                }
             });
-            if (destinations.length > 0) {
-                routing_model[screen.id] = destinations;
+
+            // If a screen has a Data Exchange action, it *could* technically go anywhere.
+            // To satisfy Meta's static validation that "all screens must be connected",
+            // we add ALL other screens as potential destinations if data_exchange is present.
+            // This is a necessary workaround for dynamic routing.
+            if (hasDataExchange) {
+                state.screens.forEach(s => {
+                    if (s.id !== screen.id) {
+                        destinations.push(s.id);
+                    }
+                });
+            }
+
+            // Deduplicate destinations
+            const uniqueDestinations = Array.from(new Set(destinations));
+
+            if (uniqueDestinations.length > 0) {
+                routing_model[screen.id] = uniqueDestinations;
             }
         });
     }
