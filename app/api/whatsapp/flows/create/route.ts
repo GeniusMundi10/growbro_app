@@ -64,10 +64,22 @@ export async function POST(req: NextRequest) {
         // 2. If no Meta ID (new flow), create in Meta
         if (!metaFlowId) {
             const url = `https://graph.facebook.com/${GRAPH_API_VERSION}/${integration.waba_id}/flows`;
-            const payload = {
+
+            // Get endpoint URL from environment variable
+            const endpointUrl = process.env.FLOWS_ENDPOINT_URL || process.env.NEXT_PUBLIC_FLOWS_ENDPOINT_URL;
+
+            const payload: any = {
                 name: name,
                 categories: categories || ["SIGN_UP"]
             };
+
+            // Add endpoint_uri for dynamic flows
+            if (endpointUrl) {
+                payload.endpoint_uri = endpointUrl;
+                console.log("[Flow Create] Adding endpoint_uri:", endpointUrl);
+            } else {
+                console.warn("[Flow Create] No FLOWS_ENDPOINT_URL configured - flow will be static");
+            }
 
             console.log("[Flow Create] Meta API Request:", {
                 url,

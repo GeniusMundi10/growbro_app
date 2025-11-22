@@ -444,6 +444,7 @@ export async function POST(req: NextRequest) {
                     type: "action",
                     action: {
                       flow_token: `campaign_${campaign_id}_msg_${message.id}`,
+                      flow_action: "data_exchange",  // Enable dynamic data exchange
                       flow_action_data: {
                         campaign_id: campaign_id,
                         message_id: message.id,
