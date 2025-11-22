@@ -230,9 +230,21 @@ function mapComponentToMeta(component: FlowComponent): MetaComponent {
         if (propKey === 'type') return; // Already set
 
         if (props.hasOwnProperty(propKey)) {
-            metaComp[propKey] = props[propKey];
+            // Special handling for boolean props that might be strings in some states
+            if (propKey === 'visible' || propKey === 'required' || propKey === 'enabled') {
+                metaComp[propKey] = props[propKey] === true || props[propKey] === 'true';
+            } else {
+                metaComp[propKey] = props[propKey];
+            }
         }
     });
+
+    // CRITICAL: Ensure leaf components DO NOT have children.
+    // The 'children' property is only for layout components.
+    // If it exists on a leaf component, it causes Invariant Violation #73970.
+    if (metaComp.children) {
+        delete metaComp.children;
+    }
 
     // Special handling for selection components: map options to data-source
     if ((type === 'CheckboxGroup' || type === 'RadioButtonsGroup' || type === 'Dropdown') && props.options) {
@@ -253,6 +265,11 @@ function mapComponentToMeta(component: FlowComponent): MetaComponent {
                 metaComp['on-click-action'].payload = {};
             }
         }
+    }
+
+    // Ensure Text components have content (empty text can cause crashes)
+    if ((type === 'TextHeading' || type === 'TextSubheading' || type === 'TextBody' || type === 'TextCaption') && !metaComp.text) {
+        metaComp.text = ' '; // Default to a space if empty to prevent invariant violation
     }
 
     // Special handling for NavigationList
