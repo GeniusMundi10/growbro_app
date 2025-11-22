@@ -1358,13 +1358,13 @@ export default function IntegrationsForm() {
                   <div className="rounded-lg bg-gradient-to-br from-slate-50 to-gray-50 border border-gray-200/60 p-4 space-y-2.5">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">Spreadsheet</span>
-                      <span className="text-sm font-semibold text-gray-900">
-                        {selectedSpreadsheetName || googleSheetsInfo?.spreadsheet_name || "Will create GrowBro Sales Leads"}
+                      <span className="text-sm font-semibold text-gray-900 text-right flex-1 ml-4 truncate">
+                        {selectedSpreadsheetName || googleSheetsInfo?.spreadsheet_name || "Auto-create new sheet"}
                       </span>
                     </div>
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">Worksheet</span>
-                      <span className="text-sm font-semibold text-gray-900">
+                      <span className="text-sm font-semibold text-gray-900 text-right flex-1 ml-4 truncate">
                         {worksheetOptions.find(w => w.id === selectedWorksheetId)?.title || googleSheetsInfo?.worksheet_name || "Leads"}
                       </span>
                     </div>
