@@ -7,6 +7,56 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Trash2, Plus, UploadCloud, Loader2 } from 'lucide-react';
 
+import { Check, X } from 'lucide-react';
+
+const ScreenRenamer: React.FC<{ currentId: string }> = ({ currentId }) => {
+    const { renameScreen } = useFlowStore();
+    const [newName, setNewName] = useState(currentId);
+    const [isEditing, setIsEditing] = useState(false);
+
+    // Reset when ID changes externally (e.g. selecting another screen)
+    React.useEffect(() => {
+        setNewName(currentId);
+    }, [currentId]);
+
+    const handleRename = () => {
+        if (newName && newName !== currentId) {
+            // Basic validation: alphanumeric and underscores only
+            const sanitized = newName.replace(/[^a-zA-Z0-9_]/g, '_').toUpperCase();
+            renameScreen(currentId, sanitized);
+            setIsEditing(false);
+        } else {
+            setIsEditing(false);
+        }
+    };
+
+    if (!isEditing) {
+        return (
+            <Button variant="outline" size="sm" className="w-full" onClick={() => setIsEditing(true)}>
+                Rename Screen ID
+            </Button>
+        );
+    }
+
+    return (
+        <div className="flex gap-2">
+            <Input
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+                placeholder="NEW_SCREEN_ID"
+                className="uppercase"
+                autoFocus
+            />
+            <Button size="icon" variant="ghost" onClick={handleRename} className="h-10 w-10 text-green-600">
+                <Check className="h-4 w-4" />
+            </Button>
+            <Button size="icon" variant="ghost" onClick={() => { setIsEditing(false); setNewName(currentId); }} className="h-10 w-10 text-red-600">
+                <X className="h-4 w-4" />
+            </Button>
+        </div>
+    );
+};
+
 export const PropertiesPanel: React.FC = () => {
     const { screens, currentScreenId, selectedComponentId, updateComponent } = useFlowStore();
     const [uploading, setUploading] = useState(false);
@@ -56,9 +106,99 @@ export const PropertiesPanel: React.FC = () => {
     };
 
     if (!selectedComponent) {
+        if (currentScreen) {
+            return (
+                <div className="w-80 border-l bg-white p-4 h-full overflow-y-auto">
+                    <h3 className="font-semibold mb-4 text-sm uppercase tracking-wider text-muted-foreground">
+                        Screen Properties
+                    </h3>
+                    <div className="space-y-4">
+                        <div className="space-y-2">
+                            <Label>Screen ID (Unique)</Label>
+                            <div className="flex gap-2">
+                                <Input
+                                    value={currentScreen.id}
+                                    onChange={(e) => {
+                                        // We don't update immediately on change for ID to avoid breaking things while typing
+                                        // But for simplicity in this UI, we can just rename on blur or have a "Rename" button
+                                        // Let's use a local state or just rename directly if we are careful.
+                                        // Actually, renaming on every keystroke is bad because it changes the ID which is the key.
+                                        // Let's use a separate component or just handle it carefully.
+                                        // BETTER: Just show it here, but use a specific "Rename" handler that takes the new value.
+                                    }}
+                                    disabled // Disable direct editing, use the rename input below
+                                    className="bg-gray-100"
+                                />
+                            </div>
+                            <p className="text-[10px] text-muted-foreground">ID used for navigation and logic.</p>
+                        </div>
+
+                        <ScreenRenamer currentId={currentScreen.id} />
+
+                        <div className="space-y-2">
+                            <Label>Screen Title (Internal)</Label>
+                            <Input
+                                value={currentScreen.title}
+                                onChange={(e) => {
+                                    const { updateScreen } = useFlowStore.getState();
+                                    updateScreen(currentScreen.id, { title: e.target.value });
+                                }}
+                            />
+                        </div>
+
+                        <div className="space-y-2">
+                            <Label>Terminal Screen?</Label>
+                            <div className="flex items-center gap-2">
+                                <Switch
+                                    checked={currentScreen.terminal}
+                                    onCheckedChange={(checked) => {
+                                        const { updateScreen } = useFlowStore.getState();
+                                        updateScreen(currentScreen.id, { terminal: checked });
+                                    }}
+                                />
+                                <span className="text-sm text-muted-foreground">Is this a final screen?</span>
+                            </div>
+                        </div>
+
+                        {currentScreen.terminal && (
+                            <div className="space-y-2">
+                                <Label>Success?</Label>
+                                <div className="flex items-center gap-2">
+                                    <Switch
+                                        checked={currentScreen.success}
+                                        onCheckedChange={(checked) => {
+                                            const { updateScreen } = useFlowStore.getState();
+                                            updateScreen(currentScreen.id, { success: checked });
+                                        }}
+                                    />
+                                    <span className="text-sm text-muted-foreground">Mark flow as successful?</span>
+                                </div>
+                            </div>
+                        )}
+
+                        <div className="pt-4 border-t">
+                            <Button
+                                variant="destructive"
+                                size="sm"
+                                className="w-full"
+                                onClick={() => {
+                                    const { deleteScreen } = useFlowStore.getState();
+                                    if (confirm('Are you sure you want to delete this screen?')) {
+                                        deleteScreen(currentScreen.id);
+                                    }
+                                }}
+                            >
+                                <Trash2 className="w-4 h-4 mr-2" />
+                                Delete Screen
+                            </Button>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
         return (
             <div className="w-80 border-l bg-white p-4 h-full overflow-y-auto flex flex-col items-center justify-center text-center text-muted-foreground">
-                <p>Select a component to edit its properties.</p>
+                <p>Select a screen or component to edit properties.</p>
             </div>
         );
     }

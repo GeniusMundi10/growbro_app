@@ -55,6 +55,7 @@ export interface FlowState {
     selectScreen: (id: string) => void;
     selectComponent: (screenId: string | null, componentId: string | null) => void;
     updateScreen: (id: string, updates: Partial<FlowScreen>) => void;
+    renameScreen: (oldId: string, newId: string) => void;
     updateScreenPosition: (id: string, x: number, y: number) => void;
 
     addComponent: (screenId: string, type: ComponentType) => void;

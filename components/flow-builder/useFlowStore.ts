@@ -80,6 +80,68 @@ export const useFlowStore = create<FlowState>((set) => ({
         screens: state.screens.map(s => s.id === id ? { ...s, ...updates } : s)
     })),
 
+    renameScreen: (oldId, newId) => set((state) => {
+        if (oldId === newId) return state;
+
+        // 1. Update the screen itself
+        const newScreens = state.screens.map(s => {
+            if (s.id === oldId) {
+                return { ...s, id: newId };
+            }
+
+            // 2. Update all components in other screens that point to this screen
+            const newComponents = s.components.map(c => {
+                const newProps = { ...c.props };
+                let changed = false;
+
+                // Check standard on-click-action
+                if (newProps['on-click-action']?.next?.name === oldId) {
+                    newProps['on-click-action'] = {
+                        ...newProps['on-click-action'],
+                        next: { ...newProps['on-click-action'].next, name: newId }
+                    };
+                    changed = true;
+                }
+
+                // Check NavigationList items
+                if (c.type === 'NavigationList' && newProps['list-items']) {
+                    const newItems = newProps['list-items'].map((item: any) => {
+                        if (item['on-click-action']?.next?.name === oldId) {
+                            changed = true;
+                            return {
+                                ...item,
+                                'on-click-action': {
+                                    ...item['on-click-action'],
+                                    next: { ...item['on-click-action'].next, name: newId }
+                                }
+                            };
+                        }
+                        return item;
+                    });
+                    if (changed) newProps['list-items'] = newItems;
+                }
+
+                return changed ? { ...c, props: newProps } : c;
+            });
+
+            return { ...s, components: newComponents };
+        });
+
+        // 3. Update Logic Rules
+        const newRules = state.logicRules.map(r => {
+            let newRule = { ...r };
+            if (r.screen === oldId) newRule.screen = newId;
+            if (r.next_screen === oldId) newRule.next_screen = newId;
+            return newRule;
+        });
+
+        return {
+            screens: newScreens,
+            logicRules: newRules,
+            currentScreenId: state.currentScreenId === oldId ? newId : state.currentScreenId
+        };
+    }),
+
     updateScreenPosition: (id, x, y) => set((state) => ({
         screens: state.screens.map(s => s.id === id ? { ...s, x, y } : s)
     })),
