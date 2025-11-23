@@ -202,7 +202,7 @@ export function generateFlowJSON(state: FlowState): MetaFlowJSON {
     }
 
     const json: MetaFlowJSON = {
-        version: "7.2", // 3.1 is deprecated, using 7.2 as per latest docs
+        version: "5.0", // Downgrade to 5.0 (stable) to avoid potential 7.x issues
         data_api_version: "3.0", // Required for Endpoint interaction
         screens: screens
     };
@@ -230,11 +230,16 @@ function mapComponentToMeta(component: FlowComponent): MetaComponent {
         if (propKey === 'type') return; // Already set
 
         if (props.hasOwnProperty(propKey)) {
+            const value = props[propKey];
+
+            // Filter out null or undefined values
+            if (value === null || value === undefined) return;
+
             // Special handling for boolean props that might be strings in some states
             if (propKey === 'visible' || propKey === 'required' || propKey === 'enabled') {
-                metaComp[propKey] = props[propKey] === true || props[propKey] === 'true';
+                metaComp[propKey] = value === true || value === 'true';
             } else {
-                metaComp[propKey] = props[propKey];
+                metaComp[propKey] = value;
             }
         }
     });
