@@ -9,7 +9,7 @@ import { createRouteHandlerClient } from "@supabase/auth-helpers-nextjs";
 export async function POST(req: NextRequest) {
   const supabase = createRouteHandlerClient({ cookies });
   const { data: { user } } = await supabase.auth.getUser();
-  
+
   if (!user) {
     return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
   }
@@ -22,7 +22,8 @@ export async function POST(req: NextRequest) {
       template_id,
       lead_ids = [],
       scheduled_at,
-      variable_mapping: rawVariableMapping
+      variable_mapping: rawVariableMapping,
+      followup_config
     } = body;
 
     const allowedLeadFields = new Set(["name", "email", "phone"]);
@@ -201,7 +202,8 @@ export async function POST(req: NextRequest) {
         total_recipients: leads.length,
         status: campaignStatus,
         scheduled_at: scheduled_at || null,
-        variable_mapping: variableMapping
+        variable_mapping: variableMapping,
+        followup_config: followup_config || null
       })
       .select()
       .single();
@@ -243,7 +245,7 @@ export async function POST(req: NextRequest) {
       campaign_name: campaign.campaign_name,
       total_recipients: leads.length,
       status: campaignStatus,
-      message: scheduled_at 
+      message: scheduled_at
         ? `Campaign scheduled for ${new Date(scheduled_at).toLocaleString()}`
         : "Campaign created. Use /send endpoint to start sending."
     });

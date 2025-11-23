@@ -15,8 +15,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Progress } from "@/components/ui/progress";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { toast } from "sonner";
-import { 
-  Plus, Send, Search, CheckCircle2, Clock, 
+import {
+  Plus, Send, Search, CheckCircle2, Clock,
   Users, TrendingUp, MessageSquare, Eye, Trash2,
   Upload, Download, Filter, AlertCircle, Tag
 } from "lucide-react";
@@ -120,7 +120,12 @@ export default function WhatsAppCampaignsPage() {
   const [templatePlaceholders, setTemplatePlaceholders] = useState<string[]>([]);
   const [variableMapping, setVariableMapping] = useState<Record<string, VariableMappingEntry>>({});
   const [customAttributeKeys, setCustomAttributeKeys] = useState<string[]>([]);
-  
+
+  // Follow-up state
+  const [followupEnabled, setFollowupEnabled] = useState(false);
+  const [followupDelay, setFollowupDelay] = useState("24");
+  const [followupTemplate, setFollowupTemplate] = useState("");
+
   // Tag-based recipient selection
   const [allTags, setAllTags] = useState<LeadTag[]>([]);
   const [selectedTags, setSelectedTags] = useState<Set<string>>(new Set());
@@ -151,7 +156,7 @@ export default function WhatsAppCampaignsPage() {
     try {
       const response = await fetch(`/api/whatsapp/templates/list?ai_id=${aiId}&status=APPROVED`);
       const data = await response.json();
-      
+
       if (data.success && data.templates) {
         // Map templates to ensure we have db_id (Supabase UUID)
         const mapped = data.templates
@@ -185,7 +190,7 @@ export default function WhatsAppCampaignsPage() {
       const aiParam = selectedAi ? `?ai_id=${selectedAi}` : "";
       const response = await fetch(`/api/whatsapp/campaigns/list${aiParam}`);
       const data = await response.json();
-      
+
       if (data.success && data.campaigns) {
         setCampaigns(data.campaigns);
       } else {
@@ -303,8 +308,8 @@ export default function WhatsAppCampaignsPage() {
     }
   }, [selectedAi]);
 
-  const filteredLeads = leads.filter(lead => 
-    searchQuery === "" || 
+  const filteredLeads = leads.filter(lead =>
+    searchQuery === "" ||
     lead.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
     lead.email?.toLowerCase().includes(searchQuery.toLowerCase()) ||
     lead.phone?.includes(searchQuery)
@@ -412,26 +417,26 @@ export default function WhatsAppCampaignsPage() {
 
       const payloadMapping: Record<string, VariableMappingEntry> | null = templatePlaceholders.length > 0
         ? templatePlaceholders.reduce((acc, placeholder) => {
-            const config = variableMapping[placeholder];
-            if (!config) return acc;
-            const entry: VariableMappingEntry = {
-              source: config.source
-            };
-            if (config.source === "lead_field" && config.field) {
-              entry.field = config.field;
-            }
-            if (config.source === "custom_attribute" && config.attribute) {
-              entry.attribute = config.attribute;
-            }
-            if (config.source === "static" && config.value) {
-              entry.value = config.value.trim();
-            }
-            if (config.fallback_value && config.fallback_value.trim().length > 0) {
-              entry.fallback_value = config.fallback_value.trim();
-            }
-            acc[placeholder] = entry;
-            return acc;
-          }, {} as Record<string, VariableMappingEntry>)
+          const config = variableMapping[placeholder];
+          if (!config) return acc;
+          const entry: VariableMappingEntry = {
+            source: config.source
+          };
+          if (config.source === "lead_field" && config.field) {
+            entry.field = config.field;
+          }
+          if (config.source === "custom_attribute" && config.attribute) {
+            entry.attribute = config.attribute;
+          }
+          if (config.source === "static" && config.value) {
+            entry.value = config.value.trim();
+          }
+          if (config.fallback_value && config.fallback_value.trim().length > 0) {
+            entry.fallback_value = config.fallback_value.trim();
+          }
+          acc[placeholder] = entry;
+          return acc;
+        }, {} as Record<string, VariableMappingEntry>)
         : null;
 
       const createResponse = await fetch("/api/whatsapp/campaigns/create", {
@@ -442,7 +447,13 @@ export default function WhatsAppCampaignsPage() {
           campaign_name: campaignName,
           template_id: template.db_id, // Use Supabase UUID, not Meta ID
           lead_ids: Array.from(selectedLeads),
-          variable_mapping: payloadMapping
+          variable_mapping: payloadMapping,
+          followup_config: followupEnabled ? {
+            enabled: true,
+            delay_hours: parseFloat(followupDelay),
+            template_id: templates.find(t => t.db_id === followupTemplate)?.db_id,
+            template_name: templates.find(t => t.db_id === followupTemplate)?.name
+          } : null
         })
       });
 
@@ -472,7 +483,7 @@ export default function WhatsAppCampaignsPage() {
       toast.success(`Campaign sent! ${sendData.sent_count} messages sent, ${sendData.failed_count} failed.`);
       setCreateDialogOpen(false);
       fetchCampaigns();
-      
+
       // Reset form
       setCampaignName("");
       setSelectedTemplate("");
@@ -480,6 +491,9 @@ export default function WhatsAppCampaignsPage() {
       setTemplateBodyText("");
       setTemplatePlaceholders([]);
       setVariableMapping({});
+      setFollowupEnabled(false);
+      setFollowupDelay("24");
+      setFollowupTemplate("");
     } catch (error: any) {
       console.error("Campaign error:", error);
       toast.error(error.message || "Failed to send campaign");
@@ -498,12 +512,12 @@ export default function WhatsAppCampaignsPage() {
 
   return (
     <div className="min-h-screen bg-white">
-      <Header 
-        title="WhatsApp Campaigns" 
+      <Header
+        title="WhatsApp Campaigns"
         description="Send bulk messages and track campaign performance"
         showTitleInHeader={false}
       />
-      
+
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-6">
         {/* Stats */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
@@ -618,17 +632,17 @@ export default function WhatsAppCampaignsPage() {
                 {/* Template Selection */}
                 <div className="space-y-2">
                   <Label htmlFor="template">Select Template *</Label>
-                  <Select 
-                    value={selectedTemplate} 
+                  <Select
+                    value={selectedTemplate}
                     onValueChange={setSelectedTemplate}
                     disabled={!selectedAi || loadingTemplates}
                   >
                     <SelectTrigger id="template">
                       <SelectValue placeholder={
                         !selectedAi ? "Select a WhatsApp number first" :
-                        loadingTemplates ? "Loading templates..." :
-                        templates.length === 0 ? "No approved templates" :
-                        "Choose an approved template"
+                          loadingTemplates ? "Loading templates..." :
+                            templates.length === 0 ? "No approved templates" :
+                              "Choose an approved template"
                       } />
                     </SelectTrigger>
                     <SelectContent>
@@ -906,6 +920,56 @@ export default function WhatsAppCampaignsPage() {
                       <span>{sendProgress}%</span>
                     </div>
                     <Progress value={sendProgress} className="h-2" />
+                  </div>
+                )}
+              </div>
+
+              {/* Follow-up Configuration */}
+              <div className="space-y-4 pt-4 border-t">
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="followup"
+                    checked={followupEnabled}
+                    onCheckedChange={(checked) => setFollowupEnabled(checked as boolean)}
+                  />
+                  <Label htmlFor="followup" className="font-medium">Enable Auto Follow-up</Label>
+                </div>
+
+                {followupEnabled && (
+                  <div className="pl-6 space-y-4 animate-in fade-in slide-in-from-top-2">
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="delay">Delay (Hours)</Label>
+                        <Input
+                          id="delay"
+                          type="number"
+                          min="1"
+                          value={followupDelay}
+                          onChange={(e) => setFollowupDelay(e.target.value)}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="followupTemplate">Follow-up Template</Label>
+                        <Select
+                          value={followupTemplate}
+                          onValueChange={setFollowupTemplate}
+                        >
+                          <SelectTrigger id="followupTemplate">
+                            <SelectValue placeholder="Select template" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {templates.map(t => (
+                              <SelectItem key={t.db_id} value={t.db_id}>
+                                {t.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                    <p className="text-xs text-slate-500">
+                      This message will be sent automatically if the recipient does not reply within {followupDelay} hours.
+                    </p>
                   </div>
                 )}
               </div>
