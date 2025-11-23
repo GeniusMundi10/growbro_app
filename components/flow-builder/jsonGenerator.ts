@@ -77,20 +77,6 @@ export function generateFlowJSON(state: FlowState): MetaFlowJSON {
             });
         }
 
-        // FORCE VALIDITY FOR TERMINAL SCREENS
-        if (screen.terminal) {
-            children.forEach(comp => {
-                if (comp.type === 'Footer') {
-                    // Terminal screens MUST end with 'complete' action.
-                    // 'navigate' or 'data_exchange' is invalid on a terminal screen.
-                    comp['on-click-action'] = {
-                        name: 'complete',
-                        payload: {}
-                    };
-                }
-            });
-        }
-
         const screenData: MetaScreen = {
             id: screen.id,
             title: screen.title,
@@ -315,8 +301,12 @@ function mapComponentToMeta(component: FlowComponent): MetaComponent {
     }
 
     // Ensure Text components have content (empty text can cause crashes)
-    if ((type === 'TextHeading' || type === 'TextSubheading' || type === 'TextBody' || type === 'TextCaption') && !metaComp.text) {
-        metaComp.text = ' '; // Default to a space if empty to prevent invariant violation
+    if ((type === 'TextHeading' || type === 'TextSubheading' || type === 'TextBody' || type === 'TextCaption')) {
+        if (!metaComp.text) {
+            metaComp.text = ' '; // Default to a space if empty
+        } else {
+            metaComp.text = String(metaComp.text); // Safety cast to string
+        }
     }
 
     // Special handling for NavigationList
