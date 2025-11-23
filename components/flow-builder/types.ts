@@ -1,5 +1,6 @@
 export type ComponentType =
     | 'TextHeading'
+    | 'TextSubheading'
     | 'TextBody'
     | 'TextCaption'
     | 'TextInput'

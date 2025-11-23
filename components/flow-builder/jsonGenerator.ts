@@ -202,7 +202,7 @@ export function generateFlowJSON(state: FlowState): MetaFlowJSON {
     }
 
     const json: MetaFlowJSON = {
-        version: "5.0", // Downgrade to 5.0 (stable) to avoid potential 7.x issues
+        version: "6.3", // Stable version supporting RichText and Footers
         data_api_version: "3.0", // Required for Endpoint interaction
         screens: screens
     };
