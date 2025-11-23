@@ -63,6 +63,34 @@ export function generateFlowJSON(state: FlowState): MetaFlowJSON {
             return 0; // Keep original order for others
         });
 
+        // FORCE VALIDITY FOR TERMINAL SCREENS
+        // If a screen is terminal, its Footer MUST have action 'complete'.
+        // If the user accidentally set it to 'navigate' or 'data_exchange', it causes a crash.
+        if (screen.terminal) {
+            children.forEach(comp => {
+                if (comp.type === 'Footer') {
+                    comp['on-click-action'] = {
+                        name: 'complete',
+                        payload: {}
+                    };
+                }
+            });
+        }
+
+        // FORCE VALIDITY FOR TERMINAL SCREENS
+        if (screen.terminal) {
+            children.forEach(comp => {
+                if (comp.type === 'Footer') {
+                    // Terminal screens MUST end with 'complete' action.
+                    // 'navigate' or 'data_exchange' is invalid on a terminal screen.
+                    comp['on-click-action'] = {
+                        name: 'complete',
+                        payload: {}
+                    };
+                }
+            });
+        }
+
         const screenData: MetaScreen = {
             id: screen.id,
             title: screen.title,
@@ -244,6 +272,14 @@ function mapComponentToMeta(component: FlowComponent): MetaComponent {
         }
     });
 
+    // EXPLICIT DEFAULTS: Ensure visible and enabled are set if allowed
+    if (allowedProps.includes('visible') && metaComp.visible === undefined) {
+        metaComp.visible = true;
+    }
+    if (allowedProps.includes('enabled') && metaComp.enabled === undefined) {
+        metaComp.enabled = true;
+    }
+
     // CRITICAL: Ensure leaf components DO NOT have children.
     // The 'children' property is only for layout components.
     // If it exists on a leaf component, it causes Invariant Violation #73970.
@@ -259,6 +295,12 @@ function mapComponentToMeta(component: FlowComponent): MetaComponent {
 
     // Ensure Footer has on-click-action
     if (type === 'Footer') {
+        // Check if this footer belongs to a terminal screen
+        // We need to pass the screen context to mapComponentToMeta, or handle it in the main loop.
+        // Since we can't easily pass context here without changing signature, 
+        // we will handle the "Terminal Force Complete" logic in the main generateFlowJSON loop 
+        // AFTER mapping, or we can just ensure it has a default here.
+
         if (!metaComp['on-click-action']) {
             metaComp['on-click-action'] = {
                 name: 'complete',
