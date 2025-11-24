@@ -111,6 +111,8 @@ export default function WhatsAppCampaignsPage() {
   const [selectedAi, setSelectedAi] = useState("");
   const [sending, setSending] = useState(false);
   const [sendProgress, setSendProgress] = useState(0);
+  const [hasIntegration, setHasIntegration] = useState(true);
+  const [validAiIds, setValidAiIds] = useState<Set<string>>(new Set());
 
   // Real data
   const [templates, setTemplates] = useState<Template[]>([]);
@@ -165,16 +167,28 @@ export default function WhatsAppCampaignsPage() {
   const fetchAIs = async () => {
     if (!user?.id) return;
     try {
-      const { data, error } = await supabase
+      const { data: aisData, error: aisError } = await supabase
         .from("business_info")
         .select("id, ai_name")
         .eq("user_id", user.id);
 
-      if (!error && data) {
-        setAis(data);
+      if (aisError) throw aisError;
+
+      const { data: intData, error: intError } = await supabase
+        .from("whatsapp_integrations")
+        .select("ai_id")
+        .eq("user_id", user.id);
+
+      if (intError) throw intError;
+
+      const validIds = new Set(intData?.map(i => i.ai_id) || []);
+      setValidAiIds(validIds);
+
+      if (aisData) {
+        setAis(aisData);
         // Auto-select first AI if available
-        if (data.length > 0 && !selectedAi) {
-          setSelectedAi(data[0].id);
+        if (aisData.length > 0 && !selectedAi) {
+          setSelectedAi(aisData[0].id);
         }
       }
     } catch (error) {
@@ -335,10 +349,20 @@ export default function WhatsAppCampaignsPage() {
 
   useEffect(() => {
     if (selectedAi) {
-      fetchTemplates(selectedAi);
+      const hasInt = validAiIds.has(selectedAi);
+      setHasIntegration(hasInt);
+
+      // Always fetch campaigns to show history
       fetchCampaigns();
+
+      // Only fetch templates if integration exists (needed for creating new campaigns)
+      if (hasInt) {
+        fetchTemplates(selectedAi);
+      } else {
+        setTemplates([]);
+      }
     }
-  }, [selectedAi]);
+  }, [selectedAi, validAiIds]);
 
   const filteredLeads = leads.filter(lead =>
     searchQuery === "" ||
@@ -670,13 +694,20 @@ export default function WhatsAppCampaignsPage() {
                   </Select>
                 </div>
 
+                {!hasIntegration && selectedAi && (
+                  <div className="rounded-md bg-yellow-50 p-3 text-sm text-yellow-800 border border-yellow-200">
+                    <p className="font-medium">No WhatsApp Integration Found</p>
+                    <p className="mt-1">This AI does not have a connected WhatsApp number. Please connect one in Integrations.</p>
+                  </div>
+                )}
+
                 {/* Template Selection */}
                 <div className="space-y-2">
                   <Label htmlFor="template">Select Template *</Label>
                   <Select
                     value={selectedTemplate}
                     onValueChange={setSelectedTemplate}
-                    disabled={!selectedAi || loadingTemplates}
+                    disabled={!selectedAi || loadingTemplates || !hasIntegration}
                   >
                     <SelectTrigger id="template">
                       <SelectValue placeholder={
@@ -1019,7 +1050,7 @@ export default function WhatsAppCampaignsPage() {
                 <Button variant="outline" onClick={() => setCreateDialogOpen(false)} disabled={sending}>
                   Cancel
                 </Button>
-                <Button onClick={handleSendCampaign} disabled={sending} className="bg-emerald-600 hover:bg-emerald-700">
+                <Button onClick={handleSendCampaign} disabled={sending || !hasIntegration} className="bg-emerald-600 hover:bg-emerald-700">
                   {sending ? "Sending..." : `Send to ${selectedLeads.size} Recipients`}
                 </Button>
               </DialogFooter>

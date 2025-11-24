@@ -10,13 +10,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { 
-  Table, 
-  TableBody, 
-  TableCell, 
-  TableHead, 
-  TableHeader, 
-  TableRow 
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow
 } from "@/components/ui/table";
 import {
   Dialog,
@@ -25,14 +25,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { createClientComponentClient } from "@supabase/auth-helpers-nextjs";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { 
-  ArrowLeft, Plus, Eye, Send, Search, 
-  MoreVertical, Type, Image as ImageIcon, Video, 
+import {
+  ArrowLeft, Plus, Eye, Send, Search,
+  MoreVertical, Type, Image as ImageIcon, Video,
   FileText, MapPin, Archive
 } from "lucide-react";
-import { 
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -84,10 +85,27 @@ function TemplatesListContent() {
   const [previewOpen, setPreviewOpen] = useState(false);
   const [archiveConfirmOpen, setArchiveConfirmOpen] = useState(false);
   const [templateArchiving, setTemplateArchiving] = useState(false);
+  const [hasIntegration, setHasIntegration] = useState(true);
+  const supabase = createClientComponentClient();
   const handleStatusChange = (value: string) => setStatusFilter(value as StatusFilter);
   useEffect(() => {
-    if (user?.id && ai_id) loadTemplates();
+    if (user?.id && ai_id) {
+      loadTemplates();
+      checkIntegration();
+    }
   }, [user, ai_id]);
+
+  const checkIntegration = async () => {
+    if (!user?.id || !ai_id) return;
+    const { data, error } = await supabase
+      .from("whatsapp_integrations")
+      .select("id")
+      .eq("user_id", user.id)
+      .eq("ai_id", ai_id)
+      .maybeSingle();
+
+    setHasIntegration(!!data);
+  };
 
   useEffect(() => {
     filterTemplates();
@@ -126,12 +144,12 @@ function TemplatesListContent() {
         const status: TemplateStatus = s.includes('ARCHIVE')
           ? 'ARCHIVED'
           : s.includes('APPROVED')
-          ? 'APPROVED'
-          : s.includes('REJECT')
-          ? 'REJECTED'
-          : s.includes('DRAFT')
-          ? 'DRAFT'
-          : 'PENDING';
+            ? 'APPROVED'
+            : s.includes('REJECT')
+              ? 'REJECTED'
+              : s.includes('DRAFT')
+                ? 'DRAFT'
+                : 'PENDING';
 
         const hasGraphId = typeof t.id === "string" && typeof t.db_id === "string"
           ? t.id !== t.db_id
@@ -243,12 +261,12 @@ function TemplatesListContent() {
     const variableCount = (template.body_text.match(/\{\{[^}]+\}\}/g) || []).length;
     const hasHeader = template.header_text || template.template_type !== "TEXT";
     const hasFooter = !!template.footer_text;
-    
+
     const info: ReactNode[] = [];
     if (hasHeader) info.push(getTypeIcon(template.template_type));
     if (variableCount > 0) info.push(`${variableCount} var`);
     if (hasFooter) info.push("Footer");
-    
+
     return info;
   };
 
@@ -289,16 +307,16 @@ function TemplatesListContent() {
 
   return (
     <div className="min-h-screen bg-white">
-      <Header 
-        title="WhatsApp Templates" 
+      <Header
+        title="WhatsApp Templates"
         description="View and manage all your message templates"
         showTitleInHeader={false}
       />
-      
+
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-6">
         <div className="flex items-center justify-between mb-6">
-          <Button 
-            variant="ghost" 
+          <Button
+            variant="ghost"
             onClick={() => router.push("/whatsapp-templates")}
             className="text-gray-600 hover:text-gray-900"
           >
@@ -309,7 +327,7 @@ function TemplatesListContent() {
             <Button
               variant="outline"
               onClick={handleSync}
-              disabled={syncing}
+              disabled={syncing || !hasIntegration}
               className="flex items-center gap-2"
             >
               {syncing ? (
@@ -321,7 +339,10 @@ function TemplatesListContent() {
                 "Sync with Meta"
               )}
             </Button>
-            <Button onClick={() => router.push(`/whatsapp-templates/create?ai_id=${ai_id || ""}`)}>
+            <Button
+              onClick={() => router.push(`/whatsapp-templates/create?ai_id=${ai_id || ""}`)}
+              disabled={!hasIntegration}
+            >
               <Plus className="h-4 w-4 mr-2" />
               New
             </Button>
@@ -330,6 +351,12 @@ function TemplatesListContent() {
 
         <Card>
           <CardContent className="p-0">
+            {!hasIntegration && (
+              <div className="m-4 rounded-md bg-yellow-50 p-3 text-sm text-yellow-800 border border-yellow-200">
+                <p className="font-medium">No WhatsApp Integration Found</p>
+                <p className="mt-1">This AI does not have a connected WhatsApp number. Please connect one in Integrations.</p>
+              </div>
+            )}
             {/* Filters */}
             <div className="p-4 border-b space-y-4">
               <div className="relative">
@@ -341,7 +368,7 @@ function TemplatesListContent() {
                   className="pl-10"
                 />
               </div>
-              
+
               <Tabs value={statusFilter} onValueChange={handleStatusChange}>
                 <TabsList className="grid w-full grid-cols-6 gap-2">
                   <TabsTrigger value="ALL">All</TabsTrigger>

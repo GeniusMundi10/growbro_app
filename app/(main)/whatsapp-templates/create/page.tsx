@@ -45,6 +45,8 @@ export default function CreateTemplatePage() {
   const [ais, setAis] = useState<WhatsAppNumber[]>([]);
   const [selectedAi, setSelectedAi] = useState<string>("");
   const [loadingAis, setLoadingAis] = useState<boolean>(false);
+  const [hasIntegration, setHasIntegration] = useState(true);
+  const [validAiIds, setValidAiIds] = useState<Set<string>>(new Set());
   const [templateName, setTemplateName] = useState("");
   const [category, setCategory] = useState<TemplateCategory>("UTILITY");
   const [templateType, setTemplateType] = useState<TemplateType>("TEXT");
@@ -78,18 +80,28 @@ export default function CreateTemplatePage() {
       if (!user?.id) return;
       setLoadingAis(true);
       try {
-        const { data, error } = await supabase
+        const { data: aisData, error: aisError } = await supabase
           .from("business_info")
           .select("id, ai_name")
           .eq("user_id", user.id);
 
-        if (error) {
-          console.error("Error loading WhatsApp numbers:", error);
+        if (aisError) {
+          console.error("Error loading WhatsApp numbers:", aisError);
           toast.error("Failed to load WhatsApp numbers");
           return;
         }
 
-        const list = data || [];
+        const { data: intData, error: intError } = await supabase
+          .from("whatsapp_integrations")
+          .select("ai_id")
+          .eq("user_id", user.id);
+
+        if (intError) throw intError;
+
+        const validIds = new Set(intData?.map(i => i.ai_id) || []);
+        setValidAiIds(validIds);
+
+        const list = aisData || [];
         setAis(list);
         if (list.length > 0) {
           setSelectedAi(prev => prev || list[0].id);
@@ -115,6 +127,12 @@ export default function CreateTemplatePage() {
     }
     setHeaderUploadError(null);
   }, [templateType]);
+
+  useEffect(() => {
+    if (selectedAi) {
+      setHasIntegration(validAiIds.has(selectedAi));
+    }
+  }, [selectedAi, validAiIds]);
 
   useEffect(() => {
     const loadFlows = async () => {
@@ -582,6 +600,12 @@ export default function CreateTemplatePage() {
                   </Select>
                   {ais.length === 0 && !loadingAis && (
                     <p className="text-xs text-red-500">No WhatsApp numbers found. Connect an integration first.</p>
+                  )}
+                  {!hasIntegration && selectedAi && (
+                    <div className="mt-2 rounded-md bg-yellow-50 p-3 text-sm text-yellow-800 border border-yellow-200">
+                      <p className="font-medium">No WhatsApp Integration Found</p>
+                      <p className="mt-1">This AI does not have a connected WhatsApp number. Please connect one in Integrations.</p>
+                    </div>
                   )}
                 </div>
                 <div className="space-y-2">
@@ -1081,7 +1105,7 @@ export default function CreateTemplatePage() {
               </Button>
               <Button
                 onClick={handleSubmit}
-                disabled={creating}
+                disabled={creating || !hasIntegration}
                 className="bg-emerald-600 hover:bg-emerald-700"
               >
                 <Save className="h-4 w-4 mr-2" />
