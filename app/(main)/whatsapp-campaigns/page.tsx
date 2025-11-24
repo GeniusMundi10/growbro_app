@@ -123,22 +123,51 @@ export default function WhatsAppCampaignsPage() {
   const [variableMapping, setVariableMapping] = useState<Record<string, VariableMappingEntry>>({});
   const [customAttributeKeys, setCustomAttributeKeys] = useState<string[]>([]);
 
-  // Follow-up state
-  const [followupEnabled, setFollowupEnabled] = useState(false);
-  const [followupDelay, setFollowupDelay] = useState("24");
-  const [followupTemplate, setFollowupTemplate] = useState<string>("");
-  const [followupImageUrl, setFollowupImageUrl] = useState<string>("");
-  const [uploadingFollowupImage, setUploadingFollowupImage] = useState(false);
+  // Multi-step Follow-up state
+  interface FollowupStep {
+    id: string;
+    delay: string;
+    templateId: string;
+    imageUrl: string;
+    uploading: boolean;
+  }
 
-  const handleFollowupImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const [followupEnabled, setFollowupEnabled] = useState(false);
+  const [followupSteps, setFollowupSteps] = useState<FollowupStep[]>([]);
+
+  const addFollowupStep = () => {
+    if (followupSteps.length >= 3) return;
+    setFollowupSteps([
+      ...followupSteps,
+      {
+        id: Math.random().toString(36).substr(2, 9),
+        delay: "24",
+        templateId: "",
+        imageUrl: "",
+        uploading: false
+      }
+    ]);
+  };
+
+  const removeFollowupStep = (id: string) => {
+    setFollowupSteps(followupSteps.filter(step => step.id !== id));
+  };
+
+  const updateFollowupStep = (id: string, field: keyof FollowupStep, value: any) => {
+    setFollowupSteps(followupSteps.map(step =>
+      step.id === id ? { ...step, [field]: value } : step
+    ));
+  };
+
+  const handleFollowupImageUpload = async (stepId: string, e: React.ChangeEvent<HTMLInputElement>) => {
     if (!e.target.files || e.target.files.length === 0) return;
 
     const file = e.target.files[0];
-    setUploadingFollowupImage(true);
+    updateFollowupStep(stepId, 'uploading', true);
 
     try {
       const fileExt = file.name.split('.').pop();
-      const fileName = `campaign-followups/${Date.now()}.${fileExt}`;
+      const fileName = `campaign-followups/${Date.now()}_${stepId}.${fileExt}`;
 
       const { error: uploadError } = await supabase.storage
         .from('campaign-media')
@@ -150,13 +179,13 @@ export default function WhatsAppCampaignsPage() {
         .from('campaign-media')
         .getPublicUrl(fileName);
 
-      setFollowupImageUrl(data.publicUrl);
+      updateFollowupStep(stepId, 'imageUrl', data.publicUrl);
       toast.success("Image uploaded");
     } catch (error: any) {
       console.error('Error uploading image:', error);
       toast.error("Failed to upload image");
     } finally {
-      setUploadingFollowupImage(false);
+      updateFollowupStep(stepId, 'uploading', false);
     }
   };
 
@@ -433,6 +462,20 @@ export default function WhatsAppCampaignsPage() {
       return;
     }
 
+    // Validate follow-up steps
+    if (followupEnabled) {
+      if (followupSteps.length === 0) {
+        toast.error("Please add at least one follow-up step or disable follow-ups");
+        return;
+      }
+      for (let i = 0; i < followupSteps.length; i++) {
+        if (!followupSteps[i].templateId) {
+          toast.error(`Please select a template for Follow-up Step ${i + 1}`);
+          return;
+        }
+      }
+    }
+
     if (templatePlaceholders.length > 0) {
       for (const placeholder of templatePlaceholders) {
         const config = variableMapping[placeholder];
@@ -495,17 +538,20 @@ export default function WhatsAppCampaignsPage() {
         }, {} as Record<string, VariableMappingEntry>)
         : null;
 
-      // Prepare follow-up config
+      // Prepare follow-up config (Multi-step)
       let followupConfig = null;
-      if (followupEnabled && followupTemplate) {
-        const selectedFollowupTemplate = templates.find(t => t.db_id === followupTemplate);
-        followupConfig = {
-          enabled: true,
-          delay_hours: parseFloat(followupDelay),
-          template_id: followupTemplate,
-          template_name: selectedFollowupTemplate?.name,
-          image_url: followupImageUrl || null // Add image_url here
-        };
+      if (followupEnabled && followupSteps.length > 0) {
+        followupConfig = followupSteps.map((step, index) => {
+          const tpl = templates.find(t => t.db_id === step.templateId);
+          return {
+            step: index + 1,
+            enabled: true,
+            delay_hours: parseFloat(step.delay),
+            template_id: step.templateId,
+            template_name: tpl?.name,
+            image_url: step.imageUrl || null
+          };
+        });
       }
 
       const createResponse = await fetch("/api/whatsapp/campaigns/create", {
@@ -556,9 +602,7 @@ export default function WhatsAppCampaignsPage() {
       setTemplatePlaceholders([]);
       setVariableMapping({});
       setFollowupEnabled(false);
-      setFollowupDelay("24");
-      setFollowupTemplate("");
-      setFollowupImageUrl(""); // Reset image URL
+      setFollowupSteps([]);
     } catch (error: any) {
       console.error("Campaign error:", error);
       toast.error(error.message || "Failed to send campaign");
@@ -996,52 +1040,162 @@ export default function WhatsAppCampaignsPage() {
                 )}
               </div>
 
-              {/* Follow-up Configuration */}
+              {/* Follow-up Sequence */}
               <div className="space-y-4 pt-4 border-t">
-                <div className="flex items-center space-x-2">
-                  <Checkbox
-                    id="followup"
-                    checked={followupEnabled}
-                    onCheckedChange={(checked) => setFollowupEnabled(checked as boolean)}
-                  />
-                  <Label htmlFor="followup" className="font-medium">Enable Auto Follow-up</Label>
+                <div className="flex items-center justify-between">
+                  <div className="space-y-1">
+                    <Label className="text-base font-semibold">Follow-up Sequence</Label>
+                    <p className="text-sm text-slate-500">Automatically send follow-ups if no reply is received.</p>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <Checkbox
+                      id="followup"
+                      checked={followupEnabled}
+                      onCheckedChange={(checked) => {
+                        setFollowupEnabled(checked as boolean);
+                        if (checked && followupSteps.length === 0) {
+                          addFollowupStep();
+                        }
+                      }}
+                    />
+                    <Label htmlFor="followup">Enable Follow-ups</Label>
+                  </div>
                 </div>
 
                 {followupEnabled && (
-                  <div className="pl-6 space-y-4 animate-in fade-in slide-in-from-top-2">
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="delay">Delay (Hours)</Label>
-                        <Input
-                          id="delay"
-                          type="number"
-                          min="1"
-                          value={followupDelay}
-                          onChange={(e) => setFollowupDelay(e.target.value)}
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="followupTemplate">Follow-up Template</Label>
-                        <Select
-                          value={followupTemplate}
-                          onValueChange={setFollowupTemplate}
-                        >
-                          <SelectTrigger id="followupTemplate">
-                            <SelectValue placeholder="Select template" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {templates.map(t => (
-                              <SelectItem key={t.db_id} value={t.db_id}>
-                                {t.name}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
+                  <div className="space-y-4 pl-4 border-l-2 border-slate-100">
+                    {/* Pricing Disclaimer */}
+                    <div className="rounded-md bg-blue-50 p-3 text-sm text-blue-800 border border-blue-200 flex items-start gap-2">
+                      <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+                      <p>
+                        <strong>Note:</strong> Messages sent more than 24 hours after the first message may incur additional charges from Meta as they open a new conversation window.
+                      </p>
                     </div>
-                    <p className="text-xs text-slate-500">
-                      This message will be sent automatically if the recipient does not reply within {followupDelay} hours.
-                    </p>
+
+                    {followupSteps.map((step, index) => (
+                      <div key={step.id} className="relative rounded-lg border bg-slate-50 p-4 space-y-4">
+                        <div className="flex items-center justify-between">
+                          <h4 className="font-medium text-slate-700">Step {index + 1}</h4>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => removeFollowupStep(step.id)}
+                            className="text-red-500 hover:text-red-700 hover:bg-red-50"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          <div className="space-y-2">
+                            <Label>Delay (Hours)</Label>
+                            <div className="relative">
+                              <Clock className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                              <Input
+                                type="number"
+                                min="1"
+                                className="pl-9"
+                                value={step.delay}
+                                onChange={(e) => updateFollowupStep(step.id, 'delay', e.target.value)}
+                              />
+                            </div>
+                            <p className="text-xs text-slate-500">
+                              {index === 0 ? "After campaign message" : `After Step ${index}`}
+                            </p>
+                          </div>
+
+                          <div className="space-y-2">
+                            <Label>Select Template</Label>
+                            <Select
+                              value={step.templateId}
+                              onValueChange={(val) => updateFollowupStep(step.id, 'templateId', val)}
+                            >
+                              <SelectTrigger>
+                                <SelectValue placeholder="Choose template" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {templates.map(t => (
+                                  <SelectItem key={t.db_id} value={t.db_id}>
+                                    {t.name}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        </div>
+
+                        {/* Image Upload for this step */}
+                        {step.templateId && (() => {
+                          const tpl = templates.find(t => t.db_id === step.templateId);
+                          const hasImageHeader = tpl?.components?.some(
+                            (c: any) => c.type === "HEADER" && c.format === "IMAGE"
+                          );
+
+                          if (hasImageHeader) {
+                            return (
+                              <div className="space-y-2">
+                                <Label>Header Image (Optional Override)</Label>
+                                <div className="flex items-center gap-4">
+                                  {step.imageUrl ? (
+                                    <div className="relative h-20 w-20 rounded-md border overflow-hidden group">
+                                      <img src={step.imageUrl} alt="Follow-up header" className="h-full w-full object-cover" />
+                                      <button
+                                        onClick={() => updateFollowupStep(step.id, 'imageUrl', "")}
+                                        className="absolute inset-0 bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                                      >
+                                        <Trash2 className="h-4 w-4 text-white" />
+                                      </button>
+                                    </div>
+                                  ) : (
+                                    <div className="flex-1">
+                                      <Label
+                                        htmlFor={`followup-image-${step.id}`}
+                                        className="flex h-20 w-full cursor-pointer flex-col items-center justify-center rounded-md border border-dashed border-slate-300 bg-white hover:bg-slate-50"
+                                      >
+                                        <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                                          {step.uploading ? (
+                                            <div className="h-6 w-6 animate-spin rounded-full border-2 border-slate-300 border-t-blue-600" />
+                                          ) : (
+                                            <>
+                                              <Upload className="h-6 w-6 text-slate-400 mb-1" />
+                                              <p className="text-xs text-slate-500">Click to upload image</p>
+                                            </>
+                                          )}
+                                        </div>
+                                        <Input
+                                          id={`followup-image-${step.id}`}
+                                          type="file"
+                                          accept="image/*"
+                                          className="hidden"
+                                          onChange={(e) => handleFollowupImageUpload(step.id, e)}
+                                          disabled={step.uploading}
+                                        />
+                                      </Label>
+                                    </div>
+                                  )}
+                                  <div className="text-xs text-slate-500 max-w-[200px]">
+                                    <p>Upload an image to override the template's default media.</p>
+                                    <p className="mt-1">If left empty, the default template image will be used.</p>
+                                  </div>
+                                </div>
+                              </div>
+                            );
+                          }
+                          return null;
+                        })()}
+                      </div>
+                    ))}
+
+                    {followupSteps.length < 3 && (
+                      <Button
+                        variant="outline"
+                        onClick={addFollowupStep}
+                        className="w-full border-dashed"
+                      >
+                        <Plus className="h-4 w-4 mr-2" />
+                        Add Follow-up Step
+                      </Button>
+                    )}
                   </div>
                 )}
               </div>

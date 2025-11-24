@@ -117,6 +117,50 @@ export async function POST(req: NextRequest) {
       variableMapping = Object.keys(sanitizedMapping).length > 0 ? sanitizedMapping : {};
     }
 
+    // Validate followup_config if provided
+    if (followup_config !== null && followup_config !== undefined) {
+      // Accept both old format (object) and new format (array)
+      if (Array.isArray(followup_config)) {
+        // Validate array format
+        if (followup_config.length > 3) {
+          return NextResponse.json(
+            { success: false, error: "Maximum 3 follow-up steps allowed" },
+            { status: 400 }
+          );
+        }
+
+        for (let i = 0; i < followup_config.length; i++) {
+          const step = followup_config[i];
+          if (!step || typeof step !== 'object') {
+            return NextResponse.json(
+              { success: false, error: `Invalid follow-up step ${i + 1}` },
+              { status: 400 }
+            );
+          }
+
+          if (!step.template_id || typeof step.delay_hours !== 'number' || step.delay_hours <= 0) {
+            return NextResponse.json(
+              { success: false, error: `Follow-up step ${i + 1} must have a valid template_id and positive delay_hours` },
+              { status: 400 }
+            );
+          }
+        }
+      } else if (typeof followup_config === 'object') {
+        // Validate old single-step format (backward compatibility)
+        if (followup_config.enabled && !followup_config.template_id) {
+          return NextResponse.json(
+            { success: false, error: "Follow-up config must have a template_id when enabled" },
+            { status: 400 }
+          );
+        }
+      } else {
+        return NextResponse.json(
+          { success: false, error: "followup_config must be an object or array" },
+          { status: 400 }
+        );
+      }
+    }
+
     // Validate required fields
     if (!ai_id || !campaign_name || !template_id) {
       return NextResponse.json(
