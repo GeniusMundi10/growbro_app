@@ -53,7 +53,7 @@ function AutoRespondersContent() {
             if (!user) return;
 
             const { data, error } = await supabase
-                .from("user_ais")
+                .from("business_info")
                 .select("id, ai_name")
                 .eq("user_id", user.id);
 
