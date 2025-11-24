@@ -11,7 +11,9 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { createClientComponentClient } from "@supabase/auth-helpers-nextjs";
 
-export default function AutoRespondersPage() {
+import { Suspense } from "react";
+
+function AutoRespondersContent() {
     const router = useRouter();
     const searchParams = useSearchParams();
     const aiId = searchParams.get("ai_id");
@@ -269,5 +271,13 @@ export default function AutoRespondersPage() {
                 </Card>
             </div>
         </div>
+    );
+}
+
+export default function AutoRespondersPage() {
+    return (
+        <Suspense fallback={<div className="p-8 text-center">Loading...</div>}>
+            <AutoRespondersContent />
+        </Suspense>
     );
 }
