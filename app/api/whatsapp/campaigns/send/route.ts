@@ -321,11 +321,11 @@ export async function POST(req: NextRequest) {
           parameters: [
             {
               type: "image",
-              image: mediaId
-                ? { id: mediaId }
+              image: mediaUrl
+                ? { link: mediaUrl }
                 : mediaHandle
                   ? { id: mediaHandle }
-                  : { link: mediaUrl as string }
+                  : { id: mediaId as string }
             }
           ]
         };
@@ -336,11 +336,11 @@ export async function POST(req: NextRequest) {
           parameters: [
             {
               type: "video",
-              video: mediaId
-                ? { id: mediaId }
+              video: mediaUrl
+                ? { link: mediaUrl }
                 : mediaHandle
                   ? { id: mediaHandle }
-                  : { link: mediaUrl as string }
+                  : { id: mediaId as string }
             }
           ]
         };
@@ -354,11 +354,11 @@ export async function POST(req: NextRequest) {
           parameters: [
             {
               type: "document",
-              document: mediaId
-                ? { id: mediaId, filename: fileName }
+              document: mediaUrl
+                ? { link: mediaUrl, filename: fileName }
                 : mediaHandle
                   ? { id: mediaHandle, filename: fileName }
-                  : { link: mediaUrl as string, filename: fileName }
+                  : { id: mediaId as string, filename: fileName }
             }
           ]
         };
