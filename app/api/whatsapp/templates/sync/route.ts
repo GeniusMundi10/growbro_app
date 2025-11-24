@@ -100,10 +100,10 @@ export async function POST(req: NextRequest) {
       const normalizedStatus = statusRaw.includes("APPROVED")
         ? "APPROVED"
         : statusRaw.includes("REJECT")
-        ? "REJECTED"
-        : statusRaw.includes("DRAFT")
-        ? "DRAFT"
-        : "PENDING";
+          ? "REJECTED"
+          : statusRaw.includes("DRAFT")
+            ? "DRAFT"
+            : "PENDING";
 
       const headerType = header?.format || header?.type || null;
       const headerText = header?.text || header?.example?.header_text?.[0] || null;
