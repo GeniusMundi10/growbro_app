@@ -25,6 +25,7 @@ import {
   Workflow,
   Send,
   Megaphone,
+  Zap,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
@@ -85,6 +86,7 @@ const sidebarGroups: SidebarGroup[] = [
       { name: "WhatsApp Flows", icon: <Workflow className="h-5 w-5" />, path: "/whatsapp-flows" },
       { name: "WhatsApp Templates", icon: <MessageSquare className="h-5 w-5" />, path: "/whatsapp-templates" },
       { name: "Campaigns", icon: <Send className="h-5 w-5" />, path: "/whatsapp-campaigns" },
+      { name: "Auto Responders", icon: <Zap className="h-5 w-5" />, path: "/dashboard/auto-responders" },
     ],
   },
   {

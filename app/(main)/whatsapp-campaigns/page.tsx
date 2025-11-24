@@ -124,7 +124,39 @@ export default function WhatsAppCampaignsPage() {
   // Follow-up state
   const [followupEnabled, setFollowupEnabled] = useState(false);
   const [followupDelay, setFollowupDelay] = useState("24");
-  const [followupTemplate, setFollowupTemplate] = useState("");
+  const [followupTemplate, setFollowupTemplate] = useState<string>("");
+  const [followupImageUrl, setFollowupImageUrl] = useState<string>("");
+  const [uploadingFollowupImage, setUploadingFollowupImage] = useState(false);
+
+  const handleFollowupImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!e.target.files || e.target.files.length === 0) return;
+
+    const file = e.target.files[0];
+    setUploadingFollowupImage(true);
+
+    try {
+      const fileExt = file.name.split('.').pop();
+      const fileName = `campaign-followups/${Date.now()}.${fileExt}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from('campaign-media')
+        .upload(fileName, file);
+
+      if (uploadError) throw uploadError;
+
+      const { data } = supabase.storage
+        .from('campaign-media')
+        .getPublicUrl(fileName);
+
+      setFollowupImageUrl(data.publicUrl);
+      toast.success("Image uploaded");
+    } catch (error: any) {
+      console.error('Error uploading image:', error);
+      toast.error("Failed to upload image");
+    } finally {
+      setUploadingFollowupImage(false);
+    }
+  };
 
   // Tag-based recipient selection
   const [allTags, setAllTags] = useState<LeadTag[]>([]);
@@ -439,6 +471,19 @@ export default function WhatsAppCampaignsPage() {
         }, {} as Record<string, VariableMappingEntry>)
         : null;
 
+      // Prepare follow-up config
+      let followupConfig = null;
+      if (followupEnabled && followupTemplate) {
+        const selectedFollowupTemplate = templates.find(t => t.db_id === followupTemplate);
+        followupConfig = {
+          enabled: true,
+          delay_hours: parseFloat(followupDelay),
+          template_id: followupTemplate,
+          template_name: selectedFollowupTemplate?.name,
+          image_url: followupImageUrl || null // Add image_url here
+        };
+      }
+
       const createResponse = await fetch("/api/whatsapp/campaigns/create", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -448,12 +493,7 @@ export default function WhatsAppCampaignsPage() {
           template_id: template.db_id, // Use Supabase UUID, not Meta ID
           lead_ids: Array.from(selectedLeads),
           variable_mapping: payloadMapping,
-          followup_config: followupEnabled ? {
-            enabled: true,
-            delay_hours: parseFloat(followupDelay),
-            template_id: templates.find(t => t.db_id === followupTemplate)?.db_id,
-            template_name: templates.find(t => t.db_id === followupTemplate)?.name
-          } : null
+          followup_config: followupConfig
         })
       });
 
@@ -494,6 +534,7 @@ export default function WhatsAppCampaignsPage() {
       setFollowupEnabled(false);
       setFollowupDelay("24");
       setFollowupTemplate("");
+      setFollowupImageUrl(""); // Reset image URL
     } catch (error: any) {
       console.error("Campaign error:", error);
       toast.error(error.message || "Failed to send campaign");
