@@ -149,7 +149,7 @@ function AutoRespondersContent() {
         setSelectedTemplateId(value);
         const template = templates.find(t => t.id === value);
         if (template) {
-            setSelectedTemplateName(template.name);
+            setSelectedTemplateName(template.template_name);
         }
     };
 
@@ -296,7 +296,7 @@ function AutoRespondersContent() {
                                             <SelectContent>
                                                 {templates.map((t) => (
                                                     <SelectItem key={t.id} value={t.id}>
-                                                        {t.name} ({t.language}) {t.header_format === 'IMAGE' ? '📷' : ''}
+                                                        {t.template_name} ({t.language}) {t.header_format === 'IMAGE' ? '📷' : ''}
                                                     </SelectItem>
                                                 ))}
                                             </SelectContent>
