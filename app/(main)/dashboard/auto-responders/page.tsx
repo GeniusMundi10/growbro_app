@@ -32,6 +32,8 @@ function AutoRespondersContent() {
     const [imageUrl, setImageUrl] = useState<string>("");
     const [uploading, setUploading] = useState(false);
 
+    const [hasIntegration, setHasIntegration] = useState(true);
+
     useEffect(() => {
         // If aiId is in URL, set it
         if (aiId) {
@@ -97,6 +99,14 @@ function AutoRespondersContent() {
                 .select("auto_responder_config")
                 .eq("ai_id", currentAiId)
                 .maybeSingle();
+
+            if (!integrationResp.data) {
+                setHasIntegration(false);
+                setLoading(false);
+                return;
+            }
+
+            setHasIntegration(true);
 
             if (integrationResp.data?.auto_responder_config) {
                 const config = integrationResp.data.auto_responder_config;
@@ -237,6 +247,13 @@ function AutoRespondersContent() {
             {!selectedAi ? (
                 <div className="text-center py-12 bg-gray-50 rounded-lg border border-dashed">
                     <p className="text-gray-500">Please select a WhatsApp number to configure auto-responders.</p>
+                </div>
+            ) : !hasIntegration ? (
+                <div className="text-center py-12 bg-yellow-50 rounded-lg border border-yellow-200">
+                    <h3 className="text-lg font-medium text-yellow-800">No WhatsApp Integration Found</h3>
+                    <p className="text-yellow-700 mt-2">
+                        This AI does not have a connected WhatsApp number. Please connect one in the Integrations settings.
+                    </p>
                 </div>
             ) : (
                 <div className="grid gap-6">
