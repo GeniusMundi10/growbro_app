@@ -130,6 +130,8 @@ export default function WhatsAppCampaignsPage() {
     templateId: string;
     imageUrl: string;
     uploading: boolean;
+    variableMapping: Record<string, VariableMappingEntry>;
+    placeholders: string[];
   }
 
   const [followupEnabled, setFollowupEnabled] = useState(false);
@@ -144,7 +146,9 @@ export default function WhatsAppCampaignsPage() {
         delay: "24",
         templateId: "",
         imageUrl: "",
-        uploading: false
+        uploading: false,
+        variableMapping: {},
+        placeholders: []
       }
     ]);
   };
@@ -154,9 +158,54 @@ export default function WhatsAppCampaignsPage() {
   };
 
   const updateFollowupStep = (id: string, field: keyof FollowupStep, value: any) => {
-    setFollowupSteps(followupSteps.map(step =>
-      step.id === id ? { ...step, [field]: value } : step
-    ));
+    setFollowupSteps(followupSteps.map(step => {
+      if (step.id === id) {
+        const updated = { ...step, [field]: value };
+
+        // If template changed, extract placeholders and reset mapping
+        if (field === 'templateId' && value) {
+          const tpl = templates.find(t => t.db_id === value);
+          if (tpl) {
+            const bodyText = tpl.components?.find((c: any) => c.type === 'BODY')?.text;
+            const placeholders = extractPlaceholders(bodyText);
+            updated.placeholders = placeholders;
+
+            // Initialize mapping for new placeholders
+            const newMapping: Record<string, VariableMappingEntry> = {};
+            placeholders.forEach(placeholder => {
+              if (step.variableMapping[placeholder]) {
+                newMapping[placeholder] = step.variableMapping[placeholder];
+              } else {
+                newMapping[placeholder] = {
+                  source: 'lead_field',
+                  field: 'name',
+                  fallback_value: ''
+                };
+              }
+            });
+            updated.variableMapping = newMapping;
+          }
+        }
+
+        return updated;
+      }
+      return step;
+    }));
+  };
+
+  const updateFollowupStepMapping = (stepId: string, placeholder: string, entry: VariableMappingEntry) => {
+    setFollowupSteps(followupSteps.map(step => {
+      if (step.id === stepId) {
+        return {
+          ...step,
+          variableMapping: {
+            ...step.variableMapping,
+            [placeholder]: entry
+          }
+        };
+      }
+      return step;
+    }));
   };
 
   const handleFollowupImageUpload = async (stepId: string, e: React.ChangeEvent<HTMLInputElement>) => {
@@ -543,13 +592,40 @@ export default function WhatsAppCampaignsPage() {
       if (followupEnabled && followupSteps.length > 0) {
         followupConfig = followupSteps.map((step, index) => {
           const tpl = templates.find(t => t.db_id === step.templateId);
+
+          // Build variable mapping for this step
+          const stepVariableMapping: Record<string, VariableMappingEntry> | null =
+            step.placeholders.length > 0
+              ? step.placeholders.reduce((acc, placeholder) => {
+                const config = step.variableMapping[placeholder];
+                if (config) {
+                  const entry: VariableMappingEntry = {
+                    source: config.source,
+                    fallback_value: config.fallback_value
+                  };
+                  if (config.source === "lead_field" && config.field) {
+                    entry.field = config.field;
+                  }
+                  if (config.source === "custom_attribute" && config.attribute) {
+                    entry.attribute = config.attribute;
+                  }
+                  if (config.source === "static" && config.value) {
+                    entry.value = config.value;
+                  }
+                  acc[placeholder] = entry;
+                }
+                return acc;
+              }, {} as Record<string, VariableMappingEntry>)
+              : null;
+
           return {
             step: index + 1,
             enabled: true,
             delay_hours: parseFloat(step.delay),
             template_id: step.templateId,
             template_name: tpl?.name,
-            image_url: step.imageUrl || null
+            image_url: step.imageUrl || null,
+            variable_mapping: stepVariableMapping
           };
         });
       }
@@ -1183,6 +1259,148 @@ export default function WhatsAppCampaignsPage() {
                           }
                           return null;
                         })()}
+
+                        {/* Variable Mapping for this step */}
+                        {step.templateId && step.placeholders.length > 0 && (
+                          <div className="space-y-3">
+                            <div>
+                              <h5 className="text-sm font-semibold text-slate-700">Personalization</h5>
+                              <p className="text-xs text-slate-500">Map each template variable to a lead field, custom attribute, or a fixed value.</p>
+                            </div>
+                            <div className="space-y-3">
+                              {step.placeholders.map((placeholder) => {
+                                const mapping = step.variableMapping[placeholder] ?? { source: "lead_field", field: "name", fallback_value: "" };
+                                return (
+                                  <div key={placeholder} className="rounded-lg border p-3 space-y-3">
+                                    <div className="flex items-center justify-between">
+                                      <span className="text-sm font-medium text-slate-700">{"Placeholder {{" + placeholder + "}}"}</span>
+                                    </div>
+                                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                      <div className="space-y-2">
+                                        <Label className="text-xs uppercase tracking-wide text-slate-500">Source</Label>
+                                        <Select
+                                          value={mapping.source}
+                                          onValueChange={(value: "lead_field" | "custom_attribute" | "static") => {
+                                            const next: VariableMappingEntry = {
+                                              source: value,
+                                              fallback_value: mapping.fallback_value ?? ""
+                                            };
+                                            if (value === "lead_field") {
+                                              next.field = mapping.field ?? "name";
+                                            }
+                                            if (value === "custom_attribute") {
+                                              next.attribute = mapping.attribute ?? customAttributeKeys[0] ?? "";
+                                            }
+                                            if (value === "static") {
+                                              next.value = mapping.value ?? "";
+                                            }
+                                            updateFollowupStepMapping(step.id, placeholder, next);
+                                          }}
+                                        >
+                                          <SelectTrigger>
+                                            <SelectValue placeholder="Select source" />
+                                          </SelectTrigger>
+                                          <SelectContent>
+                                            <SelectItem value="lead_field">Lead field</SelectItem>
+                                            <SelectItem value="custom_attribute" disabled={customAttributeKeys.length === 0}>
+                                              Custom attribute
+                                            </SelectItem>
+                                            <SelectItem value="static">Static value</SelectItem>
+                                          </SelectContent>
+                                        </Select>
+                                      </div>
+                                      <div className="space-y-2">
+                                        <Label className="text-xs uppercase tracking-wide text-slate-500">
+                                          {mapping.source === "lead_field" && "Lead field"}
+                                          {mapping.source === "custom_attribute" && "Custom attribute"}
+                                          {mapping.source === "static" && "Static value"}
+                                        </Label>
+                                        {mapping.source === "lead_field" && (
+                                          <Select
+                                            value={mapping.field ?? "name"}
+                                            onValueChange={(value: "name" | "email" | "phone") => {
+                                              updateFollowupStepMapping(step.id, placeholder, {
+                                                ...mapping,
+                                                source: "lead_field",
+                                                field: value
+                                              });
+                                            }}
+                                          >
+                                            <SelectTrigger>
+                                              <SelectValue placeholder="Choose field" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                              {leadFieldOptions.map((option) => (
+                                                <SelectItem key={option.value} value={option.value}>
+                                                  {option.label}
+                                                </SelectItem>
+                                              ))}
+                                            </SelectContent>
+                                          </Select>
+                                        )}
+                                        {mapping.source === "custom_attribute" && (
+                                          <Select
+                                            value={mapping.attribute ?? (customAttributeKeys[0] ?? "")}
+                                            onValueChange={(value: string) => {
+                                              updateFollowupStepMapping(step.id, placeholder, {
+                                                ...mapping,
+                                                source: "custom_attribute",
+                                                attribute: value
+                                              });
+                                            }}
+                                          >
+                                            <SelectTrigger>
+                                              <SelectValue placeholder={customAttributeKeys.length === 0 ? "No custom attributes" : "Choose attribute"} />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                              {customAttributeKeys.length === 0 ? (
+                                                <SelectItem value="" disabled>
+                                                  No custom attributes available
+                                                </SelectItem>
+                                              ) : (
+                                                customAttributeKeys.map((key) => (
+                                                  <SelectItem key={key} value={key}>
+                                                    {key}
+                                                  </SelectItem>
+                                                ))
+                                              )}
+                                            </SelectContent>
+                                          </Select>
+                                        )}
+                                        {mapping.source === "static" && (
+                                          <Input
+                                            value={mapping.value ?? ""}
+                                            onChange={(event) => {
+                                              updateFollowupStepMapping(step.id, placeholder, {
+                                                ...mapping,
+                                                source: "static",
+                                                value: event.target.value
+                                              });
+                                            }}
+                                            placeholder="Enter value"
+                                          />
+                                        )}
+                                      </div>
+                                      <div className="space-y-2">
+                                        <Label className="text-xs uppercase tracking-wide text-slate-500">Fallback (optional)</Label>
+                                        <Input
+                                          value={mapping.fallback_value ?? ""}
+                                          onChange={(event) => {
+                                            updateFollowupStepMapping(step.id, placeholder, {
+                                              ...mapping,
+                                              fallback_value: event.target.value
+                                            });
+                                          }}
+                                          placeholder="Value to use if selected data is missing"
+                                        />
+                                      </div>
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
                       </div>
                     ))}
 
