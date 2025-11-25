@@ -40,8 +40,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <NotificationProvider>
           <ThemeProvider
             attribute="class"
-            forcedTheme="light"  /* always use light mode */
-            enableSystem={false}
+            defaultTheme="system"
+            enableSystem
             disableTransitionOnChange
           >
             <TooltipProvider delayDuration={0}>
