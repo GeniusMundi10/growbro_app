@@ -63,7 +63,7 @@ export default function Header({ title, description, showTitleInHeader = true }:
   return (
     <>
       <motion.header
-        className="sticky top-0 z-30 w-full border-b bg-white/95 backdrop-blur-sm shadow-sm"
+        className="sticky top-0 z-30 w-full border-b bg-background/95 backdrop-blur-sm shadow-sm"
         initial={{ y: -10, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.3 }}
@@ -150,7 +150,7 @@ export default function Header({ title, description, showTitleInHeader = true }:
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-80 mt-1 p-0 overflow-hidden border-none shadow-lg rounded-xl">
-                <div className="bg-gradient-to-r from-emerald-700 to-green-600 p-4 text-white">
+                <div className="bg-gradient-to-r from-emerald-700 to-green-600 dark:from-emerald-600 dark:to-green-500 p-4 text-white">
                   <div className="flex items-center justify-between">
                     <h4 className="font-medium">Notifications</h4>
                     <Button
@@ -224,7 +224,7 @@ export default function Header({ title, description, showTitleInHeader = true }:
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-64 mt-1 p-0 overflow-hidden border-none shadow-lg rounded-xl">
-                <div className="bg-gradient-to-r from-emerald-700 to-green-600 p-4 text-white">
+                <div className="bg-gradient-to-r from-emerald-700 to-green-600 dark:from-emerald-600 dark:to-green-500 p-4 text-white">
                   <div className="flex items-center gap-3">
                     <Avatar className="h-10 w-10 border-2 border-white/20">
                       {user && user.avatar_url ? (
@@ -296,7 +296,7 @@ export default function Header({ title, description, showTitleInHeader = true }:
       {/* Smooth Enhanced Page Title Section */}
       {!showTitleInHeader && (
         <motion.div
-          className="bg-gradient-to-b from-white via-slate-50/30 to-white relative"
+          className="bg-gradient-to-b from-white via-slate-50/30 to-white dark:from-background dark:via-background/50 dark:to-background relative"
           initial={{ y: -10, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           transition={{ duration: 0.4, delay: 0.1 }}

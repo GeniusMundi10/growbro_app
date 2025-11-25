@@ -36,32 +36,41 @@
   }
 
   .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
+    /* Modern dark slate background - softer than pure black */
+    --background: 220 13% 9%;
+    --foreground: 220 9% 98%;
 
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
+    /* Elevated card surface for better layering */
+    --card: 220 13% 12%;
+    --card-foreground: 220 9% 98%;
 
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
+    /* Popover with slight elevation */
+    --popover: 220 13% 14%;
+    --popover-foreground: 220 9% 98%;
 
+    /* Keep primary green but adjust foreground for better contrast */
     --primary: 142 76% 36%;
-    --primary-foreground: 222.2 47.4% 11.2%;
+    --primary-foreground: 220 9% 98%;
 
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
+    /* Secondary with better visibility */
+    --secondary: 220 13% 18%;
+    --secondary-foreground: 220 9% 98%;
 
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
+    /* Muted with improved readability */
+    --muted: 220 13% 18%;
+    --muted-foreground: 220 9% 60%;
 
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
+    /* Accent colors */
+    --accent: 220 13% 18%;
+    --accent-foreground: 220 9% 98%;
 
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
+    /* Destructive colors */
+    --destructive: 0 62.8% 50%;
+    --destructive-foreground: 220 9% 98%;
 
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
+    /* Visible borders */
+    --border: 220 13% 20%;
+    --input: 220 13% 20%;
     --ring: 142 76% 36%;
   }
 }
@@ -70,6 +79,7 @@
   * {
     @apply border-border;
   }
+
   body {
     @apply bg-background text-foreground;
   }
@@ -79,6 +89,7 @@
 /* Dark mode readability tweaks */
 /* ---------------------------- */
 @layer utilities {
+
   /* Override hard-coded light backgrounds */
   .dark .bg-white,
   .dark .bg-white\/90,
@@ -93,5 +104,29 @@
   .dark .text-gray-900 {
     color: hsl(var(--foreground)) !important;
   }
-}
 
+  /* Override hardcoded gradient backgrounds for dark mode */
+  .dark .bg-gradient-to-r.from-emerald-700.to-green-600,
+  .dark .from-emerald-700.to-green-600 {
+    background-image: linear-gradient(to right, hsl(142 76% 40%), hsl(142 76% 45%)) !important;
+  }
+
+  /* Override light gradient backgrounds */
+  .dark .bg-gradient-to-b.from-white,
+  .dark .from-white {
+    background-image: linear-gradient(to bottom, hsl(var(--background)), transparent) !important;
+  }
+
+  /* Improve slate text colors in dark mode */
+  .dark .text-slate-800 {
+    color: hsl(var(--foreground)) !important;
+  }
+
+  .dark .text-slate-600 {
+    color: hsl(220 9% 70%) !important;
+  }
+
+  .dark .text-slate-500 {
+    color: hsl(var(--muted-foreground)) !important;
+  }
+}
