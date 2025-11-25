@@ -214,17 +214,17 @@ export async function addLinksToVectorstore(aiId: string, newUrls: string[]): Pr
         new_urls: newUrls,
       }),
     });
-    
+
     const data = await response.json();
-    
+
     if (!response.ok) {
       console.error('Error adding links to vectorstore:', data);
       return { success: false, message: data.message || 'Failed to add links to vectorstore' };
     }
-    
-    return { 
-      success: true, 
-      message: `Successfully added ${data.added_count || 0} new documents to vectorstore` 
+
+    return {
+      success: true,
+      message: `Successfully added ${data.added_count || 0} new documents to vectorstore`
     };
   } catch (error) {
     console.error('Error calling /add-links API:', error);
@@ -871,7 +871,7 @@ export async function getBusinessInfo(id: string): Promise<BusinessInfo | null> 
   try {
     // Try to find by ID first
     let query = supabase.from("business_info").select("*");
-    
+
     // Check if the id is a UUID (business_info.id) or a user_id
     if (id.includes('-')) {
       // Looks like a UUID, try querying by id
@@ -880,7 +880,7 @@ export async function getBusinessInfo(id: string): Promise<BusinessInfo | null> 
       // Otherwise treat as user_id
       query = query.eq("user_id", id);
     }
-    
+
     const { data, error } = await query.single();
 
     if (error) {
@@ -1237,16 +1237,16 @@ export async function debugFetchUsers() {
   try {
     console.log("Debug: Attempting to fetch all users...");
     console.log("Debug: Using URL:", supabaseUrl.substring(0, 15) + "...");
-    
+
     const { data, error } = await supabase
       .from("users")
       .select("*");
-      
+
     if (error) {
       console.error("Debug: Error fetching users:", error.message, error.details, error.hint, error.code);
       return { success: false, error, data: null };
     }
-    
+
     console.log(`Debug: Successfully fetched ${data?.length || 0} users`);
     return { success: true, data, error: null };
   } catch (error) {
@@ -1268,7 +1268,7 @@ export async function fetchUsersDirectly() {
         'Prefer': 'return=representation'
       }
     });
-    
+
     if (!response.ok) {
       console.error(`Error fetching users: ${response.status} ${response.statusText}`);
       // Fall back to creating a mock user
@@ -1281,7 +1281,7 @@ export async function fetchUsersDirectly() {
         created_at: new Date().toISOString()
       }];
     }
-    
+
     const data = await response.json();
     console.log("Successfully fetched users:", data);
     return data;
@@ -1478,13 +1478,13 @@ export async function getAIsForUser(userId: string) {
 
 // Get plan's AI agent limit
 export function getPlanAILimit(plan: string | undefined): number {
-  switch(plan?.toLowerCase()) {
+  switch (plan?.toLowerCase()) {
     case 'starter': return 1;
     case 'basic': return 2;
     case 'pro': return 4;
     case 'growth': return 7;
     case 'advanced': return 10;
-    case 'free': 
+    case 'free':
     default: return 1; // Free/trial plan or unknown plan defaults to 1
   }
 }
@@ -1496,7 +1496,7 @@ export async function countUserAIs(userId: string): Promise<number> {
       .from("business_info")
       .select("*", { count: 'exact', head: true })
       .eq("user_id", userId);
-      
+
     if (error) throw error;
     return count || 0;
   } catch (error) {
@@ -1546,12 +1546,12 @@ export async function getUserAIs(userId: string): Promise<BusinessInfo[]> {
       .from("business_info")
       .select("*")
       .eq("user_id", userId);
-      
+
     if (error) {
       console.error("Error fetching user AIs:", error);
       return [];
     }
-    
+
     return data || [];
   } catch (error) {
     console.error("Exception fetching user AIs:", error);

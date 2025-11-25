@@ -12,10 +12,10 @@ const razorpay = new Razorpay({
 export async function POST(req: Request) {
     try {
         const { amount, currency = "INR", plan_id, user_id } = await req.json();
-        
+
         // Generate receipt (must be under 40 characters for Razorpay)
-        const shortReceipt = `${plan_id}_${user_id ? user_id.slice(0,8) : ''}_${Date.now()}`;
-        
+        const shortReceipt = `${plan_id}_${user_id ? user_id.slice(0, 8) : ''}_${Date.now()}`;
+
         // Create order
         const options = {
             amount: Number(amount) * 100, // amount in paise
@@ -62,12 +62,12 @@ export async function PUT(req: Request) {
                 updated_at: new Date().toISOString(),
             }])
             .select();
-            
+
         if (paymentError) {
             console.error('Payment insertion failed:', paymentError);
             throw paymentError;
         }
-        
+
         console.log('Payment record created:', paymentData);
         // If payment is successful, insert subscription and update user plan
         if (status === 'success') {
@@ -83,15 +83,15 @@ export async function PUT(req: Request) {
                 // Get payment record ID (UUID) to use as foreign key in subscription
                 const paymentId = paymentData?.[0]?.id;
                 console.log('Using payment UUID as foreign key:', paymentId);
-                
+
                 if (!paymentId) {
                     throw new Error('Payment ID not found. Cannot create subscription.');
                 }
-                
+
                 // Calculate end_date based on billing_cycle
                 const startDate = new Date();
                 const endDate = new Date(startDate);
-                
+
                 // Add months based on billing cycle
                 if (billing_cycle === 'yearly') {
                     endDate.setFullYear(endDate.getFullYear() + 1);
@@ -101,7 +101,7 @@ export async function PUT(req: Request) {
                     endDate.setMonth(endDate.getMonth() + 1);
                     console.log('Monthly plan selected. End date set to 1 month from now:', endDate.toISOString());
                 }
-                
+
                 const { data: subscriptionData, error: subscriptionError } = await supabase
                     .from('subscriptions')
                     .insert([{
