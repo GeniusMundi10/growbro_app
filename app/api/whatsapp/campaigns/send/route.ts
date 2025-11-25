@@ -307,6 +307,22 @@ export async function POST(req: NextRequest) {
     const metaUrl = `https://graph.facebook.com/v19.0/${integration.phone_number_id}/messages`;
 
     const resolveHeaderComponent = () => {
+      // Priority 1: Campaign image override (if provided)
+      if (campaign.image_url) {
+        return {
+          type: "header",
+          parameters: [
+            {
+              type: "image",
+              image: {
+                link: campaign.image_url
+              }
+            }
+          ]
+        };
+      }
+
+      // Priority 2: Template's default media
       if (!template) return null;
       const headerType = (template.header_type || "").toUpperCase();
 
@@ -411,7 +427,7 @@ export async function POST(req: NextRequest) {
           template: {
             name: template.template_name,
             language: {
-              code: "en" // TODO: Make this dynamic based on template language
+              code: template.language || "en"  // Use template's language, fallback to "en"
             }
           }
         };
