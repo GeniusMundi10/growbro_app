@@ -1,6 +1,7 @@
 import React from "react";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { MessageSquare, Users, User, Clock, ThumbsUp, ThumbsDown } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { MessageSquare, Users, User, Clock, ThumbsUp, ThumbsDown, ArrowUp, ArrowDown, Minus } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 interface KPISectionProps {
   totalMessages: number;
@@ -18,6 +19,109 @@ interface KPISectionProps {
 
 const formatDuration = (min: number) => `${min.toFixed(1)} min`;
 
+const TrendBadge = ({ value, inverse = false }: { value?: number; inverse?: boolean }) => {
+  if (value === undefined) return null;
+  const isPositive = value > 0;
+  const isNeutral = value === 0;
+
+  // For duration/bad chats, lower is usually better, but let's stick to standard "green = up" unless inverse is true
+  // Actually for duration, it depends. For bad chats, down is green.
+  // Let's keep it simple: Green = Positive Change (Up), Red = Negative Change (Down)
+  // But wait, if bad chats go UP, that's bad (Red).
+  // If leads go UP, that's good (Green).
+
+  let colorClass = "text-gray-500 bg-gray-100";
+  let Icon = Minus;
+
+  if (!isNeutral) {
+    if (inverse) {
+      // Inverse: Up is Bad (Red), Down is Good (Green)
+      colorClass = isPositive ? "text-red-700 bg-red-100" : "text-green-700 bg-green-100";
+    } else {
+      // Standard: Up is Good (Green), Down is Bad (Red)
+      colorClass = isPositive ? "text-green-700 bg-green-100" : "text-red-700 bg-red-100";
+    }
+    Icon = isPositive ? ArrowUp : ArrowDown;
+  }
+
+  return (
+    <div className={cn("flex items-center px-2 py-0.5 rounded-full text-xs font-medium", colorClass)}>
+      <Icon className="w-3 h-3 mr-1" />
+      {Math.abs(value)}%
+    </div>
+  );
+};
+
+// Helper to calculate percentage change if we had previous values, 
+// but here we are receiving the *difference* in absolute numbers (trendMessages etc).
+// The previous code passed `current - previous` as trend.
+// To show percentage, we'd need the previous value or the percentage itself.
+// The current `page.tsx` calculates `trend = current - previous`.
+// Let's assume for this design we want to show the absolute difference with a +/- sign for now, 
+// or update page.tsx to pass percentages. 
+// Given the user wants "interpretable", absolute change is often clearer than % for small numbers, 
+// but % is better for growth. 
+// Let's stick to the existing prop contract (absolute difference) but style it nicely.
+// We will modify the badge to show "+12" instead of "12%".
+
+const TrendIndicator = ({ value, label, inverse = false }: { value?: number; label?: string; inverse?: boolean }) => {
+  if (value === undefined) return null;
+  const isZero = value === 0;
+  const isPositive = value > 0;
+
+  let colorClass = "text-muted-foreground";
+  let Icon = Minus;
+
+  if (!isZero) {
+    if (inverse) {
+      colorClass = isPositive ? "text-red-600" : "text-green-600";
+    } else {
+      colorClass = isPositive ? "text-green-600" : "text-red-600";
+    }
+    Icon = isPositive ? ArrowUp : ArrowDown;
+  }
+
+  return (
+    <div className="flex items-center text-xs mt-1">
+      <span className={cn("flex items-center font-medium", colorClass)}>
+        {!isZero && <Icon className="w-3 h-3 mr-1" />}
+        {isZero ? "No change" : `${Math.abs(value)}`}
+      </span>
+      <span className="text-muted-foreground ml-1">vs prev. period</span>
+    </div>
+  )
+}
+
+const KPICard = ({
+  title,
+  value,
+  icon: Icon,
+  trend,
+  inverseTrend = false,
+  subValue
+}: {
+  title: string;
+  value: string | number;
+  icon: any;
+  trend?: number;
+  inverseTrend?: boolean;
+  subValue?: string;
+}) => (
+  <Card className="shadow-sm hover:shadow-md transition-shadow duration-200">
+    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+      <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        {title}
+      </CardTitle>
+      <Icon className="h-4 w-4 text-muted-foreground opacity-70" />
+    </CardHeader>
+    <CardContent>
+      <div className="text-2xl font-bold text-gray-900">{value}</div>
+      <TrendIndicator value={trend} inverse={inverseTrend} />
+      {subValue && <p className="text-xs text-muted-foreground mt-1">{subValue}</p>}
+    </CardContent>
+  </Card>
+);
+
 const KPISection: React.FC<KPISectionProps> = ({
   totalMessages,
   totalConversations,
@@ -32,87 +136,48 @@ const KPISection: React.FC<KPISectionProps> = ({
   trendDuration,
 }) => {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-4 mb-8">
-      <Card>
-        <CardHeader>
-          <CardTitle>Total Messages ({period})</CardTitle>
-          <CardDescription>Total messages sent in the selected period</CardDescription>
-        </CardHeader>
-        <CardContent className="flex items-center gap-3">
-          <MessageSquare className="w-8 h-8 text-sky-500" />
-          <span className="text-2xl font-bold">{totalMessages}</span>
-          {trendMessages !== undefined && (
-            <span className={`ml-2 text-sm ${trendMessages >= 0 ? "text-green-600" : "text-red-600"}`}>
-              {trendMessages >= 0 ? `+${trendMessages}` : trendMessages}
-            </span>
-          )}
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>Total Conversations ({period})</CardTitle>
-          <CardDescription>Total conversations started in the selected period</CardDescription>
-        </CardHeader>
-        <CardContent className="flex items-center gap-3">
-          <Users className="w-8 h-8 text-emerald-500" />
-          <span className="text-2xl font-bold">{totalConversations}</span>
-          {trendConversations !== undefined && (
-            <span className={`ml-2 text-sm ${trendConversations >= 0 ? "text-green-600" : "text-red-600"}`}>
-              {trendConversations >= 0 ? `+${trendConversations}` : trendConversations}
-            </span>
-          )}
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>Total Leads ({period})</CardTitle>
-          <CardDescription>Total unique leads in the selected period</CardDescription>
-        </CardHeader>
-        <CardContent className="flex items-center gap-3">
-          <User className="w-8 h-8 text-fuchsia-600" />
-          <span className="text-2xl font-bold">{totalLeads}</span>
-          {trendLeads !== undefined && (
-            <span className={`ml-2 text-sm ${trendLeads >= 0 ? "text-green-600" : "text-red-600"}`}>
-              {trendLeads >= 0 ? `+${trendLeads}` : trendLeads}
-            </span>
-          )}
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>Avg. Conversation Duration ({period})</CardTitle>
-          <CardDescription>Average duration of conversations in the selected period</CardDescription>
-        </CardHeader>
-        <CardContent className="flex items-center gap-3">
-          <Clock className="w-8 h-8 text-orange-500" />
-          <span className="text-2xl font-bold">{formatDuration(avgConversationDuration)}</span>
-          {trendDuration !== undefined && (
-            <span className={`ml-2 text-sm ${trendDuration <= 0 ? "text-green-600" : "text-red-600"}`}>
-              {trendDuration <= 0 ? `${trendDuration}` : `+${trendDuration}`}
-            </span>
-          )}
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>Good Chats</CardTitle>
-          <CardDescription>Conversations rated positively</CardDescription>
-        </CardHeader>
-        <CardContent className="flex items-center gap-3">
-          <ThumbsUp className="w-8 h-8 text-green-500" />
-          <span className="text-2xl font-bold">{goodChats}</span>
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>Bad Chats</CardTitle>
-          <CardDescription>Conversations rated negatively</CardDescription>
-        </CardHeader>
-        <CardContent className="flex items-center gap-3">
-          <ThumbsDown className="w-8 h-8 text-red-500" />
-          <span className="text-2xl font-bold">{badChats}</span>
-        </CardContent>
-      </Card>
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+      <KPICard
+        title="Total Messages"
+        value={totalMessages}
+        icon={MessageSquare}
+        trend={trendMessages}
+      />
+      <KPICard
+        title="Conversations"
+        value={totalConversations}
+        icon={Users}
+        trend={trendConversations}
+      />
+      <KPICard
+        title="Total Leads"
+        value={totalLeads}
+        icon={User}
+        trend={trendLeads}
+      />
+      <KPICard
+        title="Avg Duration"
+        value={formatDuration(avgConversationDuration)}
+        icon={Clock}
+        trend={trendDuration}
+      />
+      {/* We can add Good/Bad chats here or separate them. 
+          The grid is 4 columns. We have 6 cards total (4 main + 2 feedback).
+          Maybe put feedback in a separate small section or just add them.
+          Let's add them to fill the grid or wrap.
+      */}
+      <KPICard
+        title="Positive Feedback"
+        value={goodChats}
+        icon={ThumbsUp}
+      // No trend passed for feedback yet, but we could add it later
+      />
+      <KPICard
+        title="Negative Feedback"
+        value={badChats}
+        icon={ThumbsDown}
+        inverseTrend // If we had a trend, up would be bad
+      />
     </div>
   );
 };
