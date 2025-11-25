@@ -126,40 +126,40 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
       setLoading(false);
       return;
     }
-    
+
     console.log('[fetchMessages] Called with isInitialLoad:', isInitialLoad, 'chat_id:', chat.chat_id);
-    
+
     const trimmedId = typeof chat.chat_id === 'string' ? chat.chat_id.trim() : chat.chat_id;
-    
+
     const { data, error } = await (await import("@/lib/supabase")).supabase
       .from("messages")
       .select("*")
       .eq("conversation_id", trimmedId)
       .eq("client_id", user?.id)
       .order("timestamp", { ascending: true });
-    
+
     if (!error && data) {
       setMessages(prevMessages => {
         console.log('[fetchMessages] Previous messages:', prevMessages.length, 'New data:', data.length);
-        
+
         // Initial load - replace all messages
         if (isInitialLoad || prevMessages.length === 0) {
           console.log('[fetchMessages] Initial load - replacing all messages');
           return data;
         }
-        
+
         // Find new messages by comparing IDs
         const existingIds = new Set(prevMessages.map(m => m.id));
         const newMessages = data.filter(m => !existingIds.has(m.id));
-        
+
         console.log('[fetchMessages] New messages found:', newMessages.length);
-        
+
         // If no new messages, return previous state (no re-render)
         if (newMessages.length === 0) {
           console.log('[fetchMessages] No new messages - returning previous state');
           return prevMessages;
         }
-        
+
         // Check if new messages are from customer (during intervention)
         const customerMessages = newMessages.filter(m => m.sender === 'user' || m.sender === 'customer');
         if (customerMessages.length > 0 && interventionEnabled) {
@@ -171,12 +171,12 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
             });
           }
         }
-        
+
         // Append only new messages (preserves existing DOM elements)
         console.log('[fetchMessages] Appending new messages');
         return [...prevMessages, ...newMessages];
       });
-      
+
       // Only scroll on initial load
       if (isInitialLoad) {
         setTimeout(scrollToBottom, 100);
@@ -198,12 +198,12 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
     if (isInitialLoad) {
       setLoading(true);
     }
-    
+
     fetchMessages(true); // Pass true for initial load to trigger scroll
-    
+
     // Load intervention status
     setInterventionEnabled(chat?.intervention_enabled || false);
-    
+
     // Mark conversation as read when opened
     if (chat?.chat_id && (chat?.unread_count ?? 0) > 0) {
       markAsRead();
@@ -217,12 +217,12 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
 
   const markAsRead = async () => {
     if (!chat?.chat_id) return;
-    
+
     try {
       const response = await fetch(`/api/conversations/${chat.chat_id}/mark-read`, {
         method: 'POST',
       });
-      
+
       if (response.ok) {
         // Update parent to remove badge immediately
         if (onInterventionToggle) {
@@ -248,7 +248,7 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
 
   const toggleIntervention = async () => {
     if (!chat?.chat_id) return;
-    
+
     setTogglingIntervention(true);
     try {
       const action = interventionEnabled ? 'disable' : 'enable';
@@ -257,7 +257,7 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action }),
       });
-      
+
       if (response.ok) {
         const newState = !interventionEnabled;
         setInterventionEnabled(newState);
@@ -278,7 +278,7 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
 
   const sendMessage = async () => {
     if (!messageInput.trim() || !chat?.chat_id) return;
-    
+
     setSendingMessage(true);
     try {
       const platform = isWhatsAppConversation(chat, messages) ? 'whatsapp' : 'website';
@@ -290,12 +290,12 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
           platform,
         }),
       });
-      
+
       if (response.ok) {
         // Don't add message locally - let polling fetch it from DB
         // This prevents duplication (temp ID vs real DB ID)
         setMessageInput('');
-        
+
         // Trigger immediate fetch to get the message with real ID
         setTimeout(() => {
           fetchMessages();
@@ -328,7 +328,7 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
             Select a conversation
           </h3>
           <p className="text-gray-600 leading-relaxed">
-            Choose a chat from the list to view the complete conversation history, 
+            Choose a chat from the list to view the complete conversation history,
             including all messages, timestamps, and customer details.
           </p>
           <div className="mt-6 flex items-center justify-center space-x-2 text-sm text-gray-500">
@@ -343,11 +343,11 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
   const isWhatsApp = isWhatsAppConversation(chat, messages);
 
   return (
-    <div className="flex-1 flex flex-col bg-white overflow-hidden" style={{
+    <div className="flex-1 flex flex-col bg-card overflow-hidden" style={{
       fontFamily: 'Segoe UI, Helvetica Neue, Helvetica, Lucida Grande, Arial, Ubuntu, Cantarell, Fira Sans, sans-serif'
     }}>
       {/* Mobile Conversation Header - Compact */}
-      <div className="lg:hidden border-b border-[#e9edef] p-3 sticky top-0 z-10 bg-[#f0f2f5]">
+      <div className="lg:hidden border-b bg-muted p-3 sticky top-0 z-10">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 flex-1 min-w-0">
             {onBack && (
@@ -361,7 +361,7 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
               </Button>
             )}
             <Avatar className="h-10 w-10 flex-shrink-0">
-              <AvatarFallback className={`text-white font-medium text-base ${isWhatsApp ? 'bg-[#25D366]' : 'bg-blue-500'}`}>
+              <AvatarFallback className={`text-white font-medium text-base ${isWhatsApp ? 'bg-[#25D366]' : 'bg-primary'}`}>
                 {chat.name && chat.name !== "Anonymous" ? chat.name.charAt(0).toUpperCase() : <User className="h-5 w-5" />}
               </AvatarFallback>
             </Avatar>
@@ -403,7 +403,7 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
       </div>
 
       {/* Desktop Conversation Header - Compact */}
-      <div className="hidden lg:block border-b border-gray-200 bg-[#f0f2f5] px-4 py-3 overflow-x-auto">
+      <div className="hidden lg:block border-b bg-muted px-4 py-3 overflow-x-auto">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center space-x-2 sm:space-x-4">
             {/* Mobile back button */}
@@ -418,7 +418,7 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
               </Button>
             )}
             <Avatar className="h-10 w-10">
-              <AvatarFallback className={`text-white font-medium text-sm ${isWhatsApp ? 'bg-[#25D366]' : 'bg-blue-500'}`}>
+              <AvatarFallback className={`text-white font-medium text-sm ${isWhatsApp ? 'bg-[#25D366]' : 'bg-primary'}`}>
                 {chat.name && chat.name !== "Anonymous" ? chat.name.charAt(0).toUpperCase() : <User className="h-5 w-5 sm:h-6 sm:w-6" />}
               </AvatarFallback>
             </Avatar>
@@ -433,7 +433,7 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
               </div>
             </div>
           </div>
-          
+
           {/* Compact Actions */}
           <div className="flex items-center gap-2">
             <div className="flex items-center gap-1.5">
@@ -443,13 +443,13 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
                   {chat.email}
                 </span>
               )}
-              
+
               {/* Tags Display & Assignment */}
               {chat.end_user_id && (
                 <>
                   {(chat.tags || []).slice(0, 2).map(tag => (
-                    <Badge 
-                      key={tag.id} 
+                    <Badge
+                      key={tag.id}
                       className={`${TAG_COLOR_CLASSES[tag.color || "default"]} border-0 px-2 sm:px-3 py-1 text-xs`}
                     >
                       <Tag className="h-3 w-3 mr-1" />
@@ -463,9 +463,9 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
                   )}
                   <Popover open={tagPopoverOpen} onOpenChange={setTagPopoverOpen}>
                     <PopoverTrigger asChild>
-                      <Button 
-                        variant="outline" 
-                        size="sm" 
+                      <Button
+                        variant="outline"
+                        size="sm"
                         className="h-7 px-2 text-xs border-dashed"
                       >
                         <Plus className="h-3 w-3" />
@@ -505,11 +505,10 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
             <Button
               variant="default"
               size="sm"
-              className={`rounded-lg shadow-sm text-xs sm:text-sm transition-all ${
-                interventionEnabled
+              className={`rounded-lg shadow-sm text-xs sm:text-sm transition-all ${interventionEnabled
                   ? "bg-orange-600 hover:bg-orange-700 text-white ring-2 ring-orange-300"
                   : "bg-blue-600 hover:bg-blue-700 text-white"
-              }`}
+                }`}
               onClick={toggleIntervention}
               disabled={togglingIntervention}
             >
@@ -543,7 +542,7 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
       </div>
 
       {/* WhatsApp-Style Messages Area */}
-      <div ref={scrollContainerRef} className="flex-1 bg-[#e5ddd5] relative overflow-x-hidden overflow-y-auto w-full" style={{backgroundImage: 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'400\' height=\'400\'%3E%3Cg fill-opacity=\'.05\'%3E%3Cpolygon fill=\'%23444\' points=\'0,0 200,0 200,200\'/%3E%3Cpolygon fill=\'%23444\' points=\'200,200 400,200 400,400 200,400\'/%3E%3C/g%3E%3C/svg%3E")', backgroundSize: '400px 400px'}}>
+      <div ref={scrollContainerRef} className="flex-1 bg-muted/40 dark:bg-muted/20 relative overflow-x-hidden overflow-y-auto w-full" style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'400\' height=\'400\'%3E%3Cg fill-opacity=\'.05\'%3E%3Cpolygon fill=\'%23444\' points=\'0,0 200,0 200,200\'/%3E%3Cpolygon fill=\'%23444\' points=\'200,200 400,200 400,400 200,400\'/%3E%3C/g%3E%3C/svg%3E")', backgroundSize: '400px 400px' }}>
         <div className="p-4 sm:p-6 w-full max-w-full">
           {loading ? (
             <div className="flex items-center justify-center h-full">
@@ -570,26 +569,26 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
               {messages.map((msg, index) => {
                 // Parse metadata if it's a string
                 const metadata = typeof msg.metadata === 'string' ? JSON.parse(msg.metadata) : msg.metadata;
-                
+
                 // Determine message type
                 const isBot = metadata?.is_bot === true || msg.sender === "bot";
                 const isAgent = msg.sender === "agent" || metadata?.sent_by_human === true;
                 const isCustomer = msg.sender === "user" || (!isBot && !isAgent);
                 const isAssistant = !isCustomer;
-                
+
                 // Check if we need a date separator
                 const currentDate = msg.timestamp ? format(new Date(msg.timestamp), "yyyy-MM-dd") : null;
-                const previousDate = index > 0 && messages[index - 1].timestamp 
-                  ? format(new Date(messages[index - 1].timestamp), "yyyy-MM-dd") 
+                const previousDate = index > 0 && messages[index - 1].timestamp
+                  ? format(new Date(messages[index - 1].timestamp), "yyyy-MM-dd")
                   : null;
                 const showDateSeparator = currentDate && currentDate !== previousDate;
-                
+
                 return (
                   <div key={msg.id}>
                     {/* Date Separator */}
                     {showDateSeparator && (
                       <div className="flex items-center justify-center my-4">
-                        <div className="bg-white/80 px-3 py-1.5 rounded-md shadow-sm">
+                        <div className="bg-card/80 px-3 py-1.5 rounded-md shadow-sm">
                           <span className="text-xs font-medium text-gray-600">
                             {format(new Date(msg.timestamp), "MMMM dd, yyyy")}
                           </span>
@@ -599,25 +598,24 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
 
                     {/* Message Bubble */}
                     <div className={`flex ${isCustomer ? "justify-start" : "justify-end"} group mb-1`}>
-                      <div className={`relative max-w-[65%] px-2 py-1.5 shadow-sm ${
-                        isAssistant
-                          ? "bg-[#d9fdd3] rounded-[7.5px]"
-                          : "bg-white rounded-[7.5px]"
-                      }`} style={{
-                        fontFamily: 'Segoe UI, Helvetica Neue, Helvetica, Lucida Grande, Arial, Ubuntu, Cantarell, Fira Sans, sans-serif'
-                      }}>
+                      <div className={`relative max-w-[65%] px-2 py-1.5 shadow-sm ${isAssistant
+                          ? "bg-[#d9fdd3] dark:bg-primary/20 rounded-[7.5px]"
+                          : "bg-card dark:bg-card rounded-[7.5px]"
+                        }`} style={{
+                          fontFamily: 'Segoe UI, Helvetica Neue, Helvetica, Lucida Grande, Arial, Ubuntu, Cantarell, Fira Sans, sans-serif'
+                        }}>
                         {/* Media content */}
                         {metadata?.media && metadata.media.type === "IMAGE" && metadata.media.url && (
                           <div className="mb-2 relative group">
-                            <a 
+                            <a
                               href={metadata.media.url}
-                              target="_blank" 
+                              target="_blank"
                               rel="noopener noreferrer"
                               className="block relative overflow-hidden rounded-lg"
                             >
-                              <img 
-                                src={metadata.media.url} 
-                                alt={metadata.media.caption || metadata.media.file_name || "Image"} 
+                              <img
+                                src={metadata.media.url}
+                                alt={metadata.media.caption || metadata.media.file_name || "Image"}
                                 className="rounded-lg max-w-full h-auto max-h-64 object-cover cursor-pointer transition-transform hover:scale-105"
                                 onError={(e) => {
                                   (e.target as HTMLImageElement).style.display = 'none';
@@ -672,9 +670,9 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
                         )}
                         {metadata?.media && metadata.media.type === "VIDEO" && metadata.media.url && (
                           <div className="mb-2 relative group">
-                            <video 
-                              src={metadata.media.url} 
-                              controls 
+                            <video
+                              src={metadata.media.url}
+                              controls
                               className="rounded-lg max-w-full h-auto max-h-64"
                             />
                             <div className="mt-2 flex gap-2">
@@ -777,7 +775,7 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
                             {msg.timestamp ? format(new Date(msg.timestamp), "HH:mm") : ""}
                             {isAssistant && (
                               <svg className="w-[18px] h-[18px] text-[#53bdeb]" viewBox="0 0 16 15" fill="none">
-                                <path d="M15.01 3.316l-.478-.372a.365.365 0 0 0-.51.063L8.666 9.88a.32.32 0 0 1-.484.033l-.358-.325a.32.32 0 0 0-.484.032l-.378.483a.418.418 0 0 0 .036.54l1.32 1.267a.32.32 0 0 0 .484-.034l6.272-8.048a.366.366 0 0 0-.064-.512zm-4.1 0l-.478-.372a.365.365 0 0 0-.51.063L4.566 9.88a.32.32 0 0 1-.484.033L1.891 7.769a.366.366 0 0 0-.515.006l-.423.433a.364.364 0 0 0 .006.514l3.258 3.185c.143.14.361.125.484-.033l6.272-8.048a.365.365 0 0 0-.063-.51z" fill="currentColor"/>
+                                <path d="M15.01 3.316l-.478-.372a.365.365 0 0 0-.51.063L8.666 9.88a.32.32 0 0 1-.484.033l-.358-.325a.32.32 0 0 0-.484.032l-.378.483a.418.418 0 0 0 .036.54l1.32 1.267a.32.32 0 0 0 .484-.034l6.272-8.048a.366.366 0 0 0-.064-.512zm-4.1 0l-.478-.372a.365.365 0 0 0-.51.063L4.566 9.88a.32.32 0 0 1-.484.033L1.891 7.769a.366.366 0 0 0-.515.006l-.423.433a.364.364 0 0 0 .006.514l3.258 3.185c.143.14.361.125.484-.033l6.272-8.048a.365.365 0 0 0-.063-.51z" fill="currentColor" />
                               </svg>
                             )}
                           </span>
@@ -796,7 +794,7 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
 
       {/* Message Input (shown only when intervening) */}
       {interventionEnabled && (
-        <div className="border-t border-gray-200 bg-[#f0f2f5] p-3 lg:p-4 sticky bottom-0 z-10">
+        <div className="border-t bg-muted p-3 lg:p-4 sticky bottom-0 z-10">
           {/* Mobile Input - Compact */}
           <div className="lg:hidden">
             <div className="flex gap-2.5 items-center mb-2">
@@ -831,7 +829,7 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
               You're responding - AI paused
             </p>
           </div>
-          
+
           {/* Desktop Input - Full */}
           <div className="hidden lg:block">
             <div className="flex gap-2 items-center">
@@ -914,7 +912,7 @@ function ChatListItem({ chat, isSelected, onClick, onDownload, onEmailSummary, s
   const isIntervenedByMe = isIntervening && chat.intervened_by === user?.id;
   const isIntervenedByOther = isIntervening && chat.intervened_by && chat.intervened_by !== user?.id;
   const unreadCount = chat.unread_count || 0;
-  
+
   // Check if conversation is active (last message within 30 minutes)
   const isActive = (() => {
     const lastMessageTime = chat.last_customer_message_at || chat.date;
@@ -924,16 +922,15 @@ function ChatListItem({ chat, isSelected, onClick, onDownload, onEmailSummary, s
     const diffMinutes = (now.getTime() - lastMessageDate.getTime()) / (1000 * 60);
     return diffMinutes <= 30;
   })();
-  
+
   return (
     <div
-      className={`w-full px-4 py-2.5 border-b border-[#e9edef] cursor-pointer transition-colors duration-150 relative ${
-        isIntervening
+      className={`w-full px-4 py-2.5 border-b border-[#e9edef] cursor-pointer transition-colors duration-150 relative ${isIntervening
           ? "bg-orange-50/80"
-          : isSelected 
+          : isSelected
             ? "bg-[#f0f2f5]"
             : "bg-white hover:bg-[#f5f6f6]"
-      }`}
+        }`}
       onClick={onClick}
       style={{
         fontFamily: 'Segoe UI, Helvetica Neue, Helvetica, Lucida Grande, Arial, Ubuntu, Cantarell, Fira Sans, sans-serif'
@@ -942,15 +939,14 @@ function ChatListItem({ chat, isSelected, onClick, onDownload, onEmailSummary, s
       <div className="flex items-center gap-3 w-full overflow-hidden">
         {/* Avatar */}
         <Avatar className="h-[49px] w-[49px] flex-shrink-0">
-          <AvatarFallback className={`text-lg font-normal ${
-            isIntervening
+          <AvatarFallback className={`text-lg font-normal ${isIntervening
               ? "bg-orange-100 text-orange-600"
               : "bg-[#dfe5e7] text-[#54656f]"
-          }`}>
+            }`}>
             {chat.name && chat.name !== "Anonymous" ? chat.name.charAt(0).toUpperCase() : "A"}
           </AvatarFallback>
         </Avatar>
-        
+
         {/* Content - Name and Message */}
         <div className="flex-1 min-w-0 grid grid-cols-[1fr_auto] gap-x-3 items-start">
           <div className="min-w-0">
@@ -1009,10 +1005,10 @@ export default function ChatHistoryPage() {
   const [selectedChat, setSelectedChat] = useState<Chat | null>(null);
   const searchParams = useSearchParams();
   const deepLinkChatId = searchParams.get('chatId');
-  
+
   // Search state
   const [searchQuery, setSearchQuery] = useState("");
-  
+
   // Tag management state
   const [allTags, setAllTags] = useState<LeadTag[]>([]);
   const [tagPopoverOpen, setTagPopoverOpen] = useState(false);
@@ -1021,7 +1017,7 @@ export default function ChatHistoryPage() {
   useEffect(() => {
     const checkStaleInterventions = async () => {
       if (!user?.id) return;
-      
+
       try {
         // Call the auto-disable function
         const response = await fetch('/api/conversations/auto-disable-stale');
@@ -1082,7 +1078,7 @@ export default function ChatHistoryPage() {
     onUpdate: async (data) => {
       if (data.updated_conversations && data.updated_conversations.length > 0) {
         console.log('[Chat History] Received updates:', data.updated_conversations.length);
-        
+
         // Fetch last message for updated conversations
         const updatedWithMessages = await Promise.all(
           data.updated_conversations.map(async (chat: any) => {
@@ -1104,11 +1100,11 @@ export default function ChatHistoryPage() {
             } as Chat;
           })
         );
-        
+
         // Merge updates into existing chats (preserve original data, update intervention fields)
         setChats((prevChats: Chat[]): Chat[] => {
           const updatedChatsMap = new Map<string, Chat>(updatedWithMessages.map((c: any) => [c.chat_id, c as Chat]));
-          
+
           // Update existing chats or add new ones
           const mergedChats: Chat[] = prevChats.map((chat: Chat): Chat => {
             const updated = updatedChatsMap.get(chat.chat_id);
@@ -1130,17 +1126,17 @@ export default function ChatHistoryPage() {
             }
             return chat;
           });
-          
+
           // Add any new conversations
           const newChats: Chat[] = Array.from(updatedChatsMap.values());
           const result: Chat[] = [...newChats, ...mergedChats].sort((a: Chat, b: Chat) => {
             // Priority 1: Intervened conversations always at top
             const aIntervening = a.intervention_enabled === true;
             const bIntervening = b.intervention_enabled === true;
-            
+
             if (aIntervening && !bIntervening) return -1;
             if (!aIntervening && bIntervening) return 1;
-            
+
             // Priority 2: Sort by last message timestamp (same as initial load)
             const timeA = new Date(a.last_message_at || a.date).getTime();
             const timeB = new Date(b.last_message_at || b.date).getTime();
@@ -1148,7 +1144,7 @@ export default function ChatHistoryPage() {
           });
           return result;
         });
-        
+
         // Update selected chat if it was updated (preserve selection and merge data)
         if (selectedChat) {
           const updatedSelected = data.updated_conversations.find(
@@ -1183,7 +1179,7 @@ export default function ChatHistoryPage() {
   useEffect(() => {
     async function fetchTags() {
       if (!user?.id) return;
-      
+
       try {
         const { data, error } = await supabase
           .from("lead_tags")
@@ -1209,7 +1205,7 @@ export default function ChatHistoryPage() {
     async function fetchChats() {
       if (!user?.id) return;
       setLoading(true);
-      
+
       try {
         // Fetch tag mappings for this user
         const { data: tagMappings } = await supabase
@@ -1243,14 +1239,14 @@ export default function ChatHistoryPage() {
 
               const lastMessage = messages?.[0];
               const derivedChannel = determineChannel(chat as Chat, lastMessage ? [lastMessage] : []);
-              
+
               // Attach tags if this chat has an end_user_id
               let chatTags: LeadTag[] = [];
               if (chat.end_user_id) {
                 const tagIds = tagMap.get(chat.end_user_id) || [];
                 chatTags = allTags.filter(tag => tagIds.includes(tag.id));
               }
-              
+
               return {
                 ...chat,
                 channel: derivedChannel,
@@ -1260,28 +1256,28 @@ export default function ChatHistoryPage() {
               } as Chat;
             })
           );
-          
+
           // Sort: Intervened conversations first, then by last message timestamp
           chatsWithMessages.sort((a, b) => {
             // Priority 1: Intervened conversations always at top
             const aIntervening = a.intervention_enabled === true;
             const bIntervening = b.intervention_enabled === true;
-            
+
             if (aIntervening && !bIntervening) return -1; // a comes first
             if (!aIntervening && bIntervening) return 1;  // b comes first
-            
+
             // Priority 2: If both intervening or both not intervening, sort by timestamp
             const timeA = new Date(a.last_message_at || a.date).getTime();
             const timeB = new Date(b.last_message_at || b.date).getTime();
             return timeB - timeA;
           });
-          
+
           setChats(chatsWithMessages);
         }
       } catch (error) {
         console.error("Error fetching chats:", error);
       }
-      
+
       setLoading(false);
     }
 
@@ -1342,12 +1338,12 @@ export default function ChatHistoryPage() {
         }
 
         // Update local state
-        setChats(prevChats => prevChats.map(c => 
-          c.chat_id === chat.chat_id 
+        setChats(prevChats => prevChats.map(c =>
+          c.chat_id === chat.chat_id
             ? { ...c, tags: (c.tags || []).filter(t => t.id !== tag.id) }
             : c
         ));
-        
+
         // Update selected chat if it's the current one
         if (selectedChat?.chat_id === chat.chat_id) {
           setSelectedChat(prev => prev ? {
@@ -1371,12 +1367,12 @@ export default function ChatHistoryPage() {
         }
 
         // Update local state
-        setChats(prevChats => prevChats.map(c => 
-          c.chat_id === chat.chat_id 
+        setChats(prevChats => prevChats.map(c =>
+          c.chat_id === chat.chat_id
             ? { ...c, tags: [...(c.tags || []), tag] }
             : c
         ));
-        
+
         // Update selected chat if it's the current one
         if (selectedChat?.chat_id === chat.chat_id) {
           setSelectedChat(prev => prev ? {
@@ -1432,14 +1428,14 @@ export default function ChatHistoryPage() {
   // Filter chats based on search query
   const filteredChats = chats.filter((chat) => {
     if (!searchQuery.trim()) return true;
-    
+
     const query = searchQuery.toLowerCase();
     const name = (chat.name || "").toLowerCase();
     const email = (chat.email || "").toLowerCase();
     const phone = (chat.phone || "").toLowerCase();
     const lastMessage = (chat.last_message || "").toLowerCase();
     const aiName = (chat.ai_name || "").toLowerCase();
-    
+
     return (
       name.includes(query) ||
       email.includes(query) ||
@@ -1460,7 +1456,7 @@ export default function ChatHistoryPage() {
           scrollbar-width: none;
         }
       `}</style>
-      
+
       {/* Two-Pane Layout - Full Height */}
       <div className="flex h-screen gap-0">
         {/* Smooth Chat List Pane - Always visible on desktop, hidden on mobile when chat selected */}
@@ -1508,7 +1504,7 @@ export default function ChatHistoryPage() {
                     {searchQuery.trim() ? "No conversations found" : "No conversations yet"}
                   </p>
                   <p className="text-sm text-gray-500">
-                    {searchQuery.trim() 
+                    {searchQuery.trim()
                       ? `No results for "${searchQuery}"`
                       : "Start chatting to see conversations here"
                     }
@@ -1535,16 +1531,16 @@ export default function ChatHistoryPage() {
 
         {/* Smooth Conversation Pane - Maximized on laptops */}
         <div className={`${selectedChat ? "flex w-full lg:flex-1" : "hidden lg:flex lg:flex-1"} flex-col`}>
-          <ConversationViewer 
-            chat={selectedChat} 
+          <ConversationViewer
+            chat={selectedChat}
             onBack={() => setSelectedChat(null)}
             onEmailSummary={(chat) => sendSummaryEmail(chat)}
             sendingSummaryId={sendingSummaryId}
             onInterventionToggle={(chatId, enabled) => {
               // Update chat list immediately (intervention toggle or mark as read)
-              setChats(prevChats => 
-                prevChats.map(c => 
-                  c.chat_id === chatId 
+              setChats(prevChats =>
+                prevChats.map(c =>
+                  c.chat_id === chatId
                     ? { ...c, intervention_enabled: enabled, unread_count: 0 }
                     : c
                 )
