@@ -767,8 +767,12 @@ export async function getDashboardKPIStats({ clientId, aiId, fromDate, toDate }:
       const times = convoMsgs.map((m: any) => new Date(m.timestamp).getTime());
       const min = Math.min(...times);
       const max = Math.max(...times);
-      durationSum += (max - min) / 60000;
-      countWithDuration++;
+      const durationMin = (max - min) / 60000;
+      // Filter out outliers > 24 hours (1440 mins)
+      if (durationMin < 1440) {
+        durationSum += durationMin;
+        countWithDuration++;
+      }
     }
   });
   const avgConversationDuration = countWithDuration ? durationSum / countWithDuration : 0;

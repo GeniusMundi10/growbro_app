@@ -117,11 +117,15 @@ export default function AnalyticsPage() {
     totalLeads: number;
     avgConversationDuration: number;
     avgResponseTime: number;
+    conversionRate: number;
+    msgsPerConvo: number;
     trendMessages?: number;
     trendConversations?: number;
     trendLeads?: number;
     trendDuration?: number;
     trendResponseTime?: number;
+    trendConversion?: number;
+    trendMsgsPerConvo?: number;
   } | null>(null);
   const [feedbackStats, setFeedbackStats] = useState<{ up: number; down: number; none: number }>({ up: 0, down: 0, none: 0 });
   const [userSegment, setUserSegment] = useState<{ newUsers: number; returningUsers: number } | null>(null);
@@ -277,17 +281,34 @@ export default function AnalyticsPage() {
           getResponseTimeStats(user!.id, selectedAIId, prevFromDate!, prevToDate!)
         ]);
 
+        // Helper for percentage change
+        const calcTrend = (current: number, previous: number) => {
+          if (!previous) return current ? 100 : 0;
+          return Math.round(((current - previous) / previous) * 100);
+        };
+
+        const currentConversion = kpi.totalConversations ? (kpi.totalLeads / kpi.totalConversations) * 100 : 0;
+        const prevConversion = prevKpi?.totalConversations ? (prevKpi.totalLeads / prevKpi.totalConversations) * 100 : 0;
+
+        const currentMsgsPerConvo = kpi.totalConversations ? kpi.totalMessages / kpi.totalConversations : 0;
+        const prevMsgsPerConvo = prevKpi?.totalConversations ? prevKpi.totalMessages / prevKpi.totalConversations : 0;
+
         setKpiStats({
           totalMessages: kpi.totalMessages,
           totalConversations: kpi.totalConversations,
           totalLeads: kpi.totalLeads,
           avgConversationDuration: kpi.avgConversationDuration,
           avgResponseTime: responseTime.avgResponseTime,
-          trendMessages: kpi.totalMessages - (prevKpi?.totalMessages ?? 0),
-          trendConversations: kpi.totalConversations - (prevKpi?.totalConversations ?? 0),
-          trendLeads: kpi.totalLeads - (prevKpi?.totalLeads ?? 0),
-          trendDuration: kpi.avgConversationDuration - (prevKpi?.avgConversationDuration ?? 0),
-          trendResponseTime: responseTime.avgResponseTime - (prevResponseTime?.avgResponseTime ?? 0)
+          conversionRate: currentConversion,
+          msgsPerConvo: currentMsgsPerConvo,
+
+          trendMessages: calcTrend(kpi.totalMessages, prevKpi?.totalMessages ?? 0),
+          trendConversations: calcTrend(kpi.totalConversations, prevKpi?.totalConversations ?? 0),
+          trendLeads: calcTrend(kpi.totalLeads, prevKpi?.totalLeads ?? 0),
+          trendDuration: calcTrend(kpi.avgConversationDuration, prevKpi?.avgConversationDuration ?? 0),
+          trendResponseTime: calcTrend(responseTime.avgResponseTime, prevResponseTime?.avgResponseTime ?? 0),
+          trendConversion: calcTrend(currentConversion, prevConversion),
+          trendMsgsPerConvo: calcTrend(currentMsgsPerConvo, prevMsgsPerConvo),
         });
         setFeedbackStats(feedback);
         setHeatmapData(heatmap);
@@ -518,6 +539,9 @@ export default function AnalyticsPage() {
           totalConversations={kpiStats?.totalConversations || 0}
           totalLeads={kpiStats?.totalLeads || 0}
           avgConversationDuration={kpiStats?.avgConversationDuration || 0}
+          avgResponseTime={kpiStats?.avgResponseTime || 0}
+          conversionRate={kpiStats?.conversionRate || 0}
+          msgsPerConvo={kpiStats?.msgsPerConvo || 0}
           period={periodLabel}
           goodChats={feedbackStats.up}
           badChats={feedbackStats.down}
@@ -525,33 +549,12 @@ export default function AnalyticsPage() {
           trendConversations={kpiStats?.trendConversations}
           trendLeads={kpiStats?.trendLeads}
           trendDuration={kpiStats?.trendDuration}
+          trendResponseTime={kpiStats?.trendResponseTime}
+          trendConversion={kpiStats?.trendConversion}
+          trendMsgsPerConvo={kpiStats?.trendMsgsPerConvo}
         />
 
-        {/* Additional Stats Row: Response Time & Crawl Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-          <Card className="shadow-sm hover:shadow-md transition-shadow duration-200">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Avg Response Time
-              </CardTitle>
-              <Clock className="h-4 w-4 text-muted-foreground opacity-70" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{kpiStats?.avgResponseTime ? `${kpiStats.avgResponseTime.toFixed(1)}s` : "N/A"}</div>
-              {kpiStats?.trendResponseTime !== undefined && (
-                <div className="flex items-center text-xs mt-1">
-                  <span className={cn("flex items-center font-medium", kpiStats.trendResponseTime <= 0 ? "text-green-600" : "text-red-600")}>
-                    {kpiStats.trendResponseTime !== 0 && (kpiStats.trendResponseTime <= 0 ? <ArrowDown className="w-3 h-3 mr-1" /> : <ArrowUp className="w-3 h-3 mr-1" />)}
-                    {Math.abs(kpiStats.trendResponseTime).toFixed(1)}s
-                  </span>
-                  <span className="text-muted-foreground ml-1">vs prev.</span>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Placeholder for future stats or just spacing */}
-        </div>
+        {/* Removed standalone Response Time card as it's now in KPISection */}
 
         {/* --- Crawl Analytics Card --- */}
         <div className="my-4 sm:my-6 lg:my-8">

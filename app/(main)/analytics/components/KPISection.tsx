@@ -8,6 +8,9 @@ interface KPISectionProps {
   totalConversations: number;
   totalLeads: number;
   avgConversationDuration: number;
+  avgResponseTime: number;
+  conversionRate: number;
+  msgsPerConvo: number;
   period: string;
   goodChats: number;
   badChats: number;
@@ -15,6 +18,9 @@ interface KPISectionProps {
   trendConversations?: number;
   trendLeads?: number;
   trendDuration?: number;
+  trendResponseTime?: number;
+  trendConversion?: number;
+  trendMsgsPerConvo?: number;
 }
 
 const formatDuration = (min: number) => `${min.toFixed(1)} min`;
@@ -85,9 +91,9 @@ const TrendIndicator = ({ value, label, inverse = false }: { value?: number; lab
     <div className="flex items-center text-xs mt-1">
       <span className={cn("flex items-center font-medium", colorClass)}>
         {!isZero && <Icon className="w-3 h-3 mr-1" />}
-        {isZero ? "No change" : `${Math.abs(value)}`}
+        {isZero ? "No change" : `${Math.abs(value)}%`}
       </span>
-      <span className="text-muted-foreground ml-1">vs prev. period</span>
+      <span className="text-muted-foreground ml-1">vs prev.</span>
     </div>
   )
 }
@@ -127,6 +133,9 @@ const KPISection: React.FC<KPISectionProps> = ({
   totalConversations,
   totalLeads,
   avgConversationDuration,
+  avgResponseTime,
+  conversionRate,
+  msgsPerConvo,
   period,
   goodChats,
   badChats,
@@ -134,9 +143,13 @@ const KPISection: React.FC<KPISectionProps> = ({
   trendConversations,
   trendLeads,
   trendDuration,
+  trendResponseTime,
+  trendConversion,
+  trendMsgsPerConvo,
 }) => {
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+      {/* Row 1: Volume & Growth */}
       <KPICard
         title="Total Messages"
         value={totalMessages}
@@ -156,27 +169,41 @@ const KPISection: React.FC<KPISectionProps> = ({
         trend={trendLeads}
       />
       <KPICard
+        title="Conversion Rate"
+        value={`${conversionRate.toFixed(1)}%`}
+        icon={ArrowUp}
+        trend={trendConversion}
+      />
+
+      {/* Row 2: Quality & Efficiency */}
+      <KPICard
         title="Avg Duration"
         value={formatDuration(avgConversationDuration)}
         icon={Clock}
         trend={trendDuration}
       />
-      {/* We can add Good/Bad chats here or separate them. 
-          The grid is 4 columns. We have 6 cards total (4 main + 2 feedback).
-          Maybe put feedback in a separate small section or just add them.
-          Let's add them to fill the grid or wrap.
+      <KPICard
+        title="Avg Response Time"
+        value={`${avgResponseTime.toFixed(1)}s`}
+        icon={Clock}
+        trend={trendResponseTime}
+        inverseTrend // Lower is better
+      />
+      <KPICard
+        title="Msgs / Convo"
+        value={msgsPerConvo.toFixed(1)}
+        icon={MessageSquare}
+        trend={trendMsgsPerConvo}
+      />
+      {/* Combined Feedback Card or just Positive for now to fit 8 grid? 
+          Actually we have 7 cards above. Let's put Positive Feedback as 8th.
+          Or maybe combine Good/Bad into one "Satisfaction" card?
+          Let's stick to Positive Feedback for the 8th slot for now.
       */}
       <KPICard
         title="Positive Feedback"
         value={goodChats}
         icon={ThumbsUp}
-      // No trend passed for feedback yet, but we could add it later
-      />
-      <KPICard
-        title="Negative Feedback"
-        value={badChats}
-        icon={ThumbsDown}
-        inverseTrend // If we had a trend, up would be bad
       />
     </div>
   );
