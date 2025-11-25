@@ -97,12 +97,30 @@
   .dark .bg-white\/20,
   .dark .min-h-screen.bg-white {
     /* Use the card surface color variable so it matches the overall dark theme */
-    background-color: hsl(var(--card)) !important;
+    background-color: hsl(var(--background)) !important;
+  }
+
+  /* Override hard-coded gray backgrounds */
+  .dark .bg-gray-50,
+  .dark .bg-gray-100 {
+    background-color: hsl(var(--muted)) !important;
   }
 
   /* Override hard-coded dark text colors */
   .dark .text-gray-900 {
     color: hsl(var(--foreground)) !important;
+  }
+
+  .dark .text-gray-800 {
+    color: hsl(var(--foreground)) !important;
+  }
+
+  .dark .text-gray-700 {
+    color: hsl(220 9% 85%) !important;
+  }
+
+  .dark .text-gray-600 {
+    color: hsl(var(--muted-foreground)) !important;
   }
 
   /* Override hardcoded gradient backgrounds for dark mode */
@@ -128,5 +146,24 @@
 
   .dark .text-slate-500 {
     color: hsl(var(--muted-foreground)) !important;
+  }
+
+  /* Override border colors */
+  .dark .border-gray-200,
+  .dark .border-gray-300 {
+    border-color: hsl(var(--border)) !important;
+  }
+
+  .dark .border-slate-200 {
+    border-color: hsl(var(--border)) !important;
+  }
+
+  /* Fix hover states */
+  .dark .hover\:bg-gray-50:hover {
+    background-color: hsl(var(--muted)) !important;
+  }
+
+  .dark .hover\:bg-gray-100:hover {
+    background-color: hsl(var(--muted)) !important;
   }
 }
