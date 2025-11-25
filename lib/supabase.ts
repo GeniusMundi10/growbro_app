@@ -500,6 +500,106 @@ export async function upsertAIServices(
 }
 
 // Dashboard Message Summary View
+export async function getHeatmapData(clientId: string, agentId: string, fromDate: string, toDate: string): Promise<{ day: number; hour: number; value: number }[]> {
+  const dayAfterToDate = new Date(new Date(toDate).getTime() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
+  let query = supabase
+    .from('messages')
+    .select('timestamp, conversation_id')
+    .eq('client_id', clientId)
+    .gte('timestamp', fromDate)
+    .lt('timestamp', dayAfterToDate);
+
+  if (agentId && agentId !== '__all__') {
+    query = query.eq('ai_id', agentId);
+  }
+
+  const { data, error } = await query;
+
+  if (error) {
+    console.error('Error fetching heatmap data:', error);
+    return [];
+  }
+
+  // Initialize 7x24 grid with 0
+  const grid: Record<string, number> = {};
+  for (let d = 0; d < 7; d++) {
+    for (let h = 0; h < 24; h++) {
+      grid[`${d}-${h}`] = 0;
+    }
+  }
+
+  data?.forEach((msg: any) => {
+    const date = new Date(msg.timestamp);
+    // Standard JS getDay(): 0=Sun, 1=Mon, ..., 6=Sat
+    const day = date.getDay();
+    const hour = date.getHours();
+    grid[`${day}-${hour}`] = (grid[`${day}-${hour}`] || 0) + 1;
+  });
+
+  return Object.entries(grid).map(([key, value]) => {
+    const [d, h] = key.split('-').map(Number);
+    return { day: d, hour: h, value };
+  });
+}
+
+export async function getResponseTimeStats(clientId: string, agentId: string, fromDate: string, toDate: string): Promise<{ avgResponseTime: number }> {
+  const dayAfterToDate = new Date(new Date(toDate).getTime() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
+  // Fetch messages ordered by conversation and time
+  let query = supabase
+    .from('messages')
+    .select('conversation_id, sender, timestamp')
+    .eq('client_id', clientId)
+    .gte('timestamp', fromDate)
+    .lt('timestamp', dayAfterToDate)
+    .order('conversation_id', { ascending: true })
+    .order('timestamp', { ascending: true });
+
+  if (agentId && agentId !== '__all__') {
+    query = query.eq('ai_id', agentId);
+  }
+
+  const { data, error } = await query;
+
+  if (error || !data) {
+    console.error('Error fetching response time stats:', error);
+    return { avgResponseTime: 0 };
+  }
+
+  let totalResponseTime = 0;
+  let responseCount = 0;
+
+  // Iterate through messages to find User -> Bot pairs
+  for (let i = 0; i < data.length - 1; i++) {
+    const currentMsg = data[i];
+    const nextMsg = data[i + 1];
+
+    // Check if same conversation
+    if (currentMsg.conversation_id === nextMsg.conversation_id) {
+      // Check for User -> Bot pattern
+      // Existing code uses .neq('sender', 'bot') for user messages
+      const isUser = currentMsg.sender !== 'bot';
+      const isBot = nextMsg.sender === 'bot';
+
+      if (isUser && isBot) {
+        const t1 = new Date(currentMsg.timestamp).getTime();
+        const t2 = new Date(nextMsg.timestamp).getTime();
+        const diff = (t2 - t1) / 1000; // seconds
+
+        // Filter out unreasonable outliers (e.g., > 1 hour) if necessary
+        if (diff > 0 && diff < 3600) {
+          totalResponseTime += diff;
+          responseCount++;
+        }
+      }
+    }
+  }
+
+  return {
+    avgResponseTime: responseCount > 0 ? totalResponseTime / responseCount : 0
+  };
+}
 export type DashboardMessageSummary = {
   agent_id: string;
   client_id: string;

@@ -21,19 +21,38 @@ import {
   Legend,
   ResponsiveContainer
 } from "recharts"
-import { Calendar, Clock, MessageSquare, User, Users } from "lucide-react"
+import { Calendar, Clock, MessageSquare, User, Users, ArrowUp, ArrowDown, Minus } from "lucide-react"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Button } from "@/components/ui/button"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { Calendar as CalendarComponent } from "@/components/ui/calendar"
+import { format, subDays, startOfMonth, endOfMonth, startOfWeek, endOfWeek } from "date-fns"
+import { DateRange } from "react-day-picker"
+import { cn } from "@/lib/utils"
+
 import TimeSeriesChart from "./components/TimeSeriesChart";
 import FunnelChart from "./components/FunnelChart";
 import LeaderboardTable from "./components/LeaderboardTable";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import Header from "@/components/header"
 import { getCurrentUser } from "@/lib/auth";
-import { getDashboardMessageSummary, DashboardMessageSummary, getAIsForUser, getUniqueLeadsForPeriod, getDashboardKPIStats, getUserSegmentDistribution, getFunnelData, getDashboardFeedbackStats } from "@/lib/supabase"
+import {
+  getDashboardMessageSummary,
+  DashboardMessageSummary,
+  getAIsForUser,
+  getUniqueLeadsForPeriod,
+  getDashboardKPIStats,
+  getUserSegmentDistribution,
+  getFunnelData,
+  getDashboardFeedbackStats,
+  getHeatmapData,
+  getResponseTimeStats
+} from "@/lib/supabase"
 import KPISection from "./components/KPISection"
 import ConversationDurationPieChart from "./components/ConversationDurationPieChart"
 import UserSegmentPieChart from "./components/UserSegmentPieChart"
 import CrawlAnalyticsCard from "./components/CrawlAnalyticsCard";
+import ActivityHeatmap from "./components/ActivityHeatmap"
 
 const SEGMENT_COLORS = ["#60a5fa", "#34d399"];
 
@@ -59,8 +78,14 @@ function groupByWeekday(rows: DashboardMessageSummary[], valueKey: keyof Dashboa
 export default function AnalyticsPage() {
   const [user, setUser] = useState<{ id: string } | null>(null)
   const [loading, setLoading] = useState(true)
-  // Always default to 'week' filter, even on remount or navigation
-  const [period, setPeriod] = useState<'day' | 'week' | 'month'>(() => 'week')
+
+  // Date Range State
+  const [dateRange, setDateRange] = useState<DateRange | undefined>({
+    from: subDays(new Date(), 7),
+    to: new Date(),
+  })
+  const [periodLabel, setPeriodLabel] = useState<string>("Last 7 Days")
+
   const [summaryRows, setSummaryRows] = useState<DashboardMessageSummary[]>([])
   const [ais, setAIs] = useState<any[]>([])
   const [selectedAIId, setSelectedAIId] = useState<string>("__all__");
@@ -72,15 +97,20 @@ export default function AnalyticsPage() {
     totalConversations: number;
     totalLeads: number;
     avgConversationDuration: number;
+    avgResponseTime: number;
     trendMessages?: number;
     trendConversations?: number;
     trendLeads?: number;
     trendDuration?: number;
+    trendResponseTime?: number;
   } | null>(null);
   const [feedbackStats, setFeedbackStats] = useState<{ up: number; down: number; none: number }>({ up: 0, down: 0, none: 0 });
   const [userSegment, setUserSegment] = useState<{ newUsers: number; returningUsers: number } | null>(null);
   // Funnel data
   const [funnelData, setFunnelData] = useState<{ startedCount: number; engagedCount: number; leadsCount: number } | null>(null);
+  // Heatmap data
+  const [heatmapData, setHeatmapData] = useState<{ day: number; hour: number; value: number }[]>([]);
+
   // Crawl analytics state
   const [crawlAnalytics, setCrawlAnalytics] = useState<{
     totalPagesCrawled: number;
@@ -187,34 +217,21 @@ export default function AnalyticsPage() {
 
   useEffect(() => {
     async function fetchAnalytics() {
+      if (!dateRange?.from || !dateRange?.to) return;
+
       setLoading(true)
       try {
-        const now = new Date()
-        let fromDate: string | undefined
-        let toDate: string | undefined = now.toISOString().slice(0, 10)
-        let prevFromDate: string | undefined
-        let prevToDate: string | undefined
-        if (period === 'day') {
-          fromDate = now.toISOString().slice(0, 10)
-          prevFromDate = new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
-          prevToDate = fromDate
-        } else if (period === 'week') {
-          const weekAgo = new Date(now)
-          weekAgo.setDate(now.getDate() - 6)
-          fromDate = weekAgo.toISOString().slice(0, 10)
-          const prevWeekAgo = new Date(weekAgo)
-          prevWeekAgo.setDate(weekAgo.getDate() - 7)
-          prevFromDate = prevWeekAgo.toISOString().slice(0, 10)
-          prevToDate = weekAgo.toISOString().slice(0, 10)
-        } else if (period === 'month') {
-          const monthAgo = new Date(now)
-          monthAgo.setMonth(now.getMonth() - 1)
-          fromDate = monthAgo.toISOString().slice(0, 10)
-          const prevMonthAgo = new Date(monthAgo)
-          prevMonthAgo.setMonth(monthAgo.getMonth() - 1)
-          prevFromDate = prevMonthAgo.toISOString().slice(0, 10)
-          prevToDate = monthAgo.toISOString().slice(0, 10)
-        }
+        const fromDate = dateRange.from.toISOString().slice(0, 10)
+        const toDate = dateRange.to.toISOString().slice(0, 10)
+
+        // Calculate previous period
+        const duration = dateRange.to.getTime() - dateRange.from.getTime();
+        const prevToDateObj = new Date(dateRange.from.getTime() - 24 * 60 * 60 * 1000);
+        const prevFromDateObj = new Date(prevToDateObj.getTime() - duration);
+
+        const prevFromDate = prevFromDateObj.toISOString().slice(0, 10)
+        const prevToDate = prevToDateObj.toISOString().slice(0, 10)
+
         let feedback = { up: 0, down: 0, none: 0 };
         try {
           feedback = await getDashboardFeedbackStats(user!.id, selectedAIId, fromDate!, toDate!);
@@ -222,7 +239,7 @@ export default function AnalyticsPage() {
           // If feedback stats fail, fallback to zeros
           feedback = { up: 0, down: 0, none: 0 };
         }
-        const [kpi, prevKpi, segment] = await Promise.all([
+        const [kpi, prevKpi, segment, heatmap, responseTime, prevResponseTime] = await Promise.all([
           getDashboardKPIStats({
             clientId: user!.id,
             aiId: selectedAIId,
@@ -235,19 +252,27 @@ export default function AnalyticsPage() {
             fromDate: prevFromDate!,
             toDate: prevToDate!
           }),
-          getUserSegmentDistribution(user!.id, selectedAIId, fromDate!, toDate!)
+          getUserSegmentDistribution(user!.id, selectedAIId, fromDate!, toDate!),
+          getHeatmapData(user!.id, selectedAIId, fromDate!, toDate!),
+          getResponseTimeStats(user!.id, selectedAIId, fromDate!, toDate!),
+          getResponseTimeStats(user!.id, selectedAIId, prevFromDate!, prevToDate!)
         ]);
+
         setKpiStats({
           totalMessages: kpi.totalMessages,
           totalConversations: kpi.totalConversations,
           totalLeads: kpi.totalLeads,
           avgConversationDuration: kpi.avgConversationDuration,
+          avgResponseTime: responseTime.avgResponseTime,
           trendMessages: kpi.totalMessages - (prevKpi?.totalMessages ?? 0),
           trendConversations: kpi.totalConversations - (prevKpi?.totalConversations ?? 0),
           trendLeads: kpi.totalLeads - (prevKpi?.totalLeads ?? 0),
-          trendDuration: kpi.avgConversationDuration - (prevKpi?.avgConversationDuration ?? 0)
+          trendDuration: kpi.avgConversationDuration - (prevKpi?.avgConversationDuration ?? 0),
+          trendResponseTime: responseTime.avgResponseTime - (prevResponseTime?.avgResponseTime ?? 0)
         });
         setFeedbackStats(feedback);
+        setHeatmapData(heatmap);
+
         let rows: DashboardMessageSummary[] = [];
         let uniqueLeads = 0;
         if (selectedAIId === "__all__") {
@@ -335,7 +360,35 @@ export default function AnalyticsPage() {
     if (user && ais.length > 0) {
       fetchAnalytics();
     }
-  }, [user, ais, period, selectedAIId]);
+  }, [user, ais, dateRange, selectedAIId]);
+
+  // Helper to set preset date ranges
+  const setPreset = (preset: 'day' | 'week' | 'month' | 'last30') => {
+    const now = new Date();
+    let from = new Date();
+    let label = "";
+
+    switch (preset) {
+      case 'day':
+        from = now;
+        label = "Today";
+        break;
+      case 'week':
+        from = subDays(now, 7);
+        label = "Last 7 Days";
+        break;
+      case 'month':
+        from = startOfMonth(now);
+        label = "This Month";
+        break;
+      case 'last30':
+        from = subDays(now, 30);
+        label = "Last 30 Days";
+        break;
+    }
+    setDateRange({ from, to: now });
+    setPeriodLabel(label);
+  }
 
   if (loading) {
     return (
@@ -372,35 +425,86 @@ export default function AnalyticsPage() {
         description="Track performance metrics, conversation insights, and user engagement across all your AI assistants."
         showTitleInHeader={false}
       />
-      {/* Filter Bar: AI Selector + Period Tabs */}
-      <div className="flex flex-col sm:flex-row sm:flex-wrap justify-center items-center gap-3 sm:gap-4 bg-white rounded-lg shadow px-4 py-3 mb-4 sm:mb-6">
-        {ais.length > 0 && (
-          <select
-            className="w-full sm:w-auto border rounded px-3 py-2 text-sm"
-            value={selectedAIId}
-            onChange={e => setSelectedAIId(e.target.value)}
-          >
-            <option value="__all__">All AIs (Client Level)</option>
-            {ais.map((ai: any) => (
-              <option key={ai.id} value={ai.id}>{ai.label || ai.ai_name || ai.id}</option>
-            ))}
-          </select>
-        )}
-        <Tabs defaultValue={period} value={period} onValueChange={(v) => setPeriod(v as 'day' | 'week' | 'month')}>
-          <TabsList>
-            <TabsTrigger value="day">Today</TabsTrigger>
-            <TabsTrigger value="week">This Week</TabsTrigger>
-            <TabsTrigger value="month">This Month</TabsTrigger>
-          </TabsList>
-        </Tabs>
+      {/* Filter Bar: AI Selector + Date Range Picker */}
+      <div className="flex flex-col sm:flex-row sm:flex-wrap justify-between items-center gap-3 sm:gap-4 bg-white rounded-lg shadow px-4 py-3 mb-4 sm:mb-6 sticky top-0 z-10">
+        <div className="flex items-center gap-4 w-full sm:w-auto">
+          {ais.length > 0 && (
+            <select
+              className="w-full sm:w-auto border rounded px-3 py-2 text-sm bg-white ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              value={selectedAIId}
+              onChange={e => setSelectedAIId(e.target.value)}
+            >
+              <option value="__all__">All AIs (Client Level)</option>
+              {ais.map((ai: any) => (
+                <option key={ai.id} value={ai.id}>{ai.label || ai.ai_name || ai.id}</option>
+              ))}
+            </select>
+          )}
+        </div>
+
+        <div className="flex items-center gap-2 w-full sm:w-auto">
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button
+                variant={"outline"}
+                className={cn(
+                  "w-full sm:w-[240px] justify-start text-left font-normal",
+                  !dateRange && "text-muted-foreground"
+                )}
+              >
+                <Calendar className="mr-2 h-4 w-4" />
+                {dateRange?.from ? (
+                  dateRange.to ? (
+                    <>
+                      {format(dateRange.from, "LLL dd, y")} -{" "}
+                      {format(dateRange.to, "LLL dd, y")}
+                    </>
+                  ) : (
+                    format(dateRange.from, "LLL dd, y")
+                  )
+                ) : (
+                  <span>Pick a date</span>
+                )}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-0" align="end">
+              <div className="flex flex-col gap-2 p-2 border-b">
+                <div className="flex gap-2">
+                  <Button variant="ghost" size="sm" onClick={() => setPreset('day')}>Today</Button>
+                  <Button variant="ghost" size="sm" onClick={() => setPreset('week')}>Last 7 Days</Button>
+                </div>
+                <div className="flex gap-2">
+                  <Button variant="ghost" size="sm" onClick={() => setPreset('month')}>This Month</Button>
+                  <Button variant="ghost" size="sm" onClick={() => setPreset('last30')}>Last 30 Days</Button>
+                </div>
+              </div>
+              <CalendarComponent
+                initialFocus
+                mode="range"
+                defaultMonth={dateRange?.from}
+                selected={dateRange}
+                onSelect={setDateRange}
+                numberOfMonths={2}
+              />
+            </PopoverContent>
+          </Popover>
+        </div>
       </div>
+
       <div className="mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 lg:py-8 max-w-2xl md:max-w-3xl xl:max-w-5xl 2xl:max-w-7xl">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+          {/* Reusing KPISection logic but breaking it out for custom layout if needed, or just pass new props to KPISection */}
+          {/* For now, let's keep using KPISection but we might need to update it to accept the new Response Time prop if we want it there, 
+              OR we can add a standalone card for Response Time here. 
+              Let's add a standalone card for Response Time to highlight it. */}
+        </div>
+
         <KPISection
           totalMessages={kpiStats?.totalMessages || 0}
           totalConversations={kpiStats?.totalConversations || 0}
           totalLeads={kpiStats?.totalLeads || 0}
           avgConversationDuration={kpiStats?.avgConversationDuration || 0}
-          period={period}
+          period={periodLabel}
           goodChats={feedbackStats.up}
           badChats={feedbackStats.down}
           trendMessages={kpiStats?.trendMessages}
@@ -408,6 +512,27 @@ export default function AnalyticsPage() {
           trendLeads={kpiStats?.trendLeads}
           trendDuration={kpiStats?.trendDuration}
         />
+
+        {/* New Response Time Card */}
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8 mt-4">
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Avg Response Time</CardTitle>
+              <Clock className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{kpiStats?.avgResponseTime ? `${kpiStats.avgResponseTime.toFixed(1)}s` : "N/A"}</div>
+              <p className="text-xs text-muted-foreground">
+                {kpiStats?.trendResponseTime !== undefined && (
+                  <span className={cn("flex items-center", kpiStats.trendResponseTime < 0 ? "text-green-600" : "text-red-600")}>
+                    {kpiStats.trendResponseTime < 0 ? <ArrowDown className="h-3 w-3 mr-1" /> : <ArrowUp className="h-3 w-3 mr-1" />}
+                    {Math.abs(kpiStats.trendResponseTime).toFixed(1)}s vs prev
+                  </span>
+                )}
+              </p>
+            </CardContent>
+          </Card>
+        </div>
 
         {/* --- Crawl Analytics Card (after KPIs) --- */}
         <div className="my-4 sm:my-6 lg:my-8">
@@ -510,6 +635,12 @@ export default function AnalyticsPage() {
             )}
           </div>
         </div>
+
+        {/* --- Activity Heatmap --- */}
+        <div className="mb-8">
+          <ActivityHeatmap data={heatmapData} />
+        </div>
+
         {/* --- Modular Time Series Chart --- */}
         <TimeSeriesChart
           data={summaryRows.map((row) => ({
