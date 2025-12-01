@@ -19,21 +19,21 @@ export default function PricingPlans({ onClose }: PricingPlansProps) {
   const [error, setError] = useState<string | null>(null);
   const [paymentStatus, setPaymentStatus] = useState<string | null>(null);
   const { user, loading: userLoading } = useUser();
-  
+
   // Get user's current plan to determine which plans to disable
   const currentPlan = user?.plan?.toLowerCase() || 'free';
-  
+
   // Helper function to determine if a plan should be disabled
   const isPlanDisabled = (planName: string, userPlan: string): boolean => {
     const planRanking = {
       'free': 0,
       'starter': 1,
-      'basic': 2, 
+      'basic': 2,
       'pro': 3,
       'growth': 4,
       'advanced': 5
     };
-    
+
     return planRanking[planName as keyof typeof planRanking] <= planRanking[userPlan as keyof typeof planRanking];
   };
 
@@ -49,75 +49,24 @@ export default function PricingPlans({ onClose }: PricingPlansProps) {
 
   const plans = [
     {
-      name: "Starter",
-      description: "For entrepreneurs",
-      price: billingCycle === "monthly" ? "$29" : "$24",
+      name: "Growth",
+      description: "One powerful plan to scale conversations, close more deals, and automate growth.",
+      price: billingCycle === "monthly" ? "$24" : "$15",  // Monthly: $24, Annual: $15/mo (billed $181/yr)
       features: [
-        "5,000 chat messages",
-        "$1 per additional 1,000 messages",
-        "Voice not included",
-        "1 AI Agent",
-        "Unlimited Sales Leads",
-        "Customer Chat history",
-        "Lead capture & contact export",
-      ],
-    },
-    {
-      name: "Basic",
-      description: "For startups",
-      price: billingCycle === "monthly" ? "$49" : "$41",
-      features: [
-        "20,000 chat messages",
-        "$1 per additional 1,000 messages",
-        "Voice not included",
-        "2 AI Agents",
-        "Unlimited Sales Leads",
-        "Customer Chat history",
-        "Lead capture & contact export",
-      ],
-    },
-    {
-      name: "Pro",
-      description: "For small businesses",
-      price: billingCycle === "monthly" ? "$99" : "$82",
-      features: [
-        "50,000 chat messages",
-        "$1 per additional 1,000 messages",
-        "300 voice messages",
-        "$1 per additional voice minute",
-        "4 AI Agents",
-        "Unlimited Sales Leads",
-        "Remove Growbro watermark",
+        "Real-Time Dashboard - Monitor all metrics at a glance",
+        "Built-in CRM with Lead Management - Track and nurture every lead",
+        "Live Chat Inbox + Bulk Messaging - Engage customers at scale",
+        "Auto-Responders, Chatbots & WhatsApp Forms - Automate conversations",
+        "Appointments Booking - Schedule meetings effortlessly",
+        "Send Button, List, Media & Carousel Messages - Rich messaging options",
+        "Unlimited Contacts & Tags - No limits on growth",
+        "Unlimited Team Members - Collaborate without restrictions",
+        "Template & Catalogue Management - Organize your content",
+        "Drag-and-Drop Chatbot Builder - Create bots in minutes",
+        "200+ Integrations - Google Sheets, Hubspot, Calendar, Website Forms & more",
+        "FREE Account Setup - We'll get you started",
       ],
       popular: true,
-    },
-    {
-      name: "Growth",
-      description: "For growing businesses",
-      price: billingCycle === "monthly" ? "$129" : "$107",
-      features: [
-        "100,000 chat messages",
-        "$1 per additional 1,000 messages",
-        "400 voice messages",
-        "$1 per additional voice minute",
-        "7 AI Agents",
-        "Unlimited Sales Leads",
-        "Remove Growbro watermark",
-      ],
-    },
-    {
-      name: "Advanced",
-      description: "For scaling teams",
-      price: billingCycle === "monthly" ? "$349" : "$290",
-      features: [
-        "250,000 chat messages",
-        "$1 per additional 1,000 messages",
-        "1,000 voice messages",
-        "$1 per additional voice minute",
-        "11 AI Agents",
-        "Unlimited Sales Leads",
-        "Remove Growbro watermark",
-      ],
     },
   ]
 
@@ -179,13 +128,12 @@ export default function PricingPlans({ onClose }: PricingPlansProps) {
               </ul>
 
               <Button
-                className={`w-full ${
-                  plan.popular ? "bg-green-600 hover:bg-green-700" : "bg-gray-200 hover:bg-gray-300 text-gray-800"
-                }`}
+                className={`w-full ${plan.popular ? "bg-green-600 hover:bg-green-700" : "bg-gray-200 hover:bg-gray-300 text-gray-800"
+                  }`}
                 disabled={loadingPlan === plan.name || userLoading || isPlanDisabled(plan.name.toLowerCase(), currentPlan)}
-                title={isPlanDisabled(plan.name.toLowerCase(), currentPlan) ? 
-                    "You're already subscribed to this plan or a higher plan" : 
-                    ""}
+                title={isPlanDisabled(plan.name.toLowerCase(), currentPlan) ?
+                  "You're already subscribed to this plan or a higher plan" :
+                  ""}
                 onClick={async () => {
                   setError(null);
                   if (!user || userLoading) {
@@ -198,13 +146,12 @@ export default function PricingPlans({ onClose }: PricingPlansProps) {
                   }
                   setLoadingPlan(plan.name);
                   try {
-                    // 1. Calculate INR amount based on toggle
-                    const usdPrice = parseFloat(plan.price.replace(/[^\d.]/g, ""));
+                    // Growth Plan pricing in INR
                     let amount = 0;
                     if (billingCycle === "monthly") {
-                      amount = Math.round(usdPrice * 86);
+                      amount = 2000; // ₹2,000 per month
                     } else {
-                      amount = Math.round(usdPrice * 12 * 86);
+                      amount = 15000; // ₹15,000 per year (37.5% discount)
                     }
                     // 2. Create Razorpay order
                     const res = await fetch("/api/payments/razorpay", {
@@ -278,9 +225,9 @@ export default function PricingPlans({ onClose }: PricingPlansProps) {
                   }
                 }}
               >
-                {loadingPlan === plan.name ? "Processing..." : 
-                 isPlanDisabled(plan.name.toLowerCase(), currentPlan) ? 
-                 "Current or Lower Plan" : "Select"}
+                {loadingPlan === plan.name ? "Processing..." :
+                  isPlanDisabled(plan.name.toLowerCase(), currentPlan) ?
+                    "Current or Lower Plan" : "Select"}
               </Button>
             </CardContent>
           </Card>
