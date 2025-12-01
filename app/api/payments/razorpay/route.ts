@@ -8,6 +8,70 @@ const razorpay = new Razorpay({
     key_secret: process.env.RAZORPAY_KEY_SECRET!,
 });
 
+// Helper function to generate and send invoice
+async function generateAndSendInvoice(
+    razorpayInstance: Razorpay,
+    paymentDetails: {
+        razorpay_payment_id: string;
+        user_id: string;
+        plan_id: string;
+        amount: number;
+        currency: string;
+        billing_cycle: string;
+    },
+    customerDetails: {
+        name: string;
+        email: string;
+    }
+) {
+    try {
+        // Format plan name for invoice
+        const planName = paymentDetails.plan_id
+            .split('_')
+            .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+            .join(' ');
+
+        const billingCycleText = paymentDetails.billing_cycle === 'yearly' ? 'Annual' : 'Monthly';
+
+        // 1. Create invoice
+        const invoice = await razorpayInstance.invoices.create({
+            type: "invoice",
+            customer: {
+                name: customerDetails.name,
+                email: customerDetails.email,
+            },
+            line_items: [{
+                name: `GrowBro ${planName} Plan (${billingCycleText})`,
+                amount: paymentDetails.amount * 100, // in paise
+                currency: paymentDetails.currency,
+                quantity: 1,
+            }],
+            currency: paymentDetails.currency,
+            receipt: `INV_${paymentDetails.razorpay_payment_id.slice(-10)}`,
+            notes: {
+                payment_id: paymentDetails.razorpay_payment_id,
+                plan_id: paymentDetails.plan_id,
+                user_id: paymentDetails.user_id,
+            },
+        });
+
+        console.log('Invoice created:', invoice.id);
+
+        // 2. Issue the invoice (activate it)
+        const issuedInvoice = await razorpayInstance.invoices.issue(invoice.id);
+        console.log('Invoice issued:', issuedInvoice.id);
+
+        // 3. Send notification via email
+        await razorpayInstance.invoices.notifyBy(issuedInvoice.id, "email");
+        console.log('Invoice email sent to:', customerDetails.email);
+
+        return issuedInvoice;
+    } catch (error) {
+        console.error('Invoice generation error:', error);
+        throw error;
+    }
+}
+
 // POST: Create a Razorpay order
 export async function POST(req: Request) {
     try {
@@ -148,6 +212,50 @@ export async function PUT(req: Request) {
                 if (userErr instanceof Error) {
                     console.error("Error stack:", userErr.stack);
                 }
+            }
+
+            // Generate and send invoice
+            console.log('Generating invoice for payment:', razorpay_payment_id);
+            try {
+                // Fetch user details from Supabase
+                const { data: user, error: userFetchError } = await supabase
+                    .from('users')
+                    .select('name, email')
+                    .eq('id', user_id)
+                    .single();
+
+                if (userFetchError) {
+                    console.error('Failed to fetch user details for invoice:', userFetchError);
+                } else if (user && user.email) {
+                    const invoice = await generateAndSendInvoice(
+                        razorpay,
+                        {
+                            razorpay_payment_id,
+                            user_id,
+                            plan_id,
+                            amount,
+                            currency,
+                            billing_cycle,
+                        },
+                        {
+                            name: user.name || 'Customer',
+                            email: user.email,
+                        }
+                    );
+
+                    console.log('Invoice generated and sent successfully:', invoice.id);
+
+                    // Store invoice ID in payments table
+                    await supabase
+                        .from('payments')
+                        .update({ invoice_id: invoice.id })
+                        .eq('razorpay_payment_id', razorpay_payment_id);
+                } else {
+                    console.warn('User email not found, skipping invoice generation');
+                }
+            } catch (invoiceError) {
+                console.error('Invoice generation failed (non-critical):', invoiceError);
+                // Don't fail the payment if invoice generation fails
             }
         }
         return NextResponse.json({ success: status === 'success', error: error_reason });
