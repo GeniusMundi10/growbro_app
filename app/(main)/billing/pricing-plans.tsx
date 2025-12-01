@@ -71,69 +71,110 @@ export default function PricingPlans({ onClose }: PricingPlansProps) {
   ]
 
   return (
-    <div className="bg-white rounded-lg p-6 shadow-sm border">
+    <div className="min-h-[80vh] w-full bg-gradient-to-b from-slate-50 to-white py-12 px-4 sm:px-6 lg:px-8 font-sans">
       {paymentStatus && (
-        <div className={`mb-4 text-center ${paymentStatus.includes('successful') ? 'text-green-600' : 'text-red-600'}`}>{paymentStatus}</div>
+        <div className={`max-w-md mx-auto mb-8 p-4 rounded-lg text-center font-medium shadow-sm ${paymentStatus.includes('successful')
+            ? 'bg-green-50 text-green-700 border border-green-200'
+            : 'bg-red-50 text-red-700 border border-red-200'
+          }`}>
+          {paymentStatus}
+        </div>
       )}
-      <div className="flex justify-between items-center mb-6">
-        <h2 className="text-2xl font-bold">Choose Your Plan</h2>
+
+      <div className="max-w-4xl mx-auto text-center mb-12">
+        <h2 className="text-4xl md:text-5xl font-extrabold text-slate-900 tracking-tight mb-4">
+          Simple, Transparent Pricing
+        </h2>
+        <p className="text-xl text-slate-600 max-w-2xl mx-auto">
+          Everything you need to scale your business with AI agents.
+        </p>
+
         {onClose && (
-          <Button variant="ghost" size="sm" onClick={onClose}>
-            <X className="h-4 w-4" />
+          <Button variant="ghost" size="icon" className="absolute top-4 right-4" onClick={onClose}>
+            <X className="h-6 w-6" />
           </Button>
         )}
       </div>
 
-      <p className="text-center mb-6">Select the plan that fits your needs</p>
-
-      <div className="flex items-center justify-center mb-8">
-        <div className="flex items-center justify-center mb-8 gap-3">
-          <Switch
-            id="billing-cycle"
-            checked={billingCycle === "yearly"}
-            onCheckedChange={(checked) => setBillingCycle(checked ? "yearly" : "monthly")}
-            className="mx-2"
-          />
-          <Label htmlFor="billing-cycle" className="flex items-center gap-1 cursor-pointer select-none text-lg">
-            <span className={billingCycle === "yearly" ? "font-bold text-green-600" : ""}>Annual (17% Discount)</span>
-          </Label>
+      <div className="flex justify-center mb-12">
+        <div className="bg-slate-100 p-1 rounded-full inline-flex items-center relative">
+          <button
+            onClick={() => setBillingCycle("monthly")}
+            className={`px-6 py-2 rounded-full text-sm font-semibold transition-all duration-200 ${billingCycle === "monthly"
+                ? "bg-white text-slate-900 shadow-sm"
+                : "text-slate-500 hover:text-slate-900"
+              }`}
+          >
+            Monthly
+          </button>
+          <button
+            onClick={() => setBillingCycle("yearly")}
+            className={`px-6 py-2 rounded-full text-sm font-semibold transition-all duration-200 flex items-center gap-2 ${billingCycle === "yearly"
+                ? "bg-white text-slate-900 shadow-sm"
+                : "text-slate-500 hover:text-slate-900"
+              }`}
+          >
+            Yearly
+            <span className="bg-green-100 text-green-700 text-xs px-2 py-0.5 rounded-full font-bold">
+              Save 37%
+            </span>
+          </button>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+      <div className="max-w-lg mx-auto">
         {plans.map((plan) => (
-          <Card key={plan.name} className={`overflow-hidden ${plan.popular ? "border-green-500 border-2" : ""}`}>
-            <CardHeader className={`${plan.popular ? "bg-green-600 text-white" : "bg-gray-50"}`}>
-              <CardTitle className="text-center">{plan.name}</CardTitle>
-              <p className="text-center text-sm">{plan.description}</p>
-            </CardHeader>
-            <CardContent className="pt-6">
-              <div className="text-center mb-4">
-                <span className="text-3xl font-bold">{plan.price}</span>
-                <span className="text-gray-500">/mo</span>
-                {billingCycle === "yearly" && (
-                  <div className="text-xs text-gray-500 mt-1">
-                    ${parseFloat(plan.price.replace(/[^\d.]/g, "")) * 12}/yr
-                  </div>
+          <div
+            key={plan.name}
+            className="relative bg-white rounded-3xl shadow-2xl border border-slate-100 overflow-hidden transition-transform duration-300 hover:scale-[1.02]"
+          >
+            <div className="absolute top-0 inset-x-0 h-2 bg-gradient-to-r from-emerald-500 to-teal-500" />
+
+            <div className="p-8 sm:p-10">
+              <div className="flex justify-between items-start mb-8">
+                <div>
+                  <h3 className="text-2xl font-bold text-slate-900 mb-2">{plan.name}</h3>
+                  <p className="text-slate-500 leading-relaxed">{plan.description}</p>
+                </div>
+                {plan.popular && (
+                  <span className="bg-emerald-50 text-emerald-700 text-xs font-bold px-3 py-1 rounded-full border border-emerald-100 uppercase tracking-wide">
+                    Most Popular
+                  </span>
                 )}
               </div>
 
-              <ul className="space-y-2 mb-6">
+              <div className="flex items-baseline mb-8">
+                <span className="text-5xl font-extrabold text-slate-900 tracking-tight">
+                  {plan.price}
+                </span>
+                <span className="text-slate-500 text-lg ml-2 font-medium">/month</span>
+              </div>
+
+              {billingCycle === "yearly" && (
+                <div className="mb-8 p-3 bg-emerald-50/50 rounded-lg border border-emerald-100 text-center">
+                  <p className="text-sm text-emerald-800 font-medium">
+                    Billed <span className="font-bold">$180/year</span> (Save $108)
+                  </p>
+                </div>
+              )}
+
+              <div className="space-y-4 mb-10">
                 {plan.features.map((feature, index) => (
-                  <li key={index} className="flex items-start">
-                    <Check className="h-5 w-5 text-green-500 mr-2 shrink-0" />
-                    <span className="text-sm">{feature}</span>
-                  </li>
+                  <div key={index} className="flex items-start gap-3">
+                    <div className="flex-shrink-0 w-6 h-6 rounded-full bg-emerald-100 flex items-center justify-center mt-0.5">
+                      <Check className="h-3.5 w-3.5 text-emerald-600 stroke-[3]" />
+                    </div>
+                    <span className="text-slate-600 text-[15px] leading-relaxed">{feature}</span>
+                  </div>
                 ))}
-              </ul>
+              </div>
 
               <Button
-                className={`w-full ${plan.popular ? "bg-green-600 hover:bg-green-700" : "bg-gray-200 hover:bg-gray-300 text-gray-800"
+                className={`w-full h-14 text-lg font-bold rounded-xl shadow-lg shadow-emerald-500/20 transition-all duration-200 ${plan.popular
+                    ? "bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white border-0"
+                    : "bg-slate-900 hover:bg-slate-800 text-white"
                   }`}
                 disabled={loadingPlan === plan.name || userLoading || isPlanDisabled(plan.name.toLowerCase(), currentPlan)}
-                title={isPlanDisabled(plan.name.toLowerCase(), currentPlan) ?
-                  "You're already subscribed to this plan or a higher plan" :
-                  ""}
                 onClick={async () => {
                   setError(null);
                   if (!user || userLoading) {
@@ -213,7 +254,7 @@ export default function PricingPlans({ onClose }: PricingPlansProps) {
                         email: user.email,
                         contact: (user as any).phone,
                       },
-                      theme: { color: plan.popular ? "#16a34a" : "#e5e7eb" },
+                      theme: { color: "#059669" },
                     };
                     // @ts-ignore
                     const rzp = new window.Razorpay(options);
@@ -225,19 +266,45 @@ export default function PricingPlans({ onClose }: PricingPlansProps) {
                   }
                 }}
               >
-                {loadingPlan === plan.name ? "Processing..." :
-                  isPlanDisabled(plan.name.toLowerCase(), currentPlan) ?
-                    "Current or Lower Plan" : "Select"}
+                {loadingPlan === plan.name ? (
+                  <span className="flex items-center gap-2">
+                    <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    Processing...
+                  </span>
+                ) : isPlanDisabled(plan.name.toLowerCase(), currentPlan) ? (
+                  "Current Plan"
+                ) : (
+                  "Get Started Now"
+                )}
               </Button>
-            </CardContent>
-          </Card>
+
+              <p className="text-center text-xs text-slate-400 mt-4 font-medium">
+                14-day money-back guarantee • Cancel anytime
+              </p>
+            </div>
+          </div>
         ))}
       </div>
+
       {error && (
-        <div className="text-red-500 text-center mt-4">{error}</div>
+        <div className="max-w-md mx-auto mt-6 p-4 bg-red-50 border border-red-100 rounded-lg text-red-600 text-center text-sm font-medium">
+          {error}
+        </div>
       )}
-      {/* Razorpay checkout UI will be placed here */}
+
+      <div className="max-w-4xl mx-auto mt-16 text-center border-t border-slate-100 pt-12">
+        <h3 className="text-lg font-semibold text-slate-900 mb-8">Trusted by forward-thinking companies</h3>
+        <div className="flex justify-center gap-8 opacity-40 grayscale">
+          {/* Placeholders for logos if needed, or just remove if not available */}
+          <div className="h-8 w-24 bg-slate-200 rounded"></div>
+          <div className="h-8 w-24 bg-slate-200 rounded"></div>
+          <div className="h-8 w-24 bg-slate-200 rounded"></div>
+          <div className="h-8 w-24 bg-slate-200 rounded"></div>
+        </div>
+      </div>
     </div>
   )
 }
-
