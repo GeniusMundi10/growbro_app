@@ -13,9 +13,11 @@ import {
 } from "@/lib/supabase";
 import { toast } from "sonner";
 import HelpButton from "@/components/help-button";
-import { Upload, Trash2, Image as ImageIcon } from "lucide-react";
+import { Upload, Trash2, Image as ImageIcon, Check, Loader2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import ActionButtons from "@/components/action-buttons";
+import { cn } from "@/lib/utils";
+import { motion, AnimatePresence } from "framer-motion";
 
 export default function PhotoForm() {
   const searchParams = useSearchParams();
@@ -98,78 +100,145 @@ export default function PhotoForm() {
 
   if (loading) {
     return (
-      <div className="bg-white rounded-lg p-6 text-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-green-600 mx-auto"></div>
-        <p className="mt-4 text-gray-600">Loading photos...</p>
+      <div className="rounded-2xl border border-white/50 bg-white/40 backdrop-blur-xl p-12 text-center shadow-xl shadow-emerald-900/5">
+        <div className="flex flex-col items-center justify-center space-y-4">
+          <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-emerald-600"></div>
+          <p className="text-slate-600 font-medium">Loading photos...</p>
+        </div>
       </div>
     );
   }
 
   return (
-    <Card className="overflow-hidden border-none shadow-md">
-      <CardHeader className="bg-gradient-to-r from-emerald-900 to-green-800 text-white">
-        <CardTitle className="flex items-center text-2xl">
-          <ImageIcon className="mr-2 h-5 w-5" />
-          AI Photos
-        </CardTitle>
-        <CardDescription className="text-emerald-100">
-          Upload photos and choose one as your assistant's avatar. Changes save automatically.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="p-6">
-        <div className="flex items-center justify-end mb-6">
-          <HelpButton />
+    <div className="space-y-8">
+      {/* Header */}
+      <div className="rounded-2xl bg-gradient-to-r from-emerald-900 to-green-800 p-8 text-white shadow-xl shadow-emerald-900/20 relative overflow-hidden">
+        <div className="absolute top-0 right-0 p-12 opacity-10">
+          <ImageIcon className="w-64 h-64 transform -rotate-12 translate-x-12 -translate-y-12" />
         </div>
-        <div className="mb-8">
-          <p className="text-slate-600">
-            Upload photos for your AI assistant and click one to make it the active chat avatar. All changes save automatically.
+        <div className="relative z-10">
+          <h1 className="text-3xl font-bold flex items-center gap-3">
+            <ImageIcon className="h-8 w-8 text-emerald-400" />
+            AI Vision
+          </h1>
+          <p className="mt-2 text-emerald-100 text-lg max-w-2xl">
+            Give your AI a face. Upload photos and choose the one that best represents your assistant.
           </p>
         </div>
-        <div
-          className="flex flex-col items-center justify-center border-2 border-dashed border-gray-300 rounded-lg p-10 mb-8 cursor-pointer transition-colors hover:border-green-400 hover:bg-green-50/40"
-          onDrop={handleDrop}
-          onDragOver={e => e.preventDefault()}
-          onClick={() => fileInputRef.current?.click()}
-          style={{ minHeight: 180 }}
-        >
-          <Upload className="w-12 h-12 text-gray-400 mb-2" strokeWidth={1.5} />
-          <p className="text-gray-600 font-medium">Upload or drag & drop</p>
-          <input
-            type="file"
-            accept="image/*"
-            className="hidden"
-            ref={fileInputRef}
-            onChange={handleFileChange}
-            disabled={uploading}
-          />
-        </div>
-        {photos.length > 0 && (
-          <>
-            <div className="text-center font-medium mb-3">Your photos:</div>
-            <div className="flex flex-wrap gap-2 mb-8">
-              {photos.map(photo => (
-                <div key={photo.id} className="group relative cursor-pointer" onClick={() => handleSelect(photo.id)}>
-                  <img
-                    src={photo.url}
-                    alt="AI Avatar"
-                    className={`h-24 w-24 object-cover rounded-full border-4 transition-transform duration-200 ${photo.selected ? 'border-green-500' : 'border-transparent'} group-hover:scale-105`}
-                  />
-                  {photo.selected && (
-                    <span className="absolute -top-1 -right-1 h-5 w-5 bg-green-500 text-white text-[10px] flex items-center justify-center rounded-full">✓</span>
-                  )}
-                  <button
-                    onClick={(e) => { e.stopPropagation(); handleDelete(photo.id); }}
-                    disabled={uploading}
-                    className="absolute bottom-1 right-1 bg-black/60 text-white p-1 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
-                    title="Delete"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
-              ))}
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        <div className="lg:col-span-8 space-y-6">
+          {/* Upload Zone */}
+          <div
+            className={cn(
+              "relative group border-2 border-dashed rounded-2xl p-8 text-center transition-all duration-300 cursor-pointer overflow-hidden flex flex-col items-center justify-center min-h-[200px]",
+              uploading
+                ? "border-emerald-500 bg-emerald-50/50"
+                : "border-slate-300 hover:border-emerald-500 hover:bg-emerald-50/30 bg-white/50"
+            )}
+            onDrop={handleDrop}
+            onDragOver={e => e.preventDefault()}
+            onClick={() => !uploading && fileInputRef.current?.click()}
+          >
+            <div className="relative z-10 flex flex-col items-center justify-center space-y-4">
+              <div className={cn(
+                "p-4 rounded-full transition-all duration-300",
+                uploading ? "bg-emerald-100 animate-pulse" : "bg-emerald-50 group-hover:bg-emerald-100"
+              )}>
+                {uploading ? (
+                  <Loader2 className="h-8 w-8 text-emerald-600 animate-spin" />
+                ) : (
+                  <Upload className="h-8 w-8 text-emerald-600" />
+                )}
+              </div>
+              <div>
+                <h3 className="text-lg font-semibold text-slate-700">
+                  {uploading ? "Uploading photo..." : "Upload New Photo"}
+                </h3>
+                <p className="text-sm text-slate-500 mt-1">
+                  Drag & drop or click to select
+                </p>
+              </div>
             </div>
-          </>
-        )}
+            <input
+              type="file"
+              accept="image/*"
+              className="hidden"
+              ref={fileInputRef}
+              onChange={handleFileChange}
+              disabled={uploading}
+            />
+          </div>
+
+          {/* Photo Grid */}
+          {photos.length > 0 && (
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+              <AnimatePresence>
+                {photos.map(photo => (
+                  <motion.div
+                    key={photo.id}
+                    initial={{ opacity: 0, scale: 0.9 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.9 }}
+                    className={cn(
+                      "group relative aspect-square rounded-2xl overflow-hidden cursor-pointer border-2 transition-all duration-300",
+                      photo.selected
+                        ? "border-emerald-500 shadow-lg shadow-emerald-500/20 ring-4 ring-emerald-500/10"
+                        : "border-transparent hover:border-emerald-200 shadow-sm"
+                    )}
+                    onClick={() => handleSelect(photo.id)}
+                  >
+                    <img
+                      src={photo.url}
+                      alt="AI Avatar"
+                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                    />
+
+                    {/* Selected Indicator */}
+                    {photo.selected && (
+                      <div className="absolute inset-0 bg-emerald-500/20 flex items-center justify-center backdrop-blur-[2px]">
+                        <div className="bg-white rounded-full p-2 shadow-lg">
+                          <Check className="h-6 w-6 text-emerald-600" />
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Hover Actions */}
+                    <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex justify-end">
+                      <button
+                        onClick={(e) => { e.stopPropagation(); handleDelete(photo.id); }}
+                        disabled={uploading}
+                        className="bg-white/90 hover:bg-red-50 text-slate-600 hover:text-red-600 p-2 rounded-full shadow-sm transition-colors"
+                        title="Delete"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </motion.div>
+                ))}
+              </AnimatePresence>
+            </div>
+          )}
+        </div>
+
+        <div className="lg:col-span-4 space-y-6">
+          <div className="rounded-2xl bg-white border border-slate-200 p-6 shadow-sm">
+            <h3 className="font-semibold text-slate-800 mb-4">Why it matters</h3>
+            <p className="text-sm text-slate-600 leading-relaxed mb-4">
+              A friendly face builds trust. Choose a photo that represents your brand's personality—whether that's professional, casual, or creative.
+            </p>
+            <div className="bg-emerald-50 rounded-xl p-4">
+              <p className="text-xs font-medium text-emerald-800 uppercase tracking-wider mb-2">Recommendation</p>
+              <p className="text-sm text-emerald-700">
+                Use a high-quality headshot or a clear logo on a simple background for the best results in chat windows.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex justify-end pt-4">
         <ActionButtons
           showSave={false}
           showCustomize={true}
@@ -178,8 +247,7 @@ export default function PhotoForm() {
             if (aiId) window.location.href = `/customize?aiId=${aiId}`;
           }}
         />
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }
-

@@ -8,9 +8,11 @@ import { toast } from "sonner"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
-import { Plus, Globe } from "lucide-react"
+import { Plus, Globe, Trash2, ExternalLink, Sparkles, Pencil } from "lucide-react"
 import HelpButton from "@/components/help-button"
 import ActionButtons from "@/components/action-buttons"
+import { motion, AnimatePresence } from "framer-motion"
+import { cn } from "@/lib/utils"
 
 // Define the worker API endpoint for vectorstore updates
 const WORKER_API_URL = process.env.NEXT_PUBLIC_WORKER_API_URL || "https://growbro-vectorstore-worker.fly.dev"
@@ -50,7 +52,6 @@ export default function WebsitesForm() {
   const loadWebsites = async () => {
     setLoading(true);
     const data = await getAIWebsites(aiId!);
-    console.log("[WebsitesForm] Fetched websites from Supabase:", data); // DEBUG LOG
     // Merge backend data into defaults by label
     let merged = DEFAULT_SLOTS.map((slot, i) => {
       const found = data?.find(w => w.label === slot.label);
@@ -70,7 +71,6 @@ export default function WebsitesForm() {
     setWebsites(merged);
     setLoading(false);
   };
-
 
   const handleUrlChange = async (id: string, value: string) => {
     const target = websites.find((website) => website.id === id);
@@ -94,7 +94,6 @@ export default function WebsitesForm() {
     }
   };
 
-
   const handleAddWebsite = () => {
     // Add a new custom slot with a unique label and incremented string id
     const ids = websites.map(w => Number(w.id)).filter(n => !isNaN(n));
@@ -106,8 +105,6 @@ export default function WebsitesForm() {
     ]);
   };
 
-
-
   // Save all website slots (default and custom) for the current user/ai_id
   const handleSave = async () => {
     if (!aiId || !user?.id) {
@@ -118,19 +115,19 @@ export default function WebsitesForm() {
     try {
       // Step 1: Save to Supabase ai_website table
       await upsertAIWebsites(aiId, user.id, websites);
-      
+
       // Step 2: Extract non-empty URLs to add to vectorstore
       const validUrls = websites
         .filter(w => w.url?.trim())
         .map(w => w.url.trim());
-      
+
       if (validUrls.length > 0) {
         // Step 3: Call our new API endpoint to incrementally add links to vectorstore
         try {
           // Import the new addLinksToVectorstore function at the top of the file
           const { addLinksToVectorstore } = await import("@/lib/supabase");
           const result = await addLinksToVectorstore(aiId, validUrls);
-          
+
           if (result.success) {
             toast.success("Websites saved and added to AI knowledge!");
           } else {
@@ -186,7 +183,7 @@ export default function WebsitesForm() {
     const website = websites[idx];
     if (!website) return;
     setSaving(true); // Show loading state
-    
+
     if (aiId && user?.id) {
       // First delete the website from the database
       const deleted = await deleteAIWebsiteByLabel(user.id, aiId, website.label);
@@ -195,7 +192,7 @@ export default function WebsitesForm() {
         setSaving(false);
         return;
       }
-      
+
       // URL must not be empty to call /remove-urls
       if (website.url && website.url.trim()) {
         try {
@@ -210,9 +207,9 @@ export default function WebsitesForm() {
               urls_to_remove: [website.url] // Send the URL to remove from vectorstore
             })
           });
-          
+
           const result = await response.json();
-          
+
           if (response.ok && result.status === 'success') {
             toast.success(`Website deleted and removed from AI knowledge base. ${result.deleted_count || 0} vectors removed.`);
           } else {
@@ -227,7 +224,7 @@ export default function WebsitesForm() {
         // If URL was empty, just show a simple success message
         toast.success("Website entry deleted");
       }
-      
+
       // Update the UI
       setWebsites(websites.filter((_, i) => i !== idx));
     } else {
@@ -235,103 +232,169 @@ export default function WebsitesForm() {
       setWebsites(websites.filter((_, i) => i !== idx));
       toast.success("Website entry deleted");
     }
-    
+
     setSaving(false);
   };
 
   if (loading) {
     return (
-      <div className="bg-white rounded-lg p-6 text-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-purple-600 mx-auto"></div>
-        <p className="mt-4 text-gray-600">Loading websites...</p>
+      <div className="rounded-2xl border border-white/50 bg-white/40 backdrop-blur-xl p-12 text-center shadow-xl shadow-emerald-900/5">
+        <div className="flex flex-col items-center justify-center space-y-4">
+          <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-emerald-600"></div>
+          <p className="text-slate-600 font-medium">Loading websites...</p>
+        </div>
       </div>
     );
   }
 
   return (
-    <Card className="overflow-hidden border-none shadow-md">
-      <CardHeader className="bg-gradient-to-r from-emerald-900 to-green-800 text-white">
-        <CardTitle className="flex items-center text-2xl">
-          <Globe className="mr-2 h-5 w-5" />
-          Add Websites for Training
-        </CardTitle>
-        <CardDescription className="text-emerald-100">
-          Add links your AI should learn from. We’ll extract text and update its knowledge automatically.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="p-6">
-        <div className="flex items-center justify-end mb-6">
-          <HelpButton />
+    <div className="space-y-8">
+      {/* Header */}
+      <div className="rounded-2xl bg-gradient-to-r from-emerald-900 to-green-800 p-8 text-white shadow-xl shadow-emerald-900/20 relative overflow-hidden">
+        <div className="absolute top-0 right-0 p-12 opacity-10">
+          <Globe className="w-64 h-64 transform rotate-12 translate-x-12 -translate-y-12" />
         </div>
-
-        <div className="mb-6">
-          <p className="text-slate-600">
-            Our system will extract the text from the website links you add to train your AI agent. Make sure the links you add are text-based or transcripts.
+        <div className="relative z-10">
+          <h1 className="text-3xl font-bold flex items-center gap-3">
+            <Globe className="h-8 w-8 text-emerald-400" />
+            Website Training
+          </h1>
+          <p className="mt-2 text-emerald-100 text-lg max-w-2xl">
+            Add links your AI should learn from. We'll extract text and update its knowledge automatically.
           </p>
         </div>
+      </div>
 
-        <div className="space-y-4 mb-8">
-          {websites.map((website, idx) => (
-            <div key={website.id || idx} className="grid grid-cols-1 md:grid-cols-5 gap-4 items-center">
-              <div className="md:col-span-1 flex items-center gap-2">
-                {website.isCustom && editingLabelIdx === idx ? (
-                  <Input
-                    value={editingLabelValue}
-                    onChange={e => handleLabelChange(idx, e.target.value)}
-                    onBlur={handleLabelEditDone}
-                    onKeyDown={e => { if (e.key === 'Enter') handleLabelEditDone(); }}
-                    autoFocus
-                  />
-                ) : (
-                  <span className="text-gray-700">
-                    {website.label}
-                    {website.isCustom && (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="ml-2 px-1 py-0 text-xs"
-                        onClick={() => handleLabelEdit(idx, website.label)}
-                      >
-                        ✏️
-                      </Button>
-                    )}
-                  </span>
-                )}
-              </div>
-              <div className="md:col-span-3">
-                <Input
-                  value={website.url}
-                  onChange={async (e) => await handleUrlChange(website.id, e.target.value) }
-                  placeholder="https://example.com"
-                />
-              </div>
-              <div className="md:col-span-1 flex justify-end">
-                {website.isCustom && (
-                  <Button size="sm" variant="destructive" className="ml-2 px-2 py-0 text-xs" onClick={async () => await handleRemoveWebsite(idx)}>Delete</Button>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        {/* Main List */}
+        <div className="lg:col-span-8 space-y-6">
+          <div className="space-y-4">
+            <AnimatePresence>
+              {websites.map((website, idx) => (
+                <motion.div
+                  key={website.id || idx}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.95 }}
+                  className="group relative"
+                >
+                  <div className="rounded-xl bg-white/60 backdrop-blur-xl border border-white/50 p-4 shadow-sm hover:shadow-md transition-all duration-300">
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+                      <div className="sm:w-1/3 flex items-center gap-2">
+                        {website.isCustom && editingLabelIdx === idx ? (
+                          <Input
+                            value={editingLabelValue}
+                            onChange={e => handleLabelChange(idx, e.target.value)}
+                            onBlur={handleLabelEditDone}
+                            onKeyDown={e => { if (e.key === 'Enter') handleLabelEditDone(); }}
+                            autoFocus
+                            className="h-8 text-sm"
+                          />
+                        ) : (
+                          <div className="flex items-center gap-2 group/label">
+                            <span className="text-sm font-medium text-slate-700 truncate">
+                              {website.label}
+                            </span>
+                            {website.isCustom && (
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className="h-6 w-6 p-0 opacity-0 group-hover/label:opacity-100 transition-opacity"
+                                onClick={() => handleLabelEdit(idx, website.label)}
+                              >
+                                <Pencil className="h-3 w-3 text-slate-400" />
+                              </Button>
+                            )}
+                          </div>
+                        )}
+                      </div>
 
-        <div className="flex justify-center mb-8">
-          <Button
-            variant="outline"
-            className="border-emerald-600 text-emerald-700 hover:bg-emerald-50"
-            onClick={handleAddWebsite}
+                      <div className="flex-1 relative">
+                        <div className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
+                          <Globe className="h-4 w-4" />
+                        </div>
+                        <Input
+                          value={website.url}
+                          onChange={async (e) => await handleUrlChange(website.id, e.target.value)}
+                          placeholder="https://example.com"
+                          className="pl-9 border-slate-200 bg-white/50 focus:bg-white transition-all"
+                        />
+                      </div>
+
+                      {website.isCustom && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="h-9 w-9 p-0 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-full"
+                          onClick={async () => await handleRemoveWebsite(idx)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                </motion.div>
+              ))}
+            </AnimatePresence>
+          </div>
+
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="flex justify-center pt-4"
           >
-            <Plus className="h-4 w-4 mr-2" />
-            Add URL
-          </Button>
+            <Button
+              variant="outline"
+              onClick={handleAddWebsite}
+              className="rounded-xl border-dashed border-2 border-emerald-200 bg-emerald-50/50 text-emerald-700 hover:bg-emerald-100 hover:border-emerald-300 h-12 px-6"
+            >
+              <Plus className="h-4 w-4 mr-2" />
+              Add Another URL
+            </Button>
+          </motion.div>
         </div>
 
-        <ActionButtons 
+        {/* Sidebar Info */}
+        <div className="lg:col-span-4 space-y-6">
+          <div className="rounded-2xl bg-white border border-slate-200 p-6 shadow-sm">
+            <div className="flex items-center gap-2 mb-4">
+              <Sparkles className="h-5 w-5 text-emerald-500" />
+              <h3 className="font-semibold text-slate-800">What to Add?</h3>
+            </div>
+            <p className="text-sm text-slate-600 mb-4">
+              Our system extracts text from these links to train your AI. Best results come from:
+            </p>
+            <ul className="space-y-3 text-sm text-slate-600">
+              <li className="flex gap-3">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 mt-2 flex-shrink-0" />
+                <span>Product or Service pages</span>
+              </li>
+              <li className="flex gap-3">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 mt-2 flex-shrink-0" />
+                <span>FAQ or Help Center articles</span>
+              </li>
+              <li className="flex gap-3">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 mt-2 flex-shrink-0" />
+                <span>Blog posts about your business</span>
+              </li>
+              <li className="flex gap-3">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 mt-2 flex-shrink-0" />
+                <span>News articles or press releases</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex justify-end pt-4">
+        <ActionButtons
           showCustomize={true}
           onCustomize={() => {
             if (aiId) window.location.href = `/customize?aiId=${aiId}`;
           }}
-          showSave={false} onSave={handleSave} saving={saving} />
-      </CardContent>
-    </Card>
+          showSave={false} onSave={handleSave} saving={saving}
+        />
+      </div>
+    </div>
   );
 }

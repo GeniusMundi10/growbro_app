@@ -11,7 +11,8 @@ import { Label } from "@/components/ui/label"
 import HelpButton from "@/components/help-button"
 import ActionButtons from "@/components/action-buttons"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
-import { Mic } from "lucide-react"
+import { Mic, Volume2, Globe, User, Check, Play } from "lucide-react"
+import { cn } from "@/lib/utils"
 
 export default function VoiceSettingsForm() {
   const searchParams = useSearchParams();
@@ -86,71 +87,185 @@ export default function VoiceSettingsForm() {
 
   if (loading) {
     return (
-      <div className="bg-white rounded-lg p-6 text-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-green-600 mx-auto"></div>
-        <p className="mt-4 text-gray-600">Loading voice settings...</p>
+      <div className="rounded-2xl border border-white/50 bg-white/40 backdrop-blur-xl p-12 text-center shadow-xl shadow-emerald-900/5">
+        <div className="flex flex-col items-center justify-center space-y-4">
+          <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-emerald-600"></div>
+          <p className="text-slate-600 font-medium">Loading voice settings...</p>
+        </div>
       </div>
     );
   }
 
+  const SelectionCard = ({
+    active,
+    onClick,
+    icon: Icon,
+    label,
+    sublabel
+  }: {
+    active: boolean,
+    onClick: () => void,
+    icon: any,
+    label: string,
+    sublabel?: string
+  }) => (
+    <div
+      onClick={onClick}
+      className={cn(
+        "relative p-4 rounded-xl border-2 cursor-pointer transition-all duration-200 flex items-center gap-4",
+        active
+          ? "border-emerald-500 bg-emerald-50/50 shadow-md shadow-emerald-500/10"
+          : "border-slate-200 bg-white hover:border-emerald-200 hover:bg-slate-50"
+      )}
+    >
+      <div className={cn(
+        "p-3 rounded-full transition-colors",
+        active ? "bg-emerald-100 text-emerald-600" : "bg-slate-100 text-slate-400"
+      )}>
+        <Icon className="h-5 w-5" />
+      </div>
+      <div className="flex-1">
+        <h3 className={cn("font-medium", active ? "text-emerald-900" : "text-slate-700")}>{label}</h3>
+        {sublabel && <p className="text-xs text-slate-500">{sublabel}</p>}
+      </div>
+      {active && (
+        <div className="absolute top-3 right-3">
+          <div className="bg-emerald-500 rounded-full p-1">
+            <Check className="h-3 w-3 text-white" />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+
   return (
-    <Card className="overflow-hidden border-none shadow-md">
-      <CardHeader className="bg-gradient-to-r from-emerald-900 to-green-800 text-white">
-        <CardTitle className="flex items-center text-2xl">
-          <Mic className="mr-2 h-5 w-5" />
-          Choose a Voice
-        </CardTitle>
-        <CardDescription className="text-emerald-100">
-          Configure voice gender, language, and enable voice features. Changes save when you click Save.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="p-6">
-        <div className="flex items-center justify-end mb-6">
-          <HelpButton />
+    <div className="space-y-8">
+      {/* Header */}
+      <div className="rounded-2xl bg-gradient-to-r from-emerald-900 to-green-800 p-8 text-white shadow-xl shadow-emerald-900/20 relative overflow-hidden">
+        <div className="absolute top-0 right-0 p-12 opacity-10">
+          <Mic className="w-64 h-64 transform rotate-12 translate-x-12 -translate-y-12" />
+        </div>
+        <div className="relative z-10">
+          <h1 className="text-3xl font-bold flex items-center gap-3">
+            <Mic className="h-8 w-8 text-emerald-400" />
+            Voice Settings
+          </h1>
+          <p className="mt-2 text-emerald-100 text-lg max-w-2xl">
+            Give your AI a voice. Choose a gender and language for audio responses.
+          </p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        <div className="lg:col-span-8 space-y-8">
+          {/* Enable Toggle */}
+          <div className="rounded-2xl bg-white border border-slate-200 p-6 shadow-sm flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <div className={cn(
+                "p-3 rounded-full transition-colors",
+                voiceSettings.enabled ? "bg-emerald-100 text-emerald-600" : "bg-slate-100 text-slate-400"
+              )}>
+                <Volume2 className="h-6 w-6" />
+              </div>
+              <div>
+                <h3 className="font-semibold text-lg text-slate-800">Enable Voice Responses</h3>
+                <p className="text-slate-500 text-sm">Allow your AI to speak its responses to visitors.</p>
+              </div>
+            </div>
+            <Switch
+              checked={voiceSettings.enabled}
+              onCheckedChange={handleEnabledChange}
+              className="data-[state=checked]:bg-emerald-500 scale-125"
+            />
+          </div>
+
+          {/* Gender Selection */}
+          <div className="space-y-4">
+            <h3 className="text-lg font-semibold text-slate-800 flex items-center gap-2">
+              <User className="h-5 w-5 text-emerald-500" />
+              Voice Gender
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <SelectionCard
+                active={voiceSettings.voice_gender === "male"}
+                onClick={() => handleGenderChange("male")}
+                icon={User}
+                label="Male"
+                sublabel="Deep & Authoritative"
+              />
+              <SelectionCard
+                active={voiceSettings.voice_gender === "female"}
+                onClick={() => handleGenderChange("female")}
+                icon={User}
+                label="Female"
+                sublabel="Warm & Welcoming"
+              />
+              <SelectionCard
+                active={voiceSettings.voice_gender === "neutral"}
+                onClick={() => handleGenderChange("neutral")}
+                icon={User}
+                label="Neutral"
+                sublabel="Balanced & Modern"
+              />
+            </div>
+          </div>
+
+          {/* Language Selection */}
+          <div className="space-y-4">
+            <h3 className="text-lg font-semibold text-slate-800 flex items-center gap-2">
+              <Globe className="h-5 w-5 text-emerald-500" />
+              Language
+            </h3>
+            <div className="rounded-xl border border-slate-200 bg-white p-1">
+              <Select value={voiceSettings.language} onValueChange={handleLanguageChange}>
+                <SelectTrigger className="w-full border-none shadow-none focus:ring-0 h-12 text-base">
+                  <SelectValue placeholder="Select language" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="english">English (US)</SelectItem>
+                  <SelectItem value="spanish">Spanish</SelectItem>
+                  <SelectItem value="french">French</SelectItem>
+                  <SelectItem value="german">German</SelectItem>
+                  <SelectItem value="italian">Italian</SelectItem>
+                  <SelectItem value="portuguese">Portuguese</SelectItem>
+                  <SelectItem value="dutch">Dutch</SelectItem>
+                  <SelectItem value="hindi">Hindi</SelectItem>
+                  <SelectItem value="japanese">Japanese</SelectItem>
+                  <SelectItem value="chinese">Chinese</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
         </div>
 
-        <div className="flex flex-col md:flex-row justify-center items-center gap-8 mb-8">
-          <div className="w-full md:w-1/3">
-            <Label htmlFor="gender-select">Voice Gender</Label>
-            <Select value={voiceSettings.voice_gender} onValueChange={handleGenderChange}>
-              <SelectTrigger id="gender-select" className="mt-1">
-                <SelectValue placeholder="Select gender" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="male">Male</SelectItem>
-                <SelectItem value="female">Female</SelectItem>
-                <SelectItem value="neutral">Neutral</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="w-full md:w-1/3">
-            <Label htmlFor="language-select">Language</Label>
-            <Select value={voiceSettings.language} onValueChange={handleLanguageChange}>
-              <SelectTrigger id="language-select" className="mt-1">
-                <SelectValue placeholder="Select language" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="english">English</SelectItem>
-                <SelectItem value="spanish">Spanish</SelectItem>
-                <SelectItem value="french">French</SelectItem>
-                <SelectItem value="german">German</SelectItem>
-                <SelectItem value="italian">Italian</SelectItem>
-                <SelectItem value="portuguese">Portuguese</SelectItem>
-                <SelectItem value="dutch">Dutch</SelectItem>
-                <SelectItem value="hindi">Hindi</SelectItem>
-                <SelectItem value="japanese">Japanese</SelectItem>
-                <SelectItem value="chinese">Chinese</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="w-full md:w-1/3 flex items-center space-x-2">
-            <Switch id="voice-enabled" checked={voiceSettings.enabled} onCheckedChange={handleEnabledChange} />
-            <Label htmlFor="voice-enabled">Enable Voice</Label>
+        <div className="lg:col-span-4 space-y-6">
+          <div className="rounded-2xl bg-gradient-to-br from-slate-900 to-slate-800 p-6 text-white shadow-xl">
+            <div className="flex items-center gap-2 mb-4">
+              <Play className="h-5 w-5 text-emerald-400" />
+              <h3 className="font-semibold">Preview Voice</h3>
+            </div>
+            <div className="bg-white/10 rounded-xl p-4 backdrop-blur-sm mb-4">
+              <div className="flex items-center gap-3 mb-2">
+                <div className="h-8 w-8 rounded-full bg-emerald-500 flex items-center justify-center">
+                  <Play className="h-4 w-4 text-white ml-0.5" />
+                </div>
+                <div className="h-1 flex-1 bg-white/20 rounded-full overflow-hidden">
+                  <div className="h-full w-1/3 bg-emerald-500 rounded-full" />
+                </div>
+                <span className="text-xs font-mono text-emerald-300">0:04</span>
+              </div>
+              <p className="text-sm text-slate-300 italic">
+                "Hello! How can I help you grow your business today?"
+              </p>
+            </div>
+            <p className="text-xs text-slate-400 text-center">
+              This is a sample preview. Actual voice may vary slightly based on browser support.
+            </p>
           </div>
         </div>
+      </div>
 
+      <div className="flex justify-end pt-4">
         <ActionButtons
           showSave={true}
           onSave={handleSave}
@@ -160,7 +275,7 @@ export default function VoiceSettingsForm() {
             if (aiId) window.location.href = `/customize?aiId=${aiId}`;
           }}
         />
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }

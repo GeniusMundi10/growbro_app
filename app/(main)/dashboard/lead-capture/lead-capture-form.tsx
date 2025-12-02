@@ -5,12 +5,13 @@ import { useSearchParams } from "next/navigation"
 import { Switch } from "@/components/ui/switch"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
-import { AlertTriangle, SlidersHorizontal } from "lucide-react"
+import { AlertTriangle, SlidersHorizontal, User, Mail, Phone, Info } from "lucide-react"
 import HelpButton from "@/components/help-button"
 import ActionButtons from "@/components/action-buttons"
 import { useUser } from "@/context/UserContext"
 import { getLeadCapture, createLeadCapture, updateLeadCapture } from "@/lib/supabase"
 import { toast } from "sonner"
+import { cn } from "@/lib/utils"
 
 export default function LeadCaptureForm() {
   const searchParams = useSearchParams();
@@ -132,75 +133,143 @@ export default function LeadCaptureForm() {
 
   if (loading) {
     return (
-      <div className="bg-white rounded-lg p-6 text-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-green-600 mx-auto"></div>
-        <p className="mt-4 text-gray-600">Loading lead capture settings...</p>
+      <div className="rounded-2xl border border-white/50 bg-white/40 backdrop-blur-xl p-12 text-center shadow-xl shadow-emerald-900/5">
+        <div className="flex flex-col items-center justify-center space-y-4">
+          <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-emerald-600"></div>
+          <p className="text-slate-600 font-medium">Loading settings...</p>
+        </div>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="bg-white rounded-lg p-6 text-center border border-red-200">
+      <div className="bg-red-50 rounded-xl p-6 text-center border border-red-200">
         <p className="text-red-600 font-semibold">{error}</p>
       </div>
     );
   }
 
-  return (
-    <Card className="overflow-hidden border-none shadow-md">
-      <CardHeader className="bg-gradient-to-r from-emerald-900 to-green-800 text-white">
-        <CardTitle className="flex items-center text-2xl">
-          <SlidersHorizontal className="mr-2 h-5 w-5" />
-          Lead Capture
-        </CardTitle>
-        <CardDescription className="text-emerald-100">
-          Choose what information your AI collects from visitors. Changes save automatically.
-        </CardDescription>
-      </CardHeader>
-
-      <CardContent className="p-6">
-        <div className="flex items-center justify-end mb-4">
-          <HelpButton />
+  const SettingCard = ({
+    id,
+    label,
+    description,
+    icon: Icon,
+    checked,
+    onChange
+  }: {
+    id: string,
+    label: string,
+    description: string,
+    icon: any,
+    checked: boolean,
+    onChange: (checked: boolean) => void
+  }) => (
+    <div className={cn(
+      "flex items-start gap-4 p-6 rounded-xl border transition-all duration-300",
+      checked
+        ? "bg-emerald-50/50 border-emerald-200 shadow-sm"
+        : "bg-white/60 border-white/50 hover:bg-white/80"
+    )}>
+      <div className={cn(
+        "p-3 rounded-full transition-colors",
+        checked ? "bg-emerald-100 text-emerald-600" : "bg-slate-100 text-slate-400"
+      )}>
+        <Icon className="h-6 w-6" />
+      </div>
+      <div className="flex-1">
+        <div className="flex items-center justify-between mb-1">
+          <h3 className={cn("font-semibold text-lg", checked ? "text-emerald-900" : "text-slate-700")}>
+            {label}
+          </h3>
+          <Switch
+            checked={checked}
+            onCheckedChange={onChange}
+            className="data-[state=checked]:bg-emerald-500"
+          />
         </div>
+        <p className="text-slate-500 text-sm leading-relaxed">
+          {description}
+        </p>
+      </div>
+    </div>
+  );
 
-        <div className="mb-8">
-          <p className="text-slate-600">
-            Control what information your AI agent collects from website visitors. Choose whether to capture their name,
-            email, and phone number, only some of this information, or none at all. Adjust these settings based on your
-            business needs and lead generation strategy.
+  return (
+    <div className="space-y-8">
+      {/* Header */}
+      <div className="rounded-2xl bg-gradient-to-r from-emerald-900 to-green-800 p-8 text-white shadow-xl shadow-emerald-900/20 relative overflow-hidden">
+        <div className="absolute top-0 right-0 p-12 opacity-10">
+          <SlidersHorizontal className="w-64 h-64 transform -rotate-12 translate-x-12 -translate-y-12" />
+        </div>
+        <div className="relative z-10">
+          <h1 className="text-3xl font-bold flex items-center gap-3">
+            <SlidersHorizontal className="h-8 w-8 text-emerald-400" />
+            Lead Capture
+          </h1>
+          <p className="mt-2 text-emerald-100 text-lg max-w-2xl">
+            Choose what information your AI collects from visitors. We'll ask for these details during the conversation.
           </p>
         </div>
+      </div>
 
-        <div className="space-y-3 mb-8">
-          {[
-            { key: "name", label: "Name", help: "Collect the visitor's name so you can personalise follow-ups." },
-            { key: "email", label: "Email", help: "Capture an email address for direct outreach." },
-            { key: "phone", label: "Phone Number", help: "Optionally gather a phone number for quick contact." },
-          ].map(opt => (
-            <div key={opt.key} className="flex items-start justify-between gap-4 p-4 rounded-lg border bg-white/60 hover:bg-white/80 transition-colors">
-              <div>
-                <p className="font-medium text-slate-800">{opt.label}</p>
-                <p className="text-sm text-slate-500 leading-snug">{opt.help}</p>
-              </div>
-              <Switch
-                checked={captureSettings[opt.key as keyof typeof captureSettings]}
-                onCheckedChange={(checked) => handleCheckboxChange(opt.key, checked as boolean)}
-              />
-            </div>
-          ))}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        <div className="lg:col-span-8 space-y-4">
+          <SettingCard
+            id="name"
+            label="Visitor Name"
+            description="Collect the visitor's name so you can personalize follow-ups and address them properly."
+            icon={User}
+            checked={captureSettings.name}
+            onChange={(checked) => handleCheckboxChange("name", checked)}
+          />
+
+          <SettingCard
+            id="email"
+            label="Email Address"
+            description="Capture an email address for direct outreach, newsletters, or sending requested information."
+            icon={Mail}
+            checked={captureSettings.email}
+            onChange={(checked) => handleCheckboxChange("email", checked)}
+          />
+
+          <SettingCard
+            id="phone"
+            label="Phone Number"
+            description="Optionally gather a phone number for quick contact via SMS or calls."
+            icon={Phone}
+            checked={captureSettings.phone}
+            onChange={(checked) => handleCheckboxChange("phone", checked)}
+          />
         </div>
 
-        <Alert className="mb-8 bg-amber-50 border-amber-200" variant="default">
-          <AlertTriangle className="h-4 w-4 text-amber-600" />
-          <div>
-            <AlertTitle className="text-amber-800">Heads up</AlertTitle>
-            <AlertDescription className="text-amber-700">
-              Reducing the amount of information you capture may lower your lead count. Visitors will still consume chat minutes, but you’ll have fewer details for follow-up.
-            </AlertDescription>
+        <div className="lg:col-span-4 space-y-6">
+          <div className="rounded-2xl bg-amber-50 border border-amber-100 p-6 shadow-sm">
+            <div className="flex items-start gap-3">
+              <AlertTriangle className="h-5 w-5 text-amber-600 mt-0.5 flex-shrink-0" />
+              <div>
+                <h3 className="font-semibold text-amber-900 mb-2">Balance is Key</h3>
+                <p className="text-sm text-amber-800/80 leading-relaxed">
+                  Asking for too much information upfront can reduce the number of leads you get.
+                  Consider starting with just Name and Email for higher conversion rates.
+                </p>
+              </div>
+            </div>
           </div>
-        </Alert>
 
+          <div className="rounded-2xl bg-white border border-slate-200 p-6 shadow-sm">
+            <div className="flex items-center gap-2 mb-4">
+              <Info className="h-5 w-5 text-emerald-500" />
+              <h3 className="font-semibold text-slate-800">How it works</h3>
+            </div>
+            <p className="text-sm text-slate-600 leading-relaxed">
+              Your AI will naturally weave these questions into the conversation. It won't feel like a form—it will feel like a helpful assistant getting to know the customer.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex justify-end pt-4">
         <ActionButtons
           showSave={false}
           showCustomize={true}
@@ -208,7 +277,7 @@ export default function LeadCaptureForm() {
             if (aiId) window.location.href = `/customize?aiId=${aiId}`;
           }}
         />
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }

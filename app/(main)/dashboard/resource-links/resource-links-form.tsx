@@ -8,10 +8,11 @@ import { useUser } from "@/context/UserContext"
 import { getResourceLinkCSV, uploadResourceLinkCSVToStorage, upsertResourceLinkCSV, deleteResourceLinkCSV, AIResourceLinkCSV } from "@/lib/supabase"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
-import { Upload, Trash2, Link2 } from "lucide-react"
+import { Upload, Trash2, Link2, FileSpreadsheet, Download, CheckCircle2, Loader2 } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import HelpButton from "@/components/help-button"
 import ActionButtons from "@/components/action-buttons"
+import { cn } from "@/lib/utils"
 
 export default function ResourceLinksForm() {
   const searchParams = useSearchParams();
@@ -114,77 +115,134 @@ export default function ResourceLinksForm() {
   // Download sample CSV from public-assets bucket
   const sampleCSVUrl = "https://ksoldxvgeqtkatezdwnv.supabase.co/storage/v1/object/public/public-assets//sample-csv-file-format.csv";
 
-  return (
-    <Card className="overflow-hidden border-none shadow-md">
-      <CardHeader className="bg-gradient-to-r from-emerald-900 to-green-800 text-white">
-        <CardTitle className="flex items-center text-2xl">
-          <Link2 className="mr-2 h-5 w-5" />
-          Resource Links
-        </CardTitle>
-        <CardDescription className="text-emerald-100">
-          Upload a CSV of resource links your AI can share with visitors.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="p-6">
-        <div className="flex items-center justify-end mb-6">
-          <HelpButton />
+  if (loading) {
+    return (
+      <div className="rounded-2xl border border-white/50 bg-white/40 backdrop-blur-xl p-12 text-center shadow-xl shadow-emerald-900/5">
+        <div className="flex flex-col items-center justify-center space-y-4">
+          <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-emerald-600"></div>
+          <p className="text-slate-600 font-medium">Loading resources...</p>
         </div>
-        <div className="mb-6">
-          <p className="text-slate-600">
-            You can either add links manually with the button below, or upload our CSV template filled with links. Choose one method.
-            These links will be provided by your AI agent to visitors as helpful resources.
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-8">
+      {/* Header */}
+      <div className="rounded-2xl bg-gradient-to-r from-emerald-900 to-green-800 p-8 text-white shadow-xl shadow-emerald-900/20 relative overflow-hidden">
+        <div className="absolute top-0 right-0 p-12 opacity-10">
+          <Link2 className="w-64 h-64 transform rotate-12 translate-x-12 -translate-y-12" />
+        </div>
+        <div className="relative z-10">
+          <h1 className="text-3xl font-bold flex items-center gap-3">
+            <Link2 className="h-8 w-8 text-emerald-400" />
+            Resource Links
+          </h1>
+          <p className="mt-2 text-emerald-100 text-lg max-w-2xl">
+            Upload a CSV of helpful links. Your AI will share these with visitors when they ask for specific resources.
           </p>
         </div>
-        <div className="flex justify-end mb-4">
-          <Button
-            variant="outline"
-            className="text-emerald-700 border-emerald-600 hover:bg-emerald-50"
-            asChild
-          >
-            <a href={sampleCSVUrl} download target="_blank" rel="noopener noreferrer">
-              Download Sample CSV File
-            </a>
-          </Button>
-        </div>
-        <div className="flex justify-center mb-8">
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        <div className="lg:col-span-8 space-y-6">
           <div
-            className={`border-2 border-dashed rounded-lg p-8 w-full max-w-xl h-48 flex flex-col items-center justify-center cursor-pointer ${isDragging ? "border-emerald-500 bg-emerald-50" : "border-gray-300"}`}
+            className={cn(
+              "relative group border-2 border-dashed rounded-2xl p-12 text-center transition-all duration-300 cursor-pointer overflow-hidden",
+              isDragging || uploading
+                ? "border-emerald-500 bg-emerald-50/50"
+                : "border-slate-300 hover:border-emerald-500 hover:bg-emerald-50/30 bg-white/50"
+            )}
             onDragOver={handleDragOver}
             onDragLeave={handleDragLeave}
             onDrop={handleDrop}
-            onClick={() => fileInputRef.current?.click()}
-            style={{ background: uploading ? '#f3f4f6' : undefined }}
+            onClick={() => !uploading && fileInputRef.current?.click()}
           >
-            <Upload className="h-12 w-12 text-gray-400 mb-4" />
-            <p className="text-gray-500 text-center">Select or drag and drop a CSV file</p>
+            <div className="relative z-10 flex flex-col items-center justify-center space-y-4">
+              <div className={cn(
+                "p-4 rounded-full transition-all duration-300",
+                uploading ? "bg-emerald-100 animate-pulse" : "bg-emerald-50 group-hover:bg-emerald-100"
+              )}>
+                {uploading ? (
+                  <Loader2 className="h-8 w-8 text-emerald-600 animate-spin" />
+                ) : (
+                  <Upload className="h-8 w-8 text-emerald-600" />
+                )}
+              </div>
+              <div>
+                <h3 className="text-lg font-semibold text-slate-700">
+                  {uploading ? "Uploading CSV..." : "Upload Resource CSV"}
+                </h3>
+                <p className="text-sm text-slate-500 mt-1">
+                  Drag & drop or click to select
+                </p>
+              </div>
+            </div>
             <input ref={fileInputRef} id="csv-upload" type="file" accept=".csv" className="hidden" onChange={handleFileChange} />
           </div>
-        </div>
-        {loading ? (
-          <div className="text-center text-gray-500">Loading...</div>
-        ) : currentCSV ? (
-          <div className="mb-8 flex flex-col md:flex-row md:items-center md:justify-between border rounded p-3 bg-gray-50">
-            <div>
-              <span className="text-sm text-gray-700">Current CSV: </span>
-              <a href={currentCSV.url} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">
-                {currentCSV.file_name}
-              </a>
-              <span className="ml-2 text-xs text-gray-500">({(currentCSV.file_size ? (currentCSV.file_size/1024).toFixed(1) : '?')} KB)</span>
-            </div>
-            <div className="flex gap-2 mt-2 md:mt-0">
-              <Button size="sm" variant="destructive" onClick={handleDelete} disabled={uploading}>
-                <Trash2 className="h-4 w-4" /> Delete
+
+          {currentCSV && (
+            <div className="flex items-center justify-between p-4 bg-white rounded-xl border border-slate-200 shadow-sm">
+              <div className="flex items-center gap-4">
+                <div className="p-2 bg-emerald-50 rounded-lg">
+                  <FileSpreadsheet className="h-6 w-6 text-emerald-600" />
+                </div>
+                <div>
+                  <a href={currentCSV.url} target="_blank" rel="noopener noreferrer" className="font-medium text-slate-700 hover:text-emerald-600 transition-colors">
+                    {currentCSV.file_name}
+                  </a>
+                  <div className="flex items-center gap-2 text-xs text-slate-500 mt-0.5">
+                    <span>{(currentCSV.file_size ? (currentCSV.file_size / 1024).toFixed(1) : '?')} KB</span>
+                    <span>•</span>
+                    <span className="flex items-center gap-1 text-emerald-600">
+                      <CheckCircle2 className="h-3 w-3" /> Active
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={handleDelete}
+                disabled={uploading}
+                className="text-slate-400 hover:text-red-500 hover:bg-red-50"
+              >
+                <Trash2 className="h-4 w-4" />
               </Button>
             </div>
+          )}
+        </div>
+
+        <div className="lg:col-span-4 space-y-6">
+          <div className="rounded-2xl bg-white border border-slate-200 p-6 shadow-sm">
+            <h3 className="font-semibold text-slate-800 mb-4">Need a template?</h3>
+            <p className="text-sm text-slate-600 mb-6">
+              Download our sample CSV file to ensure your links are formatted correctly for the AI to understand.
+            </p>
+            <Button
+              variant="outline"
+              className="w-full border-emerald-200 text-emerald-700 hover:bg-emerald-50 hover:border-emerald-300"
+              asChild
+            >
+              <a href={sampleCSVUrl} download target="_blank" rel="noopener noreferrer">
+                <Download className="h-4 w-4 mr-2" />
+                Download Sample CSV
+              </a>
+            </Button>
           </div>
-        ) : null}
-        <ActionButtons 
+        </div>
+      </div>
+
+      <div className="flex justify-end pt-4">
+        <ActionButtons
           showCustomize={true}
           onCustomize={() => {
             if (aiId) window.location.href = `/customize?aiId=${aiId}`;
           }}
-          showSave={false} saving={uploading} />
-      </CardContent>
-    </Card>
+          showSave={false} saving={uploading}
+        />
+      </div>
+    </div>
   );
 }
