@@ -436,32 +436,7 @@ export default function BusinessInfoForm({ aiId, initialData, mode, userId, onSa
                         </div>
                       </div>
 
-                      <div className="space-y-3">
-                        <Label htmlFor="session_cookie" className="text-slate-700 font-medium flex items-center gap-2">
-                          Session Cookie
-                          <TooltipProvider>
-                            <Tooltip>
-                              <TooltipTrigger>
-                                <Info className="h-4 w-4 text-slate-400 hover:text-emerald-600 transition-colors" />
-                              </TooltipTrigger>
-                              <TooltipContent className="bg-slate-800 text-white border-none">
-                                <p>For crawling authenticated content.</p>
-                              </TooltipContent>
-                            </Tooltip>
-                          </TooltipProvider>
-                        </Label>
-                        <Input
-                          id="session_cookie"
-                          name="session_cookie"
-                          type="text"
-                          value={businessInfo.session_cookie || ""}
-                          onChange={handleChange}
-                          placeholder="e.g., sessionid=abc123; ..."
-                          autoComplete="off"
-                          className="h-11 border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/20 bg-white/50 font-mono text-sm"
-                        />
-                        <p className="text-xs text-slate-500">Optional. Only for crawling private pages.</p>
-                      </div>
+
 
                       <div className="rounded-xl bg-gradient-to-r from-emerald-50 to-green-50/50 border border-emerald-100 p-4 flex gap-4">
                         <div className="p-2 rounded-full bg-white shadow-sm h-fit">
