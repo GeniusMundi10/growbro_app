@@ -62,6 +62,12 @@ export default function VoiceSettingsForm() {
   };
 
   const handleEnabledChange = (checked: boolean) => {
+    // Check if user is on free plan and trying to enable voice
+    if (checked && user?.plan === 'free') {
+      toast.error("Voice features are available on paid plans only");
+      window.location.href = '/billing/pricing-plans';
+      return;
+    }
     setVoiceSettings((prev) => ({ ...prev, enabled: checked }));
   };
 
