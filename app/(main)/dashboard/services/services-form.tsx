@@ -10,8 +10,9 @@ import HelpButton from "@/components/help-button"
 import ActionButtons from "@/components/action-buttons"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
-import { Briefcase, Sparkles, Mic, ArrowRight } from "lucide-react"
+import { Briefcase, Sparkles, Mic, ArrowRight, Bot, User } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { motion, AnimatePresence } from "framer-motion"
 
 export default function ServicesForm() {
   const searchParams = useSearchParams();
@@ -142,38 +143,104 @@ export default function ServicesForm() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <ServiceCard
-          title="Core Offerings"
-          description="What services or products does your business provide?"
-          value={fields.business_services}
-          field="business_services"
-          placeholder="e.g., We offer residential plumbing services including leak repair, pipe installation, and emergency maintenance..."
-        />
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        <div className="lg:col-span-8 space-y-6">
+          <div className="grid grid-cols-1 gap-6">
+            <ServiceCard
+              title="Core Offerings"
+              description="What services or products does your business provide?"
+              value={fields.business_services}
+              field="business_services"
+              placeholder="e.g., We offer residential plumbing services including leak repair, pipe installation, and emergency maintenance..."
+            />
 
-        <ServiceCard
-          title="Competitive Advantage"
-          description="How are you different from your competitors?"
-          value={fields.differentiation}
-          field="differentiation"
-          placeholder="e.g., We offer a 100% satisfaction guarantee and 24/7 emergency response time under 1 hour..."
-        />
+            <ServiceCard
+              title="Competitive Advantage"
+              description="How are you different from your competitors?"
+              value={fields.differentiation}
+              field="differentiation"
+              placeholder="e.g., We offer a 100% satisfaction guarantee and 24/7 emergency response time under 1 hour..."
+            />
 
-        <ServiceCard
-          title="High-Value Items"
-          description="What are your most profitable line items?"
-          value={fields.profitable_line_items}
-          field="profitable_line_items"
-          placeholder="e.g., Full system replacements, tankless water heater installations..."
-        />
+            <ServiceCard
+              title="High-Value Items"
+              description="What are your most profitable line items?"
+              value={fields.profitable_line_items}
+              field="profitable_line_items"
+              placeholder="e.g., Full system replacements, tankless water heater installations..."
+            />
 
-        <ServiceCard
-          title="Closing Lines"
-          description="What are your best sales lines to close a deal?"
-          value={fields.best_sales_lines}
-          field="best_sales_lines"
-          placeholder="e.g., 'Would you like to secure this pricing by booking today?'..."
-        />
+            <ServiceCard
+              title="Closing Lines"
+              description="What are your best sales lines to close a deal?"
+              value={fields.best_sales_lines}
+              field="best_sales_lines"
+              placeholder="e.g., 'Would you like to secure this pricing by booking today?'..."
+            />
+          </div>
+        </div>
+
+        {/* Sales Pitch Preview Sidebar */}
+        <div className="lg:col-span-4 space-y-6">
+          <div className="rounded-2xl bg-white border border-slate-200 shadow-xl overflow-hidden sticky top-6">
+            <div className="bg-slate-100 p-3 border-b border-slate-200 flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-emerald-500" />
+              <span className="text-xs font-medium text-slate-500">Sales Pitch Preview</span>
+            </div>
+            <div className="p-4 bg-slate-50 min-h-[300px] flex flex-col gap-4">
+              {/* User Message */}
+              <div className="flex gap-3">
+                <div className="h-8 w-8 rounded-full bg-slate-200 flex items-center justify-center flex-shrink-0">
+                  <User className="h-4 w-4 text-slate-500" />
+                </div>
+                <div className="bg-white p-3 rounded-2xl rounded-tl-none shadow-sm border border-slate-100 text-sm text-slate-600 max-w-[85%]">
+                  Why should I choose your company?
+                </div>
+              </div>
+
+              {/* AI Response */}
+              <div className="flex gap-3 flex-row-reverse">
+                <div className="h-8 w-8 rounded-full bg-emerald-100 flex items-center justify-center flex-shrink-0">
+                  <Bot className="h-4 w-4 text-emerald-600" />
+                </div>
+                <div className="bg-emerald-600 p-3 rounded-2xl rounded-tr-none shadow-sm text-sm text-white max-w-[85%]">
+                  {fields.differentiation ? (
+                    <p>{fields.differentiation}</p>
+                  ) : (
+                    <p className="italic opacity-80">Add your competitive advantage to see how I'll sell it!</p>
+                  )}
+                </div>
+              </div>
+
+              {/* User Message */}
+              <div className="flex gap-3 mt-2">
+                <div className="h-8 w-8 rounded-full bg-slate-200 flex items-center justify-center flex-shrink-0">
+                  <User className="h-4 w-4 text-slate-500" />
+                </div>
+                <div className="bg-white p-3 rounded-2xl rounded-tl-none shadow-sm border border-slate-100 text-sm text-slate-600 max-w-[85%]">
+                  What services do you offer?
+                </div>
+              </div>
+
+              {/* AI Response */}
+              <div className="flex gap-3 flex-row-reverse">
+                <div className="h-8 w-8 rounded-full bg-emerald-100 flex items-center justify-center flex-shrink-0">
+                  <Bot className="h-4 w-4 text-emerald-600" />
+                </div>
+                <div className="bg-emerald-600 p-3 rounded-2xl rounded-tr-none shadow-sm text-sm text-white max-w-[85%]">
+                  {fields.business_services ? (
+                    <p>{fields.business_services}</p>
+                  ) : (
+                    <p className="italic opacity-80">List your services to see my response.</p>
+                  )}
+                </div>
+              </div>
+            </div>
+            <div className="p-3 bg-white border-t border-slate-100 text-xs text-center text-slate-400">
+              Live preview of your AI's sales knowledge
+            </div>
+          </div>
+        </div>
       </div>
 
       <div className="flex justify-end pt-4">

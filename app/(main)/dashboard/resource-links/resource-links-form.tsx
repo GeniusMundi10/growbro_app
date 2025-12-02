@@ -8,7 +8,7 @@ import { useUser } from "@/context/UserContext"
 import { getResourceLinkCSV, uploadResourceLinkCSVToStorage, upsertResourceLinkCSV, deleteResourceLinkCSV, AIResourceLinkCSV } from "@/lib/supabase"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
-import { Upload, Trash2, Link2, FileSpreadsheet, Download, CheckCircle2, Loader2, ExternalLink } from "lucide-react"
+import { Upload, Trash2, Link2, FileSpreadsheet, Download, CheckCircle2, Loader2, ExternalLink, MessageSquare, Bot, User } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import HelpButton from "@/components/help-button"
 import ActionButtons from "@/components/action-buttons"
@@ -216,25 +216,46 @@ export default function ResourceLinksForm() {
 
         <div className="lg:col-span-4 space-y-6">
           {/* Citation Preview Card */}
-          <div className="rounded-2xl bg-white border border-slate-200 shadow-xl overflow-hidden">
+          <div className="rounded-2xl bg-white border border-slate-200 shadow-xl overflow-hidden sticky top-6">
             <div className="bg-slate-100 p-3 border-b border-slate-200 flex items-center gap-2">
+              <MessageSquare className="h-4 w-4 text-emerald-500" />
               <span className="text-xs font-medium text-slate-500">Citation Preview</span>
             </div>
             <div className="p-6 bg-slate-50 space-y-4">
-              <div className="bg-white p-4 rounded-2xl rounded-tl-none shadow-sm border border-slate-100 text-sm text-slate-600">
-                <p className="mb-2">Here is the pricing information you requested:</p>
-                <div className="flex items-center gap-3 p-3 rounded-xl bg-emerald-50 border border-emerald-100 hover:bg-emerald-100/50 transition-colors cursor-pointer group">
-                  <div className="h-8 w-8 rounded-lg bg-white flex items-center justify-center shadow-sm text-emerald-600">
-                    <FileSpreadsheet className="h-4 w-4" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="font-medium text-emerald-900 truncate">Pricing Sheet 2024</p>
-                    <p className="text-xs text-emerald-700/70 truncate">Source: {currentCSV?.file_name || "resources.csv"}</p>
-                  </div>
-                  <ExternalLink className="h-4 w-4 text-emerald-400 group-hover:text-emerald-600" />
+
+              {/* User Message */}
+              <div className="flex gap-3">
+                <div className="h-8 w-8 rounded-full bg-slate-200 flex items-center justify-center flex-shrink-0">
+                  <User className="h-4 w-4 text-slate-500" />
+                </div>
+                <div className="bg-white p-3 rounded-2xl rounded-tl-none shadow-sm border border-slate-100 text-sm text-slate-600">
+                  Do you have a price list I can see?
                 </div>
               </div>
-              <p className="text-xs text-center text-slate-400">
+
+              {/* AI Response */}
+              <div className="flex gap-3 flex-row-reverse">
+                <div className="h-8 w-8 rounded-full bg-emerald-100 flex items-center justify-center flex-shrink-0">
+                  <Bot className="h-4 w-4 text-emerald-600" />
+                </div>
+                <div className="bg-white p-3 rounded-2xl rounded-tr-none shadow-sm border border-slate-100 text-sm text-slate-600 w-full">
+                  <p className="mb-2">Yes, here is the pricing information you requested:</p>
+
+                  {/* Citation Card */}
+                  <div className="flex items-center gap-3 p-3 rounded-xl bg-emerald-50 border border-emerald-100 hover:bg-emerald-100/50 transition-colors cursor-pointer group">
+                    <div className="h-8 w-8 rounded-lg bg-white flex items-center justify-center shadow-sm text-emerald-600">
+                      <FileSpreadsheet className="h-4 w-4" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-medium text-emerald-900 truncate">Pricing Sheet 2024</p>
+                      <p className="text-xs text-emerald-700/70 truncate">Source: {currentCSV?.file_name || "resources.csv"}</p>
+                    </div>
+                    <ExternalLink className="h-4 w-4 text-emerald-400 group-hover:text-emerald-600" />
+                  </div>
+                </div>
+              </div>
+
+              <p className="text-xs text-center text-slate-400 pt-2">
                 How your AI shares links from this CSV
               </p>
             </div>

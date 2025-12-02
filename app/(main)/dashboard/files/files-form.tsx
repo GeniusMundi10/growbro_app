@@ -508,7 +508,7 @@ export default function FilesForm() {
                 })}
 
                 {files.length === 0 && (
-                  <div className="absolute top-full mt-4 text-slate-500 text-sm">
+                  <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 mt-16 text-slate-400 text-sm font-medium animate-pulse">
                     Upload files to build the graph
                   </div>
                 )}
