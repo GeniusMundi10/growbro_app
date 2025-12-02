@@ -7,10 +7,12 @@ import { getAIGreetings, upsertAIGreetings, deleteAIGreetingByLabel, AIGreeting 
 import { toast } from "sonner"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
-import { Plus, Trash2, MessageSquareHeart } from "lucide-react"
+import { Plus, Trash2, MessageSquareHeart, Sparkles, MessageCircle } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import HelpButton from "@/components/help-button"
 import ActionButtons from "@/components/action-buttons"
+import { cn } from "@/lib/utils"
+import { motion, AnimatePresence } from "framer-motion"
 
 const DEFAULT_LABELS = [
   "First Greeting",
@@ -34,7 +36,6 @@ export default function GreetingsForm() {
   const [greetings, setGreetings] = useState<GreetingSlot[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  // Skip first render for autosave
   const firstRenderRef = useRef(true);
 
   useEffect(() => {
@@ -47,14 +48,12 @@ export default function GreetingsForm() {
   async function loadGreetings() {
     setLoading(true);
     const data = await getAIGreetings(aiId!);
-    // Merge backend data into defaults by label
     let merged: GreetingSlot[] = DEFAULT_LABELS.map((label, i) => {
       const found = data?.find(g => g.label === label);
       return found
         ? { id: found.id || (i + 1).toString(), label, message: found.message, isCustom: false }
         : { id: (i + 1).toString(), label, message: '', isCustom: false };
     });
-    // Add any custom greetings
     if (data) {
       let customId = 6;
       for (const g of data) {
@@ -74,12 +73,10 @@ export default function GreetingsForm() {
     setGreetings(updated);
   };
 
-  // Save all greetings (non-empty) in bulk
   const handleSave = async () => {
     if (!aiId || !user?.id) return;
     setSaving(true);
     const toSave = greetings.filter(g => g.message.trim() !== "").map(g => ({ label: g.label, message: g.message }));
-    // Delete cleared greetings from backend
     const toDelete = greetings.filter(g => g.message.trim() === "");
     let deleteSuccess = true;
     for (const g of toDelete) {
@@ -98,13 +95,10 @@ export default function GreetingsForm() {
     }
     setSaving(false);
     await loadGreetings();
-    // Reset first-render flag so autosave waits for next user change
     firstRenderRef.current = true;
   };
 
-
   const handleAddGreeting = () => {
-    // Add a new custom slot with unique label
     const customCount = greetings.filter(g => g.label.startsWith("Custom Greeting")).length + 1;
     const newId = (Math.max(0, ...greetings.map(g => Number(g.id)).filter(n => !isNaN(n))) + 1).toString();
     setGreetings([
@@ -129,7 +123,6 @@ export default function GreetingsForm() {
     }
   };
 
-  // Autosave greetings when they change (debounced 1000ms)
   useEffect(() => {
     if (loading || saving) return;
     if (firstRenderRef.current) {
@@ -143,64 +136,136 @@ export default function GreetingsForm() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [greetings]);
 
+  if (loading) {
+    return (
+      <div className="rounded-2xl border border-white/50 bg-white/40 backdrop-blur-xl p-12 text-center shadow-xl shadow-emerald-900/5">
+        <div className="flex flex-col items-center justify-center space-y-4">
+          <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-emerald-600"></div>
+          <p className="text-slate-600 font-medium">Loading greetings...</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <Card className="overflow-hidden border-none shadow-md">
-      <CardHeader className="bg-gradient-to-r from-emerald-900 to-green-800 text-white">
-        <CardTitle className="flex items-center text-2xl">
-          <MessageSquareHeart className="mr-2 h-5 w-5" />
-          Customer Greetings
-        </CardTitle>
-        <CardDescription className="text-emerald-100">
-          Define friendly greetings your AI uses to start conversations.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="p-6">
-        <div className="flex items-center justify-end mb-6">
-          <HelpButton />
+    <div className="space-y-8">
+      {/* Header */}
+      <div className="rounded-2xl bg-gradient-to-r from-emerald-900 to-green-800 p-8 text-white shadow-xl shadow-emerald-900/20 relative overflow-hidden">
+        <div className="absolute top-0 right-0 p-12 opacity-10">
+          <MessageSquareHeart className="w-64 h-64 transform -rotate-12 translate-x-12 -translate-y-12" />
         </div>
-        <div className="space-y-4 mb-8">
-          {loading ? (
-            <div className="text-center text-gray-500">Loading...</div>
-          ) : greetings.map((greeting, index) => (
-            <div key={greeting.id} className="grid grid-cols-1 md:grid-cols-5 gap-4 items-center">
-              <div className="md:col-span-1">
-                <span className="text-gray-700">{greeting.label}</span>
-              </div>
-              <div className="md:col-span-3">
-                <Input
-                  value={greeting.message}
-                  onChange={async (e) => await handleGreetingChange(greeting.id, e.target.value)}
-                  placeholder="Enter greeting message"
-                />
-              </div>
-              <div className="md:col-span-1 flex justify-end">
-                {greeting.isCustom && (
-                  <Button size="sm" variant="destructive" className="ml-2 px-2 py-0 text-xs" onClick={async () => await handleRemoveGreeting(index)}>
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                )}
-              </div>
-            </div>
-          ))}
+        <div className="relative z-10">
+          <h1 className="text-3xl font-bold flex items-center gap-3">
+            <MessageSquareHeart className="h-8 w-8 text-emerald-400" />
+            Conversation Starters
+          </h1>
+          <p className="mt-2 text-emerald-100 text-lg max-w-2xl">
+            Define friendly greetings your AI uses to start conversations. We'll rotate through these to keep things fresh.
+          </p>
         </div>
-        <div className="flex justify-center mb-8">
-          <Button
-            variant="outline"
-            className="border-emerald-600 text-emerald-700 hover:bg-emerald-50"
-            onClick={handleAddGreeting}
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        {/* Left Column: Greeting List */}
+        <div className="lg:col-span-8 space-y-4">
+          <AnimatePresence>
+            {greetings.map((greeting, index) => (
+              <motion.div
+                key={greeting.id}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.95 }}
+                transition={{ duration: 0.2, delay: index * 0.05 }}
+                className="group relative"
+              >
+                <div className="absolute -left-3 top-1/2 -translate-y-1/2 w-1 h-0 bg-emerald-500 transition-all duration-300 group-focus-within:h-12 rounded-full" />
+
+                <div className="rounded-2xl bg-white/60 backdrop-blur-xl border border-white/50 p-4 shadow-sm hover:shadow-md transition-all duration-300">
+                  <div className="flex items-start gap-4">
+                    <div className="mt-2 h-8 w-8 rounded-full bg-emerald-100 flex items-center justify-center flex-shrink-0">
+                      <MessageCircle className="h-4 w-4 text-emerald-600" />
+                    </div>
+
+                    <div className="flex-1 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <label className="text-xs font-semibold text-emerald-700 uppercase tracking-wider">
+                          {greeting.label}
+                        </label>
+                        {greeting.isCustom && (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="h-6 w-6 p-0 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-full"
+                            onClick={() => handleRemoveGreeting(index)}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        )}
+                      </div>
+
+                      <Input
+                        value={greeting.message}
+                        onChange={(e) => handleGreetingChange(greeting.id, e.target.value)}
+                        placeholder="Enter a friendly greeting..."
+                        className="border-none bg-transparent px-0 text-base shadow-none focus-visible:ring-0 placeholder:text-slate-400"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </motion.div>
+            ))}
+          </AnimatePresence>
+
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="pt-4 flex justify-center"
           >
-            <Plus className="h-4 w-4 mr-2" />
-            Add Greeting
-          </Button>
+            <Button
+              variant="outline"
+              onClick={handleAddGreeting}
+              className="rounded-xl border-dashed border-2 border-emerald-200 bg-emerald-50/50 text-emerald-700 hover:bg-emerald-100 hover:border-emerald-300 h-12 px-6"
+            >
+              <Plus className="h-4 w-4 mr-2" />
+              Add Another Variation
+            </Button>
+          </motion.div>
         </div>
-        <ActionButtons 
+
+        {/* Right Column: Preview/Tips */}
+        <div className="lg:col-span-4 space-y-6">
+          <div className="rounded-2xl bg-gradient-to-br from-slate-900 to-slate-800 p-6 text-white shadow-xl">
+            <div className="flex items-center gap-2 mb-4">
+              <Sparkles className="h-5 w-5 text-amber-400" />
+              <h3 className="font-semibold">Pro Tips</h3>
+            </div>
+            <ul className="space-y-4 text-sm text-slate-300">
+              <li className="flex gap-3">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 mt-2 flex-shrink-0" />
+                <span>Keep greetings short and welcoming.</span>
+              </li>
+              <li className="flex gap-3">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 mt-2 flex-shrink-0" />
+                <span>End with a question to encourage a response.</span>
+              </li>
+              <li className="flex gap-3">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 mt-2 flex-shrink-0" />
+                <span>Vary the tone (casual vs professional) to see what works best.</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex justify-end pt-4">
+        <ActionButtons
           showCustomize={true}
           onCustomize={() => {
             if (aiId) window.location.href = `/customize?aiId=${aiId}`;
           }}
-          showSave={false} saving={saving} 
+          showSave={false} saving={saving}
         />
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }

@@ -10,7 +10,8 @@ import HelpButton from "@/components/help-button"
 import ActionButtons from "@/components/action-buttons"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
-import { Briefcase } from "lucide-react"
+import { Briefcase, Sparkles, Mic, ArrowRight } from "lucide-react"
+import { cn } from "@/lib/utils"
 
 export default function ServicesForm() {
   const searchParams = useSearchParams();
@@ -76,81 +77,113 @@ export default function ServicesForm() {
   }, [fields]);
 
   if (loading) {
-    return <div className="text-center text-gray-500 py-10">Loading...</div>;
+    return (
+      <div className="rounded-2xl border border-white/50 bg-white/40 backdrop-blur-xl p-12 text-center shadow-xl shadow-emerald-900/5">
+        <div className="flex flex-col items-center justify-center space-y-4">
+          <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-emerald-600"></div>
+          <p className="text-slate-600 font-medium">Loading services...</p>
+        </div>
+      </div>
+    );
   }
 
+  const ServiceCard = ({
+    title,
+    description,
+    value,
+    field,
+    placeholder
+  }: {
+    title: string,
+    description: string,
+    value: string,
+    field: string,
+    placeholder: string
+  }) => (
+    <div className="group relative rounded-2xl bg-white/60 backdrop-blur-xl border border-white/50 p-6 shadow-lg shadow-emerald-900/5 transition-all hover:shadow-emerald-900/10 hover:bg-white/80">
+      <div className="mb-4">
+        <h3 className="text-lg font-semibold text-slate-800 flex items-center gap-2">
+          {title}
+        </h3>
+        <p className="text-sm text-slate-500 mt-1">{description}</p>
+      </div>
+
+      <div className="relative">
+        <Textarea
+          value={value}
+          onChange={e => handleChange(field, e.target.value)}
+          placeholder={placeholder}
+          className="min-h-[120px] resize-none border-slate-200 bg-white/50 focus:border-emerald-500 focus:ring-emerald-500/20 rounded-xl p-4 text-base leading-relaxed transition-all"
+        />
+        <div className="absolute bottom-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity">
+          <Button size="sm" variant="ghost" className="h-8 w-8 p-0 rounded-full hover:bg-emerald-50 text-emerald-600">
+            <Mic className="h-4 w-4" />
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+
   return (
-    <Card className="overflow-hidden border-none shadow-md">
-      <CardHeader className="bg-gradient-to-r from-emerald-900 to-green-800 text-white">
-        <CardTitle className="flex items-center text-2xl">
-          <Briefcase className="mr-2 h-5 w-5" />
-          Your Business Services
-        </CardTitle>
-        <CardDescription className="text-emerald-100">
-          Tell your AI about your offerings and differentiators. Changes save automatically.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="p-6">
-        <div className="flex items-center justify-end mb-6">
-          <HelpButton />
+    <div className="space-y-8">
+      {/* Header Section */}
+      <div className="rounded-2xl bg-gradient-to-r from-emerald-900 to-green-800 p-8 text-white shadow-xl shadow-emerald-900/20 relative overflow-hidden">
+        <div className="absolute top-0 right-0 p-12 opacity-10">
+          <Briefcase className="w-64 h-64 transform rotate-12 translate-x-12 -translate-y-12" />
         </div>
-        <div className="space-y-8 mb-8">
-          <div>
-            <h3 className="font-medium mb-2">What services or products does your business provide?</h3>
-            <Textarea
-              value={fields.business_services}
-              onChange={e => handleChange("business_services", e.target.value)}
-              placeholder="Describe the services or products your business offers"
-              className="min-h-[100px]"
-            />
-            <div className="flex justify-end mt-1">
-              <button type="button" className="text-blue-500 text-sm hover:underline">🎙️ Speak your answer</button>
-            </div>
-          </div>
-          <div>
-            <h3 className="font-medium mb-2">How are you different from your competitors?</h3>
-            <Textarea
-              value={fields.differentiation}
-              onChange={e => handleChange("differentiation", e.target.value)}
-              placeholder="Explain what sets your business apart from competitors"
-              className="min-h-[100px]"
-            />
-            <div className="flex justify-end mt-1">
-              <button type="button" className="text-blue-500 text-sm hover:underline">🎙️ Speak your answer</button>
-            </div>
-          </div>
-          <div>
-            <h3 className="font-medium mb-2">What are your most profitable line items?</h3>
-            <Textarea
-              value={fields.profitable_line_items}
-              onChange={e => handleChange("profitable_line_items", e.target.value)}
-              placeholder="List the most profitable products or services your business offers"
-              className="min-h-[100px]"
-            />
-            <div className="flex justify-end mt-1">
-              <button type="button" className="text-blue-500 text-sm hover:underline">🎙️ Speak your answer</button>
-            </div>
-          </div>
-          <div>
-            <h3 className="font-medium mb-2">What are your 5 best sales lines to close a deal?</h3>
-            <Textarea
-              value={fields.best_sales_lines}
-              onChange={e => handleChange("best_sales_lines", e.target.value)}
-              placeholder="Share your top sales lines that help close deals"
-              className="min-h-[100px]"
-            />
-            <div className="flex justify-end mt-1">
-              <button type="button" className="text-blue-500 text-sm hover:underline">🎙️ Speak your answer</button>
-            </div>
-          </div>
+        <div className="relative z-10">
+          <h1 className="text-3xl font-bold flex items-center gap-3">
+            <Briefcase className="h-8 w-8 text-emerald-400" />
+            Business Services
+          </h1>
+          <p className="mt-2 text-emerald-100 text-lg max-w-2xl">
+            Teach your AI about what you sell and how you sell it. The more details you provide, the better it can sell for you.
+          </p>
         </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <ServiceCard
+          title="Core Offerings"
+          description="What services or products does your business provide?"
+          value={fields.business_services}
+          field="business_services"
+          placeholder="e.g., We offer residential plumbing services including leak repair, pipe installation, and emergency maintenance..."
+        />
+
+        <ServiceCard
+          title="Competitive Advantage"
+          description="How are you different from your competitors?"
+          value={fields.differentiation}
+          field="differentiation"
+          placeholder="e.g., We offer a 100% satisfaction guarantee and 24/7 emergency response time under 1 hour..."
+        />
+
+        <ServiceCard
+          title="High-Value Items"
+          description="What are your most profitable line items?"
+          value={fields.profitable_line_items}
+          field="profitable_line_items"
+          placeholder="e.g., Full system replacements, tankless water heater installations..."
+        />
+
+        <ServiceCard
+          title="Closing Lines"
+          description="What are your best sales lines to close a deal?"
+          value={fields.best_sales_lines}
+          field="best_sales_lines"
+          placeholder="e.g., 'Would you like to secure this pricing by booking today?'..."
+        />
+      </div>
+
+      <div className="flex justify-end pt-4">
         <ActionButtons
           showCustomize={true}
           onCustomize={() => { if (aiId) window.location.href = `/customize?aiId=${aiId}`; }}
           showSave={false}
           saving={saving}
         />
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }

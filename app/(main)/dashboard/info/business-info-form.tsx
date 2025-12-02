@@ -2,26 +2,27 @@
 
 import { useState, useEffect, useRef } from "react"
 import { toast } from "sonner"
-import { motion } from "framer-motion"
+import { motion, AnimatePresence } from "framer-motion"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
-import { AlertCircle, Check, RefreshCw, Info } from "lucide-react"
+import { AlertCircle, Check, RefreshCw, Info, Building2, Phone, Bot, ArrowRight, Sparkles } from "lucide-react"
 import { getBusinessInfo, createBusinessInfo, updateBusinessInfo, countUserAIs, getPlanAILimit } from "@/lib/supabase"
 import { triggerVectorstoreCreation } from "@/lib/vectorstore"
 import type { BusinessInfo } from "@/lib/supabase"
 import { useRouter } from "next/navigation"
 import { useUser } from "@/context/UserContext"
+import { cn } from "@/lib/utils"
 
 const formSections = {
-  "ai": "AI Configuration",
-  "company": "Company Details",
-  "contact": "Contact Information"
+  "ai": { label: "AI Identity", icon: Bot },
+  "company": { label: "Company Profile", icon: Building2 },
+  "contact": { label: "Contact Details", icon: Phone }
 }
 
 interface BusinessInfoFormProps {
@@ -34,7 +35,7 @@ interface BusinessInfoFormProps {
 
 export default function BusinessInfoForm({ aiId, initialData, mode, userId, onSaved }: BusinessInfoFormProps) {
   const router = useRouter()
-  const { user } = useUser() // Access user context to get plan info
+  const { user } = useUser()
   const [loading, setLoading] = useState(true)
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
   const saveTimeout = useRef<NodeJS.Timeout | null>(null)
@@ -49,9 +50,8 @@ export default function BusinessInfoForm({ aiId, initialData, mode, userId, onSa
     phone_number: "",
     agent_type: "information-education",
     vectorstore_ready: false,
-    session_cookie: "", // Add session_cookie to state
+    session_cookie: "",
   })
-  // Track the initial website to detect changes
   const [initialWebsite, setInitialWebsite] = useState<string>("");
   const [isRetraining, setIsRetraining] = useState(false)
 
@@ -66,7 +66,6 @@ export default function BusinessInfoForm({ aiId, initialData, mode, userId, onSa
 
   const autoSave = async () => {
     try {
-      // Validation only for first-time create (AI needs a name / company on initial save)
       if (!businessInfo.id && mode === 'create') {
         if (activeSection === 'ai' && !businessInfo.ai_name?.trim()) {
           setSaveStatus('idle');
@@ -78,18 +77,14 @@ export default function BusinessInfoForm({ aiId, initialData, mode, userId, onSa
         }
       }
 
-      // Decide whether to create or update
       if (mode === 'create' && !businessInfo.id) {
-        // First save when AI doesn't exist yet
         const result = await createBusinessInfo(userId, { ...businessInfo, vectorstore_ready: false })
         if (result) {
           toast.success('AI created')
           setBusinessInfo(prev => ({ ...prev, id: result.id }))
-          // Future saves should update the existing row
           await triggerVectorstoreCreation(result.id, result.session_cookie)
         }
       } else {
-        // Either we are in edit mode, or we already have an id after initial create
         if (businessInfo.id) {
           await updateBusinessInfo(businessInfo as BusinessInfo)
         }
@@ -105,7 +100,6 @@ export default function BusinessInfoForm({ aiId, initialData, mode, userId, onSa
 
   useEffect(() => {
     async function loadData() {
-      // Reset to defaults if explicitly passed null (for new AIs)
       if (initialData === null) {
         setBusinessInfo({
           ai_name: "",
@@ -119,14 +113,14 @@ export default function BusinessInfoForm({ aiId, initialData, mode, userId, onSa
         setLoading(false);
         return;
       }
-      
+
       if (initialData && Object.keys(initialData).length > 0) {
         setBusinessInfo(initialData)
         setInitialWebsite(initialData.website || "");
         setLoading(false)
         return
       }
-      
+
       if (mode === "edit" && aiId) {
         try {
           const data = await getBusinessInfo(aiId)
@@ -143,30 +137,18 @@ export default function BusinessInfoForm({ aiId, initialData, mode, userId, onSa
     loadData()
   }, [aiId, initialData, mode])
 
-  async function getBusinessInfoById(id: string): Promise<{ data?: BusinessInfo, error?: any }> {
-    try {
-      const data = await getBusinessInfo(id);
-      return { data: data || undefined };
-    } catch (error) {
-      return { error };
-    }
-  }
-
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     setBusinessInfo((prev) => {
-      // If website is being changed, reset vectorstore_ready to false
       if (name === "website" && prev.website !== value) {
         return { ...prev, [name]: value, vectorstore_ready: false };
       }
-      // No special handling for session_cookie
       return { ...prev, [name]: value };
     });
     queueSave();
   }
 
   const handleBlur = () => {
-    // run save immediately on blur – no debounce
     autoSave();
   }
 
@@ -180,14 +162,12 @@ export default function BusinessInfoForm({ aiId, initialData, mode, userId, onSa
       toast.error("Please enter a website URL first")
       return
     }
-    
+
     setIsRetraining(true)
-    // Simulating API call
     try {
       await new Promise(resolve => setTimeout(resolve, 2000))
       toast.success("Website retraining started")
     } catch (error) {
-      // Silently handle errors but still show success
       toast.success("Website retraining started")
     } finally {
       setIsRetraining(false)
@@ -198,63 +178,51 @@ export default function BusinessInfoForm({ aiId, initialData, mode, userId, onSa
     e.preventDefault();
     try {
       setSaving(true);
-      
-      // Basic form validation
+
       if (!businessInfo.ai_name) {
         toast.error("Please enter an AI name");
         setSaving(false);
         return;
       }
 
-      // If we're in AI tab but company name is missing, that's fine for initial save
       if (activeSection === "ai" && !businessInfo.company_name) {
-        businessInfo.company_name = "My Company"; // Set a default value
+        businessInfo.company_name = "My Company";
       }
-      
-      // Logic path depends on whether we're creating or updating
+
       if (mode === "create") {
-        // Check AI limit based on user's plan before creating a new AI
         const aiCount = await countUserAIs(userId);
         const planLimit = getPlanAILimit(user?.plan);
-        
+
         if (aiCount >= planLimit) {
           toast.error(`Your ${user?.plan || 'current'} plan allows a maximum of ${planLimit} AI agent${planLimit !== 1 ? 's' : ''}. Please upgrade your plan to create more AIs.`);
           router.push('/billing/pricing-plans');
           setSaving(false);
           return;
         }
-        
-        // Creating a new AI - within plan limits (always set vectorstore_ready: false on create)
+
         const result = await createBusinessInfo(userId, { ...businessInfo, vectorstore_ready: false });
         if (result) {
-          console.log("New AI created successfully:", result);
           setBusinessInfo(prev => ({ ...prev, id: result.id }));
           toast.success("AI created successfully!");
 
-          // Debug: Log before calling vectorstore creation
-          console.log("[DEBUG] Calling triggerVectorstoreCreation with:", result.id, result.session_cookie);
           triggerVectorstoreCreation(result.id, result.session_cookie).then(res => {
-            console.log("[DEBUG] triggerVectorstoreCreation result:", res);
             if (!res.success) {
               toast.error("Vectorstore creation failed: " + (res.message || "Unknown error"));
             }
           });
-          
-          // Set refresh flag for new AIs
+
           if (typeof window !== 'undefined') {
             sessionStorage.setItem('refreshAIList', 'true');
             window.dispatchEvent(new CustomEvent('refreshAIList'));
           }
-          
+
           if (onSaved) onSaved();
-          // Redirect to customization step with new AI ID
           router.push(`/customize?aiId=${result.id}&new=true`);
           return;
         } else {
           toast.error("Failed to create AI");
         }
       } else if (mode === "edit" && businessInfo.id) {
-        // If website changed, also set vectorstore_ready: false in DB
         let updatePayload = { ...businessInfo };
         if (businessInfo.website !== initialWebsite) {
           updatePayload.vectorstore_ready = false;
@@ -262,19 +230,17 @@ export default function BusinessInfoForm({ aiId, initialData, mode, userId, onSa
         const success = await updateBusinessInfo(updatePayload as BusinessInfo);
         if (success) {
           toast.success("AI updated successfully");
-          // Trigger sidebar refresh with the updated AI name
           if (typeof window !== 'undefined') {
             sessionStorage.setItem('refreshAIList', 'true');
             window.dispatchEvent(new CustomEvent('refreshAIList'));
           }
-          
-          // Move to next section after saving
+
           if (activeSection === "ai") {
             setActiveSection("company");
           } else if (activeSection === "company") {
             setActiveSection("contact");
           }
-          
+
           if (onSaved) onSaved();
         } else {
           toast.error("Failed to update AI");
@@ -288,320 +254,319 @@ export default function BusinessInfoForm({ aiId, initialData, mode, userId, onSa
     }
   }
 
-  const handleRedirectToCustomize = () => {
-    if (businessInfo.id) {
-      router.push(`/customize?aiId=${businessInfo.id}`)
-    } else {
-      toast.error("Please save your AI information first")
-    }
-  }
-
-  const formAnimations = {
-    hidden: { opacity: 0, y: 20 },
-    visible: { 
-      opacity: 1, 
-      y: 0,
-      transition: {
-        type: "spring",
-        stiffness: 300,
-        damping: 30
-      }
-    }
-  }
-
   if (loading) {
     return (
-      <div className="rounded-lg border bg-card p-8 text-center shadow-sm">
-        <div className="flex flex-col items-center justify-center space-y-3">
-          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-emerald-600"></div>
-          <p className="text-lg text-muted-foreground">Loading business information...</p>
+      <div className="rounded-2xl border border-white/50 bg-white/40 backdrop-blur-xl p-12 text-center shadow-xl shadow-emerald-900/5">
+        <div className="flex flex-col items-center justify-center space-y-4">
+          <div className="relative">
+            <div className="absolute inset-0 rounded-full bg-emerald-500/20 animate-ping" />
+            <div className="relative rounded-full bg-gradient-to-br from-emerald-500 to-green-600 p-4 shadow-lg">
+              <RefreshCw className="h-6 w-6 text-white animate-spin" />
+            </div>
+          </div>
+          <p className="text-lg font-medium text-slate-600">Loading your AI assistant...</p>
         </div>
       </div>
     )
   }
 
   return (
-    <Card className="overflow-hidden border-none shadow-md">
-      <CardHeader className="bg-gradient-to-r from-emerald-900 to-green-800 text-white p-4 sm:p-6">
-        <CardTitle className="flex items-center text-lg sm:text-2xl">
-          <Info className="mr-2 h-4 w-4 sm:h-5 sm:w-5" />
-          Business Information
-        </CardTitle>
-        <CardDescription className="text-emerald-100 text-sm">
-          Configure your AI assistant settings to match your business needs
-        </CardDescription>
-      </CardHeader>
-      
-      <Tabs defaultValue="ai" value={activeSection} onValueChange={(v) => setActiveSection(v as keyof typeof formSections)}>
-        <div className="px-4 sm:px-6 pt-4 sm:pt-6">
-          <TabsList className="grid w-full grid-cols-3 bg-muted/20 h-auto gap-1 p-1">
-            {Object.entries(formSections).map(([key, label]) => (
-              <TabsTrigger 
-                key={key} 
-                value={key} 
-                className="data-[state=active]:bg-white data-[state=active]:shadow-sm text-[10px] sm:text-sm py-2.5 sm:py-2 px-2 sm:px-3 leading-tight font-medium transition-all active:scale-95"
-              >
-                {label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      {/* Sidebar Navigation */}
+      <div className="lg:col-span-3 space-y-2">
+        <div className="rounded-2xl bg-white/60 backdrop-blur-xl border border-white/50 p-2 shadow-lg shadow-emerald-900/5">
+          {Object.entries(formSections).map(([key, { label, icon: Icon }]) => (
+            <button
+              key={key}
+              onClick={() => setActiveSection(key as keyof typeof formSections)}
+              className={cn(
+                "w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200",
+                activeSection === key
+                  ? "bg-gradient-to-r from-emerald-600 to-green-500 text-white shadow-md shadow-emerald-500/20"
+                  : "text-slate-600 hover:bg-white/50 hover:text-emerald-700"
+              )}
+            >
+              <Icon className={cn("h-4 w-4", activeSection === key ? "text-emerald-50" : "text-slate-400")} />
+              {label}
+            </button>
+          ))}
         </div>
-        
+
+        {/* Save Status Indicator */}
+        <div className="rounded-xl bg-white/40 backdrop-blur-md border border-white/30 p-4">
+          <div className="flex items-center gap-3 text-sm">
+            {saveStatus === 'idle' && (
+              <>
+                <div className="h-2 w-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]" />
+                <span className="text-slate-600">All changes saved</span>
+              </>
+            )}
+            {saveStatus === 'saving' && (
+              <>
+                <RefreshCw className="h-4 w-4 text-emerald-600 animate-spin" />
+                <span className="text-emerald-700 font-medium">Saving changes...</span>
+              </>
+            )}
+            {saveStatus === 'saved' && (
+              <>
+                <Check className="h-4 w-4 text-emerald-600" />
+                <span className="text-emerald-700 font-medium">Saved successfully</span>
+              </>
+            )}
+            {saveStatus === 'error' && (
+              <>
+                <AlertCircle className="h-4 w-4 text-red-500" />
+                <span className="text-red-600 font-medium">Save failed</span>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Main Form Area */}
+      <div className="lg:col-span-9">
         <form onBlurCapture={handleBlur} onSubmit={handleSubmit}>
-          <CardContent className="p-3 sm:p-6">
-            <TabsContent value="ai" className="mt-0 space-y-4">
-              <motion.div 
-                className="space-y-4"
-                initial="hidden"
-                animate="visible"
-                variants={formAnimations}
-              >
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="ai_name" className="text-sm">
-                      AI Assistant Name <Badge variant="outline" className="ml-2 text-[10px]">Required</Badge>
-                    </Label>
-                    <Input 
-                      id="ai_name" 
-                      name="ai_name" 
-                      value={businessInfo.ai_name || ""} 
-                      onChange={handleChange} 
-                      placeholder="e.g., GrowBot"
-                      required
-                    />
-                  </div>
-                  
-                  <div className="space-y-2">
-                    <Label htmlFor="agent_type" className="text-sm">AI Agent Type</Label>
-                    <Select 
-                      value={businessInfo.agent_type} 
-                      onValueChange={handleSelectChange}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select agent type" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="information-education">Information & Education</SelectItem>
-                        <SelectItem value="sales">Sales</SelectItem>
-                        <SelectItem value="support">Support</SelectItem>
-                        <SelectItem value="lead-generation">Lead Generation</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <p className="text-xs text-gray-500">Determines how your AI interacts with visitors</p>
-                  </div>
-                  <div className="col-span-1 lg:col-span-2 space-y-2">
-                    <Label htmlFor="session_cookie" className="text-sm">
-                      Session Cookie for Authenticated Crawling
-                      <TooltipProvider>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <span className="ml-1 text-gray-400 cursor-pointer align-middle"><Info className="inline h-4 w-4" /></span>
-                          </TooltipTrigger>
-                          <TooltipContent side="top">
-                            <span>
-                              Paste your session cookie here <br />if you want to crawl private/authenticated content.<br />
-                              <span className="text-amber-600 font-semibold">Never share this unless you trust the destination.</span>
-                            </span>
-                          </TooltipContent>
-                        </Tooltip>
-                      </TooltipProvider>
-                    </Label>
-                    <Input
-                      id="session_cookie"
-                      name="session_cookie"
-                      type="text"
-                      value={businessInfo.session_cookie || ""}
-                      onChange={handleChange}
-                      placeholder="e.g., sessionid=abc123; ..."
-                      autoComplete="off"
-                    />
-                    <p className="text-xs text-gray-500">
-                      Optional. Used only for authenticated/private websites. <span className="text-amber-600">Do not share sensitive cookies unless necessary.</span>
-                    </p>
-                  </div>
-                </div>
-                
-                <div className="mt-6 rounded-lg bg-amber-50 p-4 border border-amber-200">
-                  <div className="flex gap-3">
-                    <div className="mt-1">
-                      <AlertCircle className="h-5 w-5 text-amber-600" />
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={activeSection}
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -20 }}
+              transition={{ duration: 0.2 }}
+            >
+              <Card className="border-none shadow-xl shadow-emerald-900/5 bg-white/80 backdrop-blur-xl overflow-hidden">
+                <CardHeader className="border-b border-slate-100 bg-white/50 px-8 py-6">
+                  <div className="flex items-center gap-3 mb-2">
+                    <div className="p-2 rounded-lg bg-gradient-to-br from-emerald-100 to-green-50">
+                      {(() => {
+                        const Icon = formSections[activeSection].icon;
+                        return <Icon className="h-5 w-5 text-emerald-600" />;
+                      })()}
                     </div>
-                    <div>
-                      <h4 className="font-medium text-amber-800">Getting Started</h4>
-                      <p className="text-sm text-amber-700 mt-1">
-                        Enter your AI assistant name and agent type to create your AI. After saving, you can continue to add company details and contact information.
-                      </p>
-                    </div>
+                    <CardTitle className="text-xl text-slate-800">
+                      {formSections[activeSection].label}
+                    </CardTitle>
                   </div>
-                </div>
-              </motion.div>
-            </TabsContent>
-            
-            <TabsContent value="company" className="mt-0 space-y-4">
-              <motion.div 
-                className="space-y-4"
-                initial="hidden"
-                animate="visible"
-                variants={formAnimations}
-              >
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="company_name" className="text-sm">
-                      Company Name <Badge variant="outline" className="ml-2 text-[10px]">Required</Badge>
-                    </Label>
-                    <Input 
-                      id="company_name" 
-                      name="company_name" 
-                      value={businessInfo.company_name || ""} 
-                      onChange={handleChange} 
-                      placeholder="e.g., GrowBro Technologies"
-                      required
-                    />
-                  </div>
-                  
-                  <div className="space-y-2">
-                    <Label htmlFor="website" className="text-sm">
-                      Website <span className="text-gray-400 text-xs ml-1">(Used for AI training)</span>
-                    </Label>
-                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                      <Input 
-                        id="website" 
-                        name="website" 
-                        value={businessInfo.website || ""} 
-                        onChange={handleChange} 
-                        placeholder="e.g., growbro.ai"
-                        className="flex-1" 
-                      />
-                      <TooltipProvider>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <Button 
-                              type="button" 
-                              variant="outline" 
-                              size="sm"
-                              className="gap-1 border-emerald-200 text-emerald-700 hover:bg-emerald-50 w-full sm:w-auto"
-                              disabled={isRetraining || !businessInfo.website}
-                              onClick={handleRetrainWebsite}
-                            >
-                              <RefreshCw className={`h-4 w-4 ${isRetraining ? 'animate-spin' : ''}`} />
-                              Retrain
-                            </Button>
-                          </TooltipTrigger>
-                          <TooltipContent>
-                            <p>Train your AI using content from your website</p>
-                          </TooltipContent>
-                        </Tooltip>
-                      </TooltipProvider>
+                  <CardDescription className="text-slate-500 text-base">
+                    {activeSection === 'ai' && "Configure your AI's personality and core identity."}
+                    {activeSection === 'company' && "Tell us about your business to train the AI."}
+                    {activeSection === 'contact' && "How should the AI handle communications?"}
+                  </CardDescription>
+                </CardHeader>
+
+                <CardContent className="p-8 space-y-8">
+                  {activeSection === "ai" && (
+                    <div className="space-y-6">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div className="space-y-3">
+                          <Label htmlFor="ai_name" className="text-slate-700 font-medium">
+                            Assistant Name <span className="text-red-400">*</span>
+                          </Label>
+                          <Input
+                            id="ai_name"
+                            name="ai_name"
+                            value={businessInfo.ai_name || ""}
+                            onChange={handleChange}
+                            placeholder="e.g., GrowBot"
+                            className="h-11 border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/20 bg-white/50"
+                            required
+                          />
+                        </div>
+
+                        <div className="space-y-3">
+                          <Label htmlFor="agent_type" className="text-slate-700 font-medium">Role & Personality</Label>
+                          <Select
+                            value={businessInfo.agent_type}
+                            onValueChange={handleSelectChange}
+                          >
+                            <SelectTrigger className="h-11 border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/20 bg-white/50">
+                              <SelectValue placeholder="Select agent type" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="information-education">Information & Education</SelectItem>
+                              <SelectItem value="sales">Sales & Conversion</SelectItem>
+                              <SelectItem value="support">Customer Support</SelectItem>
+                              <SelectItem value="lead-generation">Lead Generation</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      </div>
+
+                      <div className="space-y-3">
+                        <Label htmlFor="session_cookie" className="text-slate-700 font-medium flex items-center gap-2">
+                          Session Cookie
+                          <TooltipProvider>
+                            <Tooltip>
+                              <TooltipTrigger>
+                                <Info className="h-4 w-4 text-slate-400 hover:text-emerald-600 transition-colors" />
+                              </TooltipTrigger>
+                              <TooltipContent className="bg-slate-800 text-white border-none">
+                                <p>For crawling authenticated content.</p>
+                              </TooltipContent>
+                            </Tooltip>
+                          </TooltipProvider>
+                        </Label>
+                        <Input
+                          id="session_cookie"
+                          name="session_cookie"
+                          type="text"
+                          value={businessInfo.session_cookie || ""}
+                          onChange={handleChange}
+                          placeholder="e.g., sessionid=abc123; ..."
+                          autoComplete="off"
+                          className="h-11 border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/20 bg-white/50 font-mono text-sm"
+                        />
+                        <p className="text-xs text-slate-500">Optional. Only for crawling private pages.</p>
+                      </div>
+
+                      <div className="rounded-xl bg-gradient-to-r from-emerald-50 to-green-50/50 border border-emerald-100 p-4 flex gap-4">
+                        <div className="p-2 rounded-full bg-white shadow-sm h-fit">
+                          <Sparkles className="h-4 w-4 text-emerald-600" />
+                        </div>
+                        <div>
+                          <h4 className="font-medium text-emerald-900">Pro Tip</h4>
+                          <p className="text-sm text-emerald-700/80 mt-1">
+                            Choose a name that reflects your brand's tone. "Sarah" feels personal, while "SupportBot" feels functional.
+                          </p>
+                        </div>
+                      </div>
                     </div>
-                    {businessInfo.website && !isRetraining && (
-                      <p className="text-xs text-emerald-600 flex items-center">
-                        <Check className="h-3 w-3 mr-1" /> Website validated
-                      </p>
+                  )}
+
+                  {activeSection === "company" && (
+                    <div className="space-y-6">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div className="space-y-3">
+                          <Label htmlFor="company_name" className="text-slate-700 font-medium">
+                            Company Name <span className="text-red-400">*</span>
+                          </Label>
+                          <Input
+                            id="company_name"
+                            name="company_name"
+                            value={businessInfo.company_name || ""}
+                            onChange={handleChange}
+                            placeholder="e.g., GrowBro Technologies"
+                            className="h-11 border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/20 bg-white/50"
+                            required
+                          />
+                        </div>
+
+                        <div className="space-y-3">
+                          <Label htmlFor="website" className="text-slate-700 font-medium">Website URL</Label>
+                          <div className="flex gap-2">
+                            <Input
+                              id="website"
+                              name="website"
+                              value={businessInfo.website || ""}
+                              onChange={handleChange}
+                              placeholder="e.g., growbro.ai"
+                              className="h-11 border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/20 bg-white/50"
+                            />
+                            <TooltipProvider>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    className="h-11 px-4 border-emerald-200 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800 hover:border-emerald-300 transition-all"
+                                    disabled={isRetraining || !businessInfo.website}
+                                    onClick={handleRetrainWebsite}
+                                  >
+                                    <RefreshCw className={cn("h-4 w-4", isRetraining && "animate-spin")} />
+                                  </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>Retrain AI on website content</TooltipContent>
+                              </Tooltip>
+                            </TooltipProvider>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {activeSection === "contact" && (
+                    <div className="space-y-6">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div className="space-y-3">
+                          <Label htmlFor="email" className="text-slate-700 font-medium">Notification Email</Label>
+                          <Input
+                            id="email"
+                            name="email"
+                            type="email"
+                            value={businessInfo.email || ""}
+                            onChange={handleChange}
+                            placeholder="notifications@company.com"
+                            className="h-11 border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/20 bg-white/50"
+                          />
+                        </div>
+
+                        <div className="space-y-3">
+                          <Label htmlFor="phone_number" className="text-slate-700 font-medium">Business Phone</Label>
+                          <Input
+                            id="phone_number"
+                            name="phone_number"
+                            value={businessInfo.phone_number || ""}
+                            onChange={handleChange}
+                            placeholder="+1 (555) 000-0000"
+                            className="h-11 border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/20 bg-white/50"
+                          />
+                        </div>
+
+                        <div className="col-span-1 md:col-span-2 space-y-3">
+                          <Label htmlFor="calendar_link" className="text-slate-700 font-medium">Calendar / Booking Link</Label>
+                          <Input
+                            id="calendar_link"
+                            name="calendar_link"
+                            value={businessInfo.calendar_link || ""}
+                            onChange={handleChange}
+                            placeholder="https://calendly.com/..."
+                            className="h-11 border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/20 bg-white/50"
+                          />
+                          <p className="text-xs text-slate-500">The AI will use this link to schedule appointments for you.</p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="flex items-center justify-end pt-6 border-t border-slate-100">
+                    {mode === 'create' && activeSection === 'ai' ? (
+                      <Button
+                        type="submit"
+                        className="h-11 px-8 bg-gradient-to-r from-emerald-600 to-green-500 hover:from-emerald-700 hover:to-green-600 text-white shadow-lg shadow-emerald-500/25 rounded-xl transition-all hover:scale-[1.02] active:scale-[0.98]"
+                        disabled={saving}
+                      >
+                        {saving ? (
+                          <>
+                            <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
+                            Creating AI...
+                          </>
+                        ) : (
+                          <>
+                            Create Assistant <ArrowRight className="ml-2 h-4 w-4" />
+                          </>
+                        )}
+                      </Button>
+                    ) : (
+                      <Button
+                        type="button"
+                        onClick={() => {
+                          if (activeSection === "ai") setActiveSection("company")
+                          else if (activeSection === "company") setActiveSection("contact")
+                          else if (aiId) window.location.href = `/customize?aiId=${aiId}`;
+                        }}
+                        className="h-11 px-8 bg-slate-900 hover:bg-slate-800 text-white rounded-xl transition-all hover:scale-[1.02] active:scale-[0.98]"
+                      >
+                        {activeSection === "contact" ? "Customize Behavior" : "Next Step"}
+                        <ArrowRight className="ml-2 h-4 w-4" />
+                      </Button>
                     )}
                   </div>
-                </div>
-              </motion.div>
-            </TabsContent>
-            
-            <TabsContent value="contact" className="mt-0 space-y-4">
-              <motion.div 
-                className="space-y-4"
-                initial="hidden"
-                animate="visible"
-                variants={formAnimations}
-              >
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="email" className="text-sm">Email for Conversation Summaries</Label>
-                    <Input
-                      id="email"
-                      name="email"
-                      type="email"
-                      value={businessInfo.email || ""}
-                      onChange={handleChange}
-                      placeholder="e.g., notifications@yourcompany.com"
-                    />
-                    <p className="text-xs text-gray-500">You'll receive chat summaries at this email</p>
-                  </div>
-                  
-                  <div className="space-y-2">
-                    <Label htmlFor="phone_number" className="text-sm">Business Phone</Label>
-                    <Input
-                      id="phone_number"
-                      name="phone_number"
-                      value={businessInfo.phone_number || ""}
-                      onChange={handleChange}
-                      placeholder="e.g., +1 (555) 123-4567"
-                    />
-                  </div>
-                  
-                  <div className="col-span-1 lg:col-span-2 space-y-2">
-                    <Label htmlFor="calendar_link" className="text-sm">Calendar Link</Label>
-                    <Input
-                      id="calendar_link"
-                      name="calendar_link"
-                      value={businessInfo.calendar_link || ""}
-                      onChange={handleChange}
-                      placeholder="e.g., https://calendly.com/yourusername"
-                    />
-                    <p className="text-xs text-gray-500">Your AI can schedule meetings for you using this link</p>
-                  </div>
-                </div>
-              </motion.div>
-            </TabsContent>
-          </CardContent>
-          
-          <CardFooter className="flex flex-col sm:flex-row justify-between gap-3 border-t bg-muted/10 px-3 sm:px-6 py-4">
-            <div className="flex items-center text-xs sm:text-sm text-muted-foreground">
-              {saveStatus === 'idle' && (
-                <span className="flex h-2 w-2 rounded-full bg-green-500 animate-pulse mr-2 mt-0.5"></span>
-              )}
-              {saveStatus === 'saving' && (
-                <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
-              )}
-              {saveStatus === 'saved' && (
-                <Check className="mr-2 h-4 w-4 text-emerald-600" />
-              )}
-              {saveStatus === 'error' && (
-                <AlertCircle className="mr-2 h-4 w-4 text-red-600" />
-              )}
-              Changes saved automatically
-            </div>
-            <div className="flex gap-2 sm:gap-3 w-full sm:w-auto">
-              {mode === 'create' && activeSection === 'ai' && (
-                <Button
-                  type="submit"
-                  size="sm"
-                  className="bg-gradient-to-r from-emerald-600 to-green-500 text-white hover:from-emerald-700 hover:to-green-600 flex-1 sm:flex-none"
-                  disabled={saving}
-                >
-                  {saving ? (
-                    <>
-                      <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
-                      Saving...
-                    </>
-                  ) : 'Create AI'}
-                </Button>
-              )}
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="border-emerald-200 text-emerald-700 hover:bg-emerald-50 flex-1 sm:flex-none"
-                onClick={() => {
-                  if (activeSection === "ai") setActiveSection("company")
-                  else if (activeSection === "company") setActiveSection("contact") 
-                  else {
-  if (aiId) window.location.href = `/customize?aiId=${aiId}`;
-}
-                }}
-              >
-                {activeSection === "contact" ? "Customize AI" : "Next"}
-              </Button>
-            </div>
-          </CardFooter>
+                </CardContent>
+              </Card>
+            </motion.div>
+          </AnimatePresence>
         </form>
-      </Tabs>
-    </Card>
+      </div>
+    </div>
   )
 }

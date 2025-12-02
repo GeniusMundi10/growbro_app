@@ -8,12 +8,12 @@ import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Files as FilesIcon } from "lucide-react";
+import { Files as FilesIcon, Upload, Trash2, FileText, FileSpreadsheet, FileCode, File, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
 import HelpButton from "@/components/help-button";
 import ActionButtons from "@/components/action-buttons";
-import { Upload, Trash2 } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { motion, AnimatePresence } from "framer-motion";
 
-// Define the worker API endpoint for incremental file addition
 const WORKER_API_URL = process.env.NEXT_PUBLIC_WORKER_API_URL || "https://growbro-vectorstore-worker.fly.dev";
 
 export default function FilesForm() {
@@ -39,15 +39,21 @@ export default function FilesForm() {
     setLoading(false);
   }
 
+  const getFileIcon = (fileName: string) => {
+    const ext = fileName.split('.').pop()?.toLowerCase();
+    if (['doc', 'docx', 'txt', 'rtf', 'pdf'].includes(ext || '')) return <FileText className="h-6 w-6 text-blue-500" />;
+    if (['xls', 'xlsx', 'csv'].includes(ext || '')) return <FileSpreadsheet className="h-6 w-6 text-green-500" />;
+    if (['json', 'xml', 'js', 'ts', 'py'].includes(ext || '')) return <FileCode className="h-6 w-6 text-amber-500" />;
+    return <File className="h-6 w-6 text-slate-400" />;
+  };
+
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const filesList = e.target.files;
     if (!filesList || !aiId || !user?.id) return;
     setUploading(true);
-    
-    // Track files that were successfully uploaded to storage
+
     const uploadedFiles = [];
-    
-    // Step 1: Upload all files to storage first
+
     for (let i = 0; i < filesList.length; i++) {
       const file = filesList[i];
       const uploadResult = await uploadAIFileToStorage(aiId, file);
@@ -55,8 +61,7 @@ export default function FilesForm() {
         toast.error(`Failed to upload file: ${file.name}`);
         continue;
       }
-      
-      // Store file info for later DB insertion (after vectorstore processing)
+
       uploadedFiles.push({
         file,
         uploadResult,
@@ -68,68 +73,43 @@ export default function FilesForm() {
           file_size: file.size,
         }
       });
-      
+
       toast.success(`Uploaded to storage: ${file.name}`);
     }
-    
-    // Step 2: Process files with the vectorstore before adding to DB
+
     if (aiId && uploadedFiles.length > 0) {
       try {
-        // Show processing toast
         const processingToast = toast.loading("Processing files for your AI knowledge base...");
-        
-        // Extract just the URLs for the API call
         const uploadedFileUrls = uploadedFiles.map(f => f.uploadResult.url);
-        
+
         const response = await fetch(`${WORKER_API_URL}/add-files`, {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({
-            ai_id: aiId,
-            file_urls: uploadedFileUrls
-          })
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ai_id: aiId, file_urls: uploadedFileUrls })
         });
-        
+
         const result = await response.json();
-        
-        // Dismiss processing toast
         toast.dismiss(processingToast);
-        
+
         if (response.ok) {
-          // Step 3: Only NOW add the files to the ai_files table AFTER successful vectorstore processing
           let successCount = 0;
-          
           for (const uploadedFile of uploadedFiles) {
             const dbResult = await upsertAIFile(aiId, user.id, uploadedFile.fileInfo);
-            if (dbResult) {
-              successCount++;
-            } else {
-              toast.error(`Failed to save file info for: ${uploadedFile.file.name}`);
-            }
+            if (dbResult) successCount++;
+            else toast.error(`Failed to save file info for: ${uploadedFile.file.name}`);
           }
-          
-          // Show success message
-          toast.success(`Successfully processed ${result.analytics?.successfully_processed || 0} files and saved ${successCount} to database`);
-          // Refresh the file list
+          toast.success(`Successfully processed ${result.analytics?.successfully_processed || 0} files`);
           loadFiles();
         } else {
           toast.error(`Error processing files: ${result.message || 'Unknown error'}`);
-          
-          // Notify user that files were uploaded to storage but not processed
-          toast.error('Files were uploaded to storage but not added to the knowledge base');
         }
       } catch (error) {
         console.error('Error calling /add-files API:', error);
         toast.error('Failed to process files for AI knowledge base');
       }
     }
-    
-    // Reset file input
-    if (fileInputRef.current) {
-      fileInputRef.current.value = '';
-    }
+
+    if (fileInputRef.current) fileInputRef.current.value = '';
     setUploading(false);
   };
 
@@ -138,10 +118,9 @@ export default function FilesForm() {
     if (!aiId || !user?.id) return;
     const filesList = e.dataTransfer.files;
     setUploading(true);
-    
-    // Keep track of all uploaded file URLs to send to the /add-files endpoint
+
     const uploadedFileUrls = [];
-    
+
     for (let i = 0; i < filesList.length; i++) {
       const file = filesList[i];
       const uploadResult = await uploadAIFileToStorage(aiId, file);
@@ -160,33 +139,21 @@ export default function FilesForm() {
         toast.error(`Failed to save file info: ${file.name}`);
       } else {
         toast.success(`Uploaded: ${file.name}`);
-        // Add the URL to our list for vectorstore processing
         uploadedFileUrls.push(uploadResult.url);
       }
     }
-    
-    // Use the incremental /add-files endpoint instead of triggering a full rebuild
+
     if (aiId && uploadedFileUrls.length > 0) {
       try {
-        // Show processing toast
         const processingToast = toast.loading("Processing files for your AI knowledge base...");
-        
         const response = await fetch(`${WORKER_API_URL}/add-files`, {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({
-            ai_id: aiId,
-            file_urls: uploadedFileUrls
-          })
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ai_id: aiId, file_urls: uploadedFileUrls })
         });
-        
         const result = await response.json();
-        
-        // Dismiss processing toast
         toast.dismiss(processingToast);
-        
+
         if (result.status === "success") {
           toast.success(`Added ${result.added_count} file(s) to your knowledge base`);
         } else {
@@ -197,124 +164,210 @@ export default function FilesForm() {
         toast.error("Failed to process files. Please try again later.");
       }
     }
-    
+
     await loadFiles();
     setUploading(false);
   };
 
   const handleDelete = async (file: AIFile) => {
     setUploading(true);
-    
-    // First delete the file from storage and database
     const ok = await deleteAIFile(file.id, file.file_path);
     if (!ok) {
       toast.error("Failed to delete file from storage.");
       setUploading(false);
       return;
     }
-    
-    // Then call the /remove-files endpoint to update the vectorstore
+
     try {
       const response = await fetch(`${WORKER_API_URL}/remove-files`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          ai_id: aiId,
-          file_urls: [file.url] // Send the file URL to be removed from vectorstore
-        })
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ai_id: aiId, file_urls: [file.url] })
       });
-      
       const result = await response.json();
-      
+
       if (response.ok && result.status === 'success') {
-        toast.success(`File deleted and removed from AI knowledge base. ${result.deleted_count} chunks removed.`);
+        toast.success(`File deleted and removed from AI knowledge base.`);
       } else {
-        console.error("Error removing file from vectorstore:", result);
         toast.error("File deleted from storage but may still appear in AI responses.");
       }
-      
       await loadFiles();
     } catch (error) {
-      console.error("Error calling /remove-files endpoint:", error);
       toast.error("File deleted from storage but may still appear in AI responses.");
       await loadFiles();
     }
-    
     setUploading(false);
   };
 
   return (
-    <Card className="overflow-hidden border-none shadow-md">
-      <CardHeader className="bg-gradient-to-r from-emerald-900 to-green-800 text-white">
-        <CardTitle className="flex items-center text-2xl">
-          <FilesIcon className="mr-2 h-5 w-5" />
-          Upload Your Files
-        </CardTitle>
-        <CardDescription className="text-emerald-100">
-          Add documents that train your AI assistant. Changes and processing run automatically.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="p-6">
-        <div className="flex items-center justify-end mb-6">
-          <HelpButton />
+    <div className="space-y-8">
+      {/* Header */}
+      <div className="rounded-2xl bg-gradient-to-r from-emerald-900 to-green-800 p-8 text-white shadow-xl shadow-emerald-900/20 relative overflow-hidden">
+        <div className="absolute top-0 right-0 p-12 opacity-10">
+          <FilesIcon className="w-64 h-64 transform rotate-12 translate-x-12 -translate-y-12" />
         </div>
-        <div className="mb-6">
-          <p className="text-slate-600">
-            The files you add here will train your AI agent, so include as many as you possibly can about your business.
-            You can always come back and add more files whenever you want.
+        <div className="relative z-10">
+          <h1 className="text-3xl font-bold flex items-center gap-3">
+            <FilesIcon className="h-8 w-8 text-emerald-400" />
+            Knowledge Base
+          </h1>
+          <p className="mt-2 text-emerald-100 text-lg max-w-2xl">
+            Upload documents to train your AI. It will read and understand these files to answer customer questions accurately.
           </p>
         </div>
-        <div
-          className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center mb-8 min-h-[180px] flex flex-col items-center justify-center cursor-pointer hover:border-green-400 hover:bg-green-50/40"
-          onDrop={handleDrop}
-          onDragOver={e => e.preventDefault()}
-          onClick={() => fileInputRef.current?.click()}
-          style={{ background: uploading ? '#f3f4f6' : undefined }}
-        >
-          <Upload className="h-10 w-10 text-gray-400 mb-3" />
-          <p className="text-gray-600">Drag and drop or select files to train your AI</p>
-          <p className="text-xs text-gray-400 mt-1">Supported: DOC, TXT, XLS, PDF, etc. (max 5 at a time)</p>
-          <input
-            ref={fileInputRef}
-            type="file"
-            multiple
-            className="hidden"
-            onChange={handleFileChange}
-            accept=".doc,.docx,.txt,.xls,.xlsx,.pdf,.csv,.md,.rtf,.ppt,.pptx,.json,.xml"
-          />
-        </div>
-        {loading ? (
-          <div className="text-center text-gray-500">Loading files...</div>
-        ) : files.length === 0 ? (
-          <div className="text-center text-gray-400">No files uploaded yet.</div>
-        ) : (
-          <div className="mb-8">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {files.map((file) => (
-                <div key={file.id} className="flex items-center justify-between border rounded p-3 bg-gray-50">
-                  <div className="truncate max-w-[70%]">
-                    <a href={file.url} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline truncate">
-                      {file.file_name}
-                    </a>
-                    <div className="text-xs text-gray-500">{file.file_type || 'Unknown type'} • {(file.file_size ? (file.file_size/1024).toFixed(1) : '?')} KB</div>
-                  </div>
-                  <Button size="icon" variant="destructive" onClick={() => handleDelete(file)} disabled={uploading}>
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </div>
-              ))}
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        {/* Upload Area */}
+        <div className="lg:col-span-8 space-y-6">
+          <div
+            className={cn(
+              "relative group border-2 border-dashed rounded-2xl p-12 text-center transition-all duration-300 cursor-pointer overflow-hidden",
+              uploading
+                ? "border-emerald-500 bg-emerald-50/50"
+                : "border-slate-300 hover:border-emerald-500 hover:bg-emerald-50/30 bg-white/50"
+            )}
+            onDrop={handleDrop}
+            onDragOver={e => e.preventDefault()}
+            onClick={() => !uploading && fileInputRef.current?.click()}
+          >
+            <div className="relative z-10 flex flex-col items-center justify-center space-y-4">
+              <div className={cn(
+                "p-4 rounded-full transition-all duration-300",
+                uploading ? "bg-emerald-100 animate-pulse" : "bg-emerald-50 group-hover:bg-emerald-100"
+              )}>
+                {uploading ? (
+                  <Loader2 className="h-8 w-8 text-emerald-600 animate-spin" />
+                ) : (
+                  <Upload className="h-8 w-8 text-emerald-600" />
+                )}
+              </div>
+              <div>
+                <h3 className="text-lg font-semibold text-slate-700">
+                  {uploading ? "Processing files..." : "Click or drag files to upload"}
+                </h3>
+                <p className="text-sm text-slate-500 mt-1">
+                  Supports PDF, DOC, TXT, CSV, XLS (Max 10MB)
+                </p>
+              </div>
             </div>
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              multiple
+              className="hidden"
+              onChange={handleFileChange}
+              accept=".doc,.docx,.txt,.xls,.xlsx,.pdf,.csv,.md,.rtf,.ppt,.pptx,.json,.xml"
+              disabled={uploading}
+            />
           </div>
-        )}
-        <ActionButtons 
+
+          {/* File List */}
+          <div className="space-y-4">
+            <h3 className="text-lg font-semibold text-slate-800 flex items-center gap-2">
+              Uploaded Documents
+              <span className="text-sm font-normal text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">
+                {files.length}
+              </span>
+            </h3>
+
+            {loading ? (
+              <div className="space-y-3">
+                {[1, 2, 3].map(i => (
+                  <div key={i} className="h-16 bg-slate-100 rounded-xl animate-pulse" />
+                ))}
+              </div>
+            ) : files.length === 0 ? (
+              <div className="text-center py-12 bg-slate-50 rounded-2xl border border-dashed border-slate-200">
+                <FilesIcon className="h-12 w-12 text-slate-300 mx-auto mb-3" />
+                <p className="text-slate-500">No documents uploaded yet.</p>
+              </div>
+            ) : (
+              <div className="grid gap-3">
+                <AnimatePresence>
+                  {files.map((file) => (
+                    <motion.div
+                      key={file.id}
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, scale: 0.95 }}
+                      className="group flex items-center justify-between p-4 bg-white rounded-xl border border-slate-200 shadow-sm hover:shadow-md hover:border-emerald-200 transition-all"
+                    >
+                      <div className="flex items-center gap-4 overflow-hidden">
+                        <div className="p-2 bg-slate-50 rounded-lg group-hover:bg-emerald-50 transition-colors">
+                          {getFileIcon(file.file_name)}
+                        </div>
+                        <div className="min-w-0">
+                          <a
+                            href={file.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="font-medium text-slate-700 hover:text-emerald-600 truncate block transition-colors"
+                          >
+                            {file.file_name}
+                          </a>
+                          <div className="flex items-center gap-2 text-xs text-slate-500 mt-0.5">
+                            <span>{(file.file_size ? (file.file_size / 1024).toFixed(1) : '?')} KB</span>
+                            <span>•</span>
+                            <span className="flex items-center gap-1 text-emerald-600">
+                              <CheckCircle2 className="h-3 w-3" /> Processed
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => handleDelete(file)}
+                        disabled={uploading}
+                        className="text-slate-400 hover:text-red-500 hover:bg-red-50 opacity-0 group-hover:opacity-100 transition-all"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </motion.div>
+                  ))}
+                </AnimatePresence>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Sidebar Info */}
+        <div className="lg:col-span-4 space-y-6">
+          <div className="rounded-2xl bg-white border border-slate-200 p-6 shadow-sm">
+            <h3 className="font-semibold text-slate-800 mb-4 flex items-center gap-2">
+              <AlertCircle className="h-5 w-5 text-emerald-500" />
+              Best Practices
+            </h3>
+            <ul className="space-y-4 text-sm text-slate-600">
+              <li className="flex gap-3">
+                <span className="h-6 w-6 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center flex-shrink-0 text-xs font-bold">1</span>
+                <span>Upload clear, text-based documents (PDFs with selectable text are best).</span>
+              </li>
+              <li className="flex gap-3">
+                <span className="h-6 w-6 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center flex-shrink-0 text-xs font-bold">2</span>
+                <span>Include pricing lists, FAQs, and service descriptions.</span>
+              </li>
+              <li className="flex gap-3">
+                <span className="h-6 w-6 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center flex-shrink-0 text-xs font-bold">3</span>
+                <span>Avoid scanned images or handwritten notes as the AI cannot read them.</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex justify-end pt-4">
+        <ActionButtons
           showCustomize={true}
           onCustomize={() => {
             if (aiId) window.location.href = `/customize?aiId=${aiId}`;
           }}
-          showSave={false} saving={uploading} />
-      </CardContent>
-    </Card>
+          showSave={false} saving={uploading}
+        />
+      </div>
+    </div>
   );
 }
