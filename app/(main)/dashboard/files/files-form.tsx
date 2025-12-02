@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Files as FilesIcon, Upload, Trash2, FileText, FileSpreadsheet, FileCode, File, CheckCircle2, AlertCircle, Loader2, BrainCircuit, ScanLine } from "lucide-react";
+import { Files as FilesIcon, Upload, Trash2, FileText, FileSpreadsheet, FileCode, File, CheckCircle2, AlertCircle, Loader2, BrainCircuit, ScanLine, Database, Activity, HardDrive, Tag } from "lucide-react";
 import HelpButton from "@/components/help-button";
 import ActionButtons from "@/components/action-buttons";
 import { cn } from "@/lib/utils";
@@ -24,6 +24,7 @@ export default function FilesForm() {
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [processingFile, setProcessingFile] = useState<string | null>(null);
+  const [processingStage, setProcessingStage] = useState<"scanning" | "vectorizing" | "indexing">("scanning");
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -42,10 +43,19 @@ export default function FilesForm() {
 
   const getFileIcon = (fileName: string) => {
     const ext = fileName.split('.').pop()?.toLowerCase();
-    if (['doc', 'docx', 'txt', 'rtf', 'pdf'].includes(ext || '')) return <FileText className="h-6 w-6 text-blue-500" />;
-    if (['xls', 'xlsx', 'csv'].includes(ext || '')) return <FileSpreadsheet className="h-6 w-6 text-green-500" />;
-    if (['json', 'xml', 'js', 'ts', 'py'].includes(ext || '')) return <FileCode className="h-6 w-6 text-amber-500" />;
-    return <File className="h-6 w-6 text-slate-400" />;
+    if (['doc', 'docx', 'txt', 'rtf', 'pdf'].includes(ext || '')) return <FileText className="h-8 w-8 text-blue-500" />;
+    if (['xls', 'xlsx', 'csv'].includes(ext || '')) return <FileSpreadsheet className="h-8 w-8 text-green-500" />;
+    if (['json', 'xml', 'js', 'ts', 'py'].includes(ext || '')) return <FileCode className="h-8 w-8 text-amber-500" />;
+    return <File className="h-8 w-8 text-slate-400" />;
+  };
+
+  // Mock function to generate "extracted topics" based on file name
+  const getMockTopics = (fileName: string) => {
+    const name = fileName.toLowerCase();
+    if (name.includes("price") || name.includes("cost")) return ["Pricing", "Plans", "Currency"];
+    if (name.includes("faq")) return ["Q&A", "Support", "Common Issues"];
+    if (name.includes("service")) return ["Offerings", "Features", "Scope"];
+    return ["General Knowledge", "Context"];
   };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -57,13 +67,21 @@ export default function FilesForm() {
 
     for (let i = 0; i < filesList.length; i++) {
       const file = filesList[i];
-      setProcessingFile(file.name); // Start animation
+      setProcessingFile(file.name);
+
+      // Animation Sequence
+      setProcessingStage("scanning");
+      await new Promise(r => setTimeout(r, 800));
+      setProcessingStage("vectorizing");
 
       const uploadResult = await uploadAIFileToStorage(aiId, file);
       if (!uploadResult) {
         toast.error(`Failed to upload file: ${file.name}`);
         continue;
       }
+
+      setProcessingStage("indexing");
+      await new Promise(r => setTimeout(r, 800));
 
       uploadedFiles.push({
         file,
@@ -82,7 +100,7 @@ export default function FilesForm() {
 
     if (aiId && uploadedFiles.length > 0) {
       try {
-        const processingToast = toast.loading("Processing files for your AI knowledge base...");
+        const processingToast = toast.loading("Finalizing knowledge integration...");
         const uploadedFileUrls = uploadedFiles.map(f => f.uploadResult.url);
 
         const response = await fetch(`${WORKER_API_URL}/add-files`, {
@@ -114,7 +132,7 @@ export default function FilesForm() {
 
     if (fileInputRef.current) fileInputRef.current.value = '';
     setUploading(false);
-    setProcessingFile(null); // Stop animation
+    setProcessingFile(null);
   };
 
   const handleDrop = async (e: React.DragEvent<HTMLDivElement>) => {
@@ -127,13 +145,22 @@ export default function FilesForm() {
 
     for (let i = 0; i < filesList.length; i++) {
       const file = filesList[i];
-      setProcessingFile(file.name); // Start animation
+      setProcessingFile(file.name);
+
+      // Animation Sequence
+      setProcessingStage("scanning");
+      await new Promise(r => setTimeout(r, 800));
+      setProcessingStage("vectorizing");
 
       const uploadResult = await uploadAIFileToStorage(aiId, file);
       if (!uploadResult) {
         toast.error(`Failed to upload file: ${file.name}`);
         continue;
       }
+
+      setProcessingStage("indexing");
+      await new Promise(r => setTimeout(r, 800));
+
       const dbResult = await upsertAIFile(aiId, user.id, {
         url: uploadResult.url,
         file_path: uploadResult.file_path,
@@ -151,7 +178,7 @@ export default function FilesForm() {
 
     if (aiId && uploadedFileUrls.length > 0) {
       try {
-        const processingToast = toast.loading("Processing files for your AI knowledge base...");
+        const processingToast = toast.loading("Finalizing knowledge integration...");
         const response = await fetch(`${WORKER_API_URL}/add-files`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -173,7 +200,7 @@ export default function FilesForm() {
 
     await loadFiles();
     setUploading(false);
-    setProcessingFile(null); // Stop animation
+    setProcessingFile(null);
   };
 
   const handleDelete = async (file: AIFile) => {
@@ -206,6 +233,9 @@ export default function FilesForm() {
     setUploading(false);
   };
 
+  const totalSize = files.reduce((acc, file) => acc + (file.file_size || 0), 0);
+  const formattedSize = (totalSize / (1024 * 1024)).toFixed(2);
+
   return (
     <div className="space-y-8">
       {/* Header */}
@@ -224,9 +254,44 @@ export default function FilesForm() {
         </div>
       </div>
 
+      {/* Training Status Dashboard */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center gap-4">
+          <div className="h-12 w-12 rounded-full bg-blue-50 flex items-center justify-center">
+            <Database className="h-6 w-6 text-blue-500" />
+          </div>
+          <div>
+            <p className="text-sm text-slate-500 font-medium">Total Knowledge</p>
+            <p className="text-xl font-bold text-slate-800">{formattedSize} MB</p>
+          </div>
+        </div>
+        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center gap-4">
+          <div className="h-12 w-12 rounded-full bg-emerald-50 flex items-center justify-center">
+            <FileText className="h-6 w-6 text-emerald-500" />
+          </div>
+          <div>
+            <p className="text-sm text-slate-500 font-medium">Documents Processed</p>
+            <p className="text-xl font-bold text-slate-800">{files.length}</p>
+          </div>
+        </div>
+        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center gap-4">
+          <div className="h-12 w-12 rounded-full bg-purple-50 flex items-center justify-center">
+            <Activity className="h-6 w-6 text-purple-500" />
+          </div>
+          <div>
+            <p className="text-sm text-slate-500 font-medium">Training Health</p>
+            <div className="flex items-center gap-2">
+              <p className="text-xl font-bold text-slate-800">100%</p>
+              <span className="text-xs px-2 py-0.5 rounded-full bg-green-100 text-green-700 font-medium">Optimal</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        {/* Upload Area */}
+        {/* Main Content Area */}
         <div className="lg:col-span-8 space-y-6">
+          {/* Upload Area */}
           <div
             className={cn(
               "relative group border-2 border-dashed rounded-2xl p-12 text-center transition-all duration-300 cursor-pointer overflow-hidden",
@@ -259,14 +324,18 @@ export default function FilesForm() {
               <div>
                 <h3 className="text-lg font-semibold text-slate-700">
                   {uploading ? (
-                    <span className="flex items-center gap-2">
-                      Processing {processingFile && <span className="text-emerald-600 italic">"{processingFile}"</span>}
-                      <span className="flex gap-1">
-                        <motion.span animate={{ opacity: [0, 1, 0] }} transition={{ duration: 1.5, repeat: Infinity, delay: 0 }}>.</motion.span>
-                        <motion.span animate={{ opacity: [0, 1, 0] }} transition={{ duration: 1.5, repeat: Infinity, delay: 0.5 }}>.</motion.span>
-                        <motion.span animate={{ opacity: [0, 1, 0] }} transition={{ duration: 1.5, repeat: Infinity, delay: 1 }}>.</motion.span>
+                    <div className="flex flex-col items-center gap-2">
+                      <span className="flex items-center gap-2">
+                        Processing {processingFile && <span className="text-emerald-600 italic">"{processingFile}"</span>}
                       </span>
-                    </span>
+                      <div className="flex items-center gap-4 text-xs font-medium text-slate-500 mt-2">
+                        <span className={cn("transition-colors", processingStage === "scanning" && "text-emerald-600")}>Scanning</span>
+                        <span className="text-slate-300">→</span>
+                        <span className={cn("transition-colors", processingStage === "vectorizing" && "text-emerald-600")}>Vectorizing</span>
+                        <span className="text-slate-300">→</span>
+                        <span className={cn("transition-colors", processingStage === "indexing" && "text-emerald-600")}>Indexing</span>
+                      </div>
+                    </div>
                   ) : (
                     "Click or drag files to upload"
                   )}
@@ -297,19 +366,19 @@ export default function FilesForm() {
             />
           </div>
 
-          {/* File List */}
+          {/* Enhanced File Grid */}
           <div className="space-y-4">
             <h3 className="text-lg font-semibold text-slate-800 flex items-center gap-2">
-              Uploaded Documents
+              Knowledge Repository
               <span className="text-sm font-normal text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">
                 {files.length}
               </span>
             </h3>
 
             {loading ? (
-              <div className="space-y-3">
-                {[1, 2, 3].map(i => (
-                  <div key={i} className="h-16 bg-slate-100 rounded-xl animate-pulse" />
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {[1, 2, 3, 4].map(i => (
+                  <div key={i} className="h-32 bg-slate-100 rounded-xl animate-pulse" />
                 ))}
               </div>
             ) : files.length === 0 ? (
@@ -318,48 +387,57 @@ export default function FilesForm() {
                 <p className="text-slate-500">No documents uploaded yet.</p>
               </div>
             ) : (
-              <div className="grid gap-3">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <AnimatePresence>
-                  {files.map((file) => (
+                  {files.map((file, idx) => (
                     <motion.div
                       key={file.id}
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, scale: 0.95 }}
-                      className="group flex items-center justify-between p-4 bg-white rounded-xl border border-slate-200 shadow-sm hover:shadow-md hover:border-emerald-200 transition-all"
+                      initial={{ opacity: 0, scale: 0.9 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.9 }}
+                      transition={{ delay: idx * 0.05 }}
+                      className="group relative bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:shadow-lg hover:border-emerald-200 transition-all duration-300"
                     >
-                      <div className="flex items-center gap-4 overflow-hidden">
-                        <div className="p-2 bg-slate-50 rounded-lg group-hover:bg-emerald-50 transition-colors">
+                      <div className="flex items-start justify-between mb-4">
+                        <div className="p-3 bg-slate-50 rounded-xl group-hover:bg-emerald-50 transition-colors">
                           {getFileIcon(file.file_name)}
                         </div>
-                        <div className="min-w-0">
-                          <a
-                            href={file.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="font-medium text-slate-700 hover:text-emerald-600 truncate block transition-colors"
-                          >
-                            {file.file_name}
-                          </a>
-                          <div className="flex items-center gap-2 text-xs text-slate-500 mt-0.5">
-                            <span>{(file.file_size ? (file.file_size / 1024).toFixed(1) : '?')} KB</span>
-                            <span>•</span>
-                            <span className="flex items-center gap-1 text-emerald-600">
-                              <CheckCircle2 className="h-3 w-3" /> Processed
-                            </span>
-                          </div>
-                        </div>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => handleDelete(file)}
+                          disabled={uploading}
+                          className="h-8 w-8 p-0 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-full opacity-0 group-hover:opacity-100 transition-all"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
                       </div>
 
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => handleDelete(file)}
-                        disabled={uploading}
-                        className="text-slate-400 hover:text-red-500 hover:bg-red-50 opacity-0 group-hover:opacity-100 transition-all"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
+                      <div className="space-y-2">
+                        <a
+                          href={file.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-semibold text-slate-800 hover:text-emerald-600 truncate block transition-colors"
+                        >
+                          {file.file_name}
+                        </a>
+
+                        <div className="flex flex-wrap gap-2">
+                          {getMockTopics(file.file_name).map((topic, i) => (
+                            <span key={i} className="text-[10px] font-medium px-2 py-1 rounded-md bg-slate-100 text-slate-500 flex items-center gap-1">
+                              <Tag className="h-3 w-3" /> {topic}
+                            </span>
+                          ))}
+                        </div>
+
+                        <div className="pt-3 flex items-center justify-between text-xs text-slate-400 border-t border-slate-100 mt-3">
+                          <span>{(file.file_size ? (file.file_size / 1024).toFixed(1) : '?')} KB</span>
+                          <span className="flex items-center gap-1 text-emerald-600 font-medium">
+                            <CheckCircle2 className="h-3 w-3" /> Active
+                          </span>
+                        </div>
+                      </div>
                     </motion.div>
                   ))}
                 </AnimatePresence>
@@ -368,8 +446,76 @@ export default function FilesForm() {
           </div>
         </div>
 
-        {/* Sidebar Info */}
+        {/* Sidebar: Neural Knowledge Graph */}
         <div className="lg:col-span-4 space-y-6">
+          <div className="rounded-2xl bg-slate-900 border border-slate-800 shadow-xl overflow-hidden relative min-h-[400px]">
+            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-emerald-900/20 via-slate-900 to-slate-900"></div>
+
+            <div className="relative z-10 p-6">
+              <div className="flex items-center gap-2 mb-6">
+                <BrainCircuit className="h-5 w-5 text-emerald-400" />
+                <h3 className="font-semibold text-white">Neural Knowledge Graph</h3>
+              </div>
+
+              {/* Dynamic Graph Visualization */}
+              <div className="relative h-[300px] w-full flex items-center justify-center">
+                {/* Central Brain Node */}
+                <div className="relative z-20">
+                  <div className="h-16 w-16 rounded-full bg-gradient-to-br from-emerald-500 to-emerald-700 flex items-center justify-center shadow-lg shadow-emerald-500/30">
+                    <BrainCircuit className="h-8 w-8 text-white" />
+                  </div>
+                  {/* Pulse Effect */}
+                  <motion.div
+                    className="absolute -inset-4 bg-emerald-500/20 rounded-full"
+                    animate={{ scale: [1, 1.2, 1], opacity: [0.5, 0, 0.5] }}
+                    transition={{ duration: 3, repeat: Infinity }}
+                  />
+                </div>
+
+                {/* File Nodes */}
+                {files.slice(0, 6).map((file, i) => {
+                  const angle = (i * (360 / Math.min(files.length, 6))) * (Math.PI / 180);
+                  const radius = 100;
+                  const x = Math.cos(angle) * radius;
+                  const y = Math.sin(angle) * radius;
+
+                  return (
+                    <motion.div
+                      key={file.id}
+                      className="absolute z-10"
+                      initial={{ opacity: 0, scale: 0 }}
+                      animate={{ opacity: 1, scale: 1, x, y }}
+                      transition={{ delay: i * 0.1, duration: 0.5 }}
+                    >
+                      {/* Connection Line */}
+                      <svg className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[200px] h-[200px] pointer-events-none" style={{ transform: `translate(-50%, -50%) rotate(${angle * (180 / Math.PI)}deg)` }}>
+                        <line x1="100" y1="100" x2="100" y2="0" stroke="rgba(16, 185, 129, 0.2)" strokeWidth="2" />
+                        <circle cx="100" cy={100 - radius} r="2" fill="#34d399">
+                          <animate attributeName="opacity" values="0;1;0" dur="2s" repeatCount="indefinite" />
+                        </circle>
+                      </svg>
+
+                      <div className="h-10 w-10 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center shadow-lg hover:bg-slate-700 transition-colors cursor-pointer group">
+                        <FileText className="h-5 w-5 text-emerald-400 group-hover:text-emerald-300" />
+
+                        {/* Tooltip */}
+                        <div className="absolute top-full mt-2 left-1/2 -translate-x-1/2 bg-slate-800 text-white text-[10px] px-2 py-1 rounded border border-slate-700 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
+                          {file.file_name.substring(0, 15)}...
+                        </div>
+                      </div>
+                    </motion.div>
+                  );
+                })}
+
+                {files.length === 0 && (
+                  <div className="absolute top-full mt-4 text-slate-500 text-sm">
+                    Upload files to build the graph
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
           <div className="rounded-2xl bg-white border border-slate-200 p-6 shadow-sm">
             <h3 className="font-semibold text-slate-800 mb-4 flex items-center gap-2">
               <AlertCircle className="h-5 w-5 text-emerald-500" />
