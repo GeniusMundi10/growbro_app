@@ -8,7 +8,7 @@ import { toast } from "sonner"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
-import { Plus, Globe, Trash2, ExternalLink, Sparkles, Pencil } from "lucide-react"
+import { Plus, Globe, Trash2, ExternalLink, Sparkles, Pencil, Network, Share2 } from "lucide-react"
 import HelpButton from "@/components/help-button"
 import ActionButtons from "@/components/action-buttons"
 import { motion, AnimatePresence } from "framer-motion"
@@ -247,6 +247,8 @@ export default function WebsitesForm() {
     );
   }
 
+  const activeWebsitesCount = websites.filter(w => w.url && w.url.trim()).length;
+
   return (
     <div className="space-y-8">
       {/* Header */}
@@ -356,9 +358,65 @@ export default function WebsitesForm() {
 
         {/* Sidebar Info */}
         <div className="lg:col-span-4 space-y-6">
+          {/* Network Visualization Card */}
+          <div className="rounded-2xl bg-white border border-slate-200 shadow-xl overflow-hidden">
+            <div className="bg-slate-100 p-3 border-b border-slate-200 flex items-center gap-2">
+              <Network className="h-4 w-4 text-emerald-500" />
+              <span className="text-xs font-medium text-slate-500">Knowledge Network</span>
+            </div>
+            <div className="p-6 bg-slate-900 relative min-h-[200px] flex items-center justify-center overflow-hidden">
+              {/* Central Node */}
+              <div className="relative z-10">
+                <div className="h-12 w-12 rounded-full bg-emerald-500 flex items-center justify-center shadow-lg shadow-emerald-500/50">
+                  <Sparkles className="h-6 w-6 text-white" />
+                </div>
+                <div className="absolute -inset-4 bg-emerald-500/20 rounded-full animate-pulse"></div>
+              </div>
+
+              {/* Connected Nodes */}
+              {activeWebsitesCount > 0 ? (
+                <>
+                  {[...Array(Math.min(activeWebsitesCount, 5))].map((_, i) => (
+                    <motion.div
+                      key={i}
+                      className="absolute"
+                      initial={{ opacity: 0, scale: 0 }}
+                      animate={{
+                        opacity: 1,
+                        scale: 1,
+                        x: Math.cos(i * (360 / Math.min(activeWebsitesCount, 5)) * (Math.PI / 180)) * 60,
+                        y: Math.sin(i * (360 / Math.min(activeWebsitesCount, 5)) * (Math.PI / 180)) * 60
+                      }}
+                      transition={{ delay: i * 0.1, duration: 0.5 }}
+                    >
+                      <div className="h-3 w-3 rounded-full bg-blue-400 shadow-lg shadow-blue-400/50" />
+                      <motion.div
+                        className="absolute top-1/2 left-1/2 h-[1px] bg-blue-400/30 origin-left"
+                        style={{
+                          width: '60px',
+                          transform: `rotate(${180 + (i * (360 / Math.min(activeWebsitesCount, 5)))}deg) translateX(0px)`
+                        }}
+                      />
+                    </motion.div>
+                  ))}
+                  <div className="absolute bottom-4 text-xs text-slate-400 font-medium">
+                    {activeWebsitesCount} Active Source{activeWebsitesCount !== 1 ? 's' : ''}
+                  </div>
+                </>
+              ) : (
+                <div className="absolute text-center">
+                  <p className="text-xs text-slate-500 mt-16">Add URLs to build the network</p>
+                </div>
+              )}
+
+              {/* Background Grid */}
+              <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.05)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.05)_1px,transparent_1px)] bg-[size:20px_20px]"></div>
+            </div>
+          </div>
+
           <div className="rounded-2xl bg-white border border-slate-200 p-6 shadow-sm">
             <div className="flex items-center gap-2 mb-4">
-              <Sparkles className="h-5 w-5 text-emerald-500" />
+              <Share2 className="h-5 w-5 text-emerald-500" />
               <h3 className="font-semibold text-slate-800">What to Add?</h3>
             </div>
             <p className="text-sm text-slate-600 mb-4">

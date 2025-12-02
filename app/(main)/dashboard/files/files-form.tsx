@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Files as FilesIcon, Upload, Trash2, FileText, FileSpreadsheet, FileCode, File, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
+import { Files as FilesIcon, Upload, Trash2, FileText, FileSpreadsheet, FileCode, File, CheckCircle2, AlertCircle, Loader2, BrainCircuit, ScanLine } from "lucide-react";
 import HelpButton from "@/components/help-button";
 import ActionButtons from "@/components/action-buttons";
 import { cn } from "@/lib/utils";
@@ -23,6 +23,7 @@ export default function FilesForm() {
   const [files, setFiles] = useState<AIFile[]>([]);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
+  const [processingFile, setProcessingFile] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -56,6 +57,8 @@ export default function FilesForm() {
 
     for (let i = 0; i < filesList.length; i++) {
       const file = filesList[i];
+      setProcessingFile(file.name); // Start animation
+
       const uploadResult = await uploadAIFileToStorage(aiId, file);
       if (!uploadResult) {
         toast.error(`Failed to upload file: ${file.name}`);
@@ -111,6 +114,7 @@ export default function FilesForm() {
 
     if (fileInputRef.current) fileInputRef.current.value = '';
     setUploading(false);
+    setProcessingFile(null); // Stop animation
   };
 
   const handleDrop = async (e: React.DragEvent<HTMLDivElement>) => {
@@ -123,6 +127,8 @@ export default function FilesForm() {
 
     for (let i = 0; i < filesList.length; i++) {
       const file = filesList[i];
+      setProcessingFile(file.name); // Start animation
+
       const uploadResult = await uploadAIFileToStorage(aiId, file);
       if (!uploadResult) {
         toast.error(`Failed to upload file: ${file.name}`);
@@ -167,6 +173,7 @@ export default function FilesForm() {
 
     await loadFiles();
     setUploading(false);
+    setProcessingFile(null); // Stop animation
   };
 
   const handleDelete = async (file: AIFile) => {
@@ -234,23 +241,50 @@ export default function FilesForm() {
             <div className="relative z-10 flex flex-col items-center justify-center space-y-4">
               <div className={cn(
                 "p-4 rounded-full transition-all duration-300",
-                uploading ? "bg-emerald-100 animate-pulse" : "bg-emerald-50 group-hover:bg-emerald-100"
+                uploading ? "bg-emerald-100" : "bg-emerald-50 group-hover:bg-emerald-100"
               )}>
                 {uploading ? (
-                  <Loader2 className="h-8 w-8 text-emerald-600 animate-spin" />
+                  <div className="relative">
+                    <BrainCircuit className="h-8 w-8 text-emerald-600 animate-pulse" />
+                    <motion.div
+                      className="absolute inset-0 border-2 border-emerald-400 rounded-full"
+                      animate={{ scale: [1, 1.5, 1], opacity: [1, 0, 1] }}
+                      transition={{ duration: 2, repeat: Infinity }}
+                    />
+                  </div>
                 ) : (
                   <Upload className="h-8 w-8 text-emerald-600" />
                 )}
               </div>
               <div>
                 <h3 className="text-lg font-semibold text-slate-700">
-                  {uploading ? "Processing files..." : "Click or drag files to upload"}
+                  {uploading ? (
+                    <span className="flex items-center gap-2">
+                      Processing {processingFile && <span className="text-emerald-600 italic">"{processingFile}"</span>}
+                      <span className="flex gap-1">
+                        <motion.span animate={{ opacity: [0, 1, 0] }} transition={{ duration: 1.5, repeat: Infinity, delay: 0 }}>.</motion.span>
+                        <motion.span animate={{ opacity: [0, 1, 0] }} transition={{ duration: 1.5, repeat: Infinity, delay: 0.5 }}>.</motion.span>
+                        <motion.span animate={{ opacity: [0, 1, 0] }} transition={{ duration: 1.5, repeat: Infinity, delay: 1 }}>.</motion.span>
+                      </span>
+                    </span>
+                  ) : (
+                    "Click or drag files to upload"
+                  )}
                 </h3>
                 <p className="text-sm text-slate-500 mt-1">
                   Supports PDF, DOC, TXT, CSV, XLS (Max 10MB)
                 </p>
               </div>
             </div>
+
+            {/* Scanning Effect Overlay */}
+            {uploading && (
+              <motion.div
+                className="absolute inset-0 bg-gradient-to-b from-transparent via-emerald-500/10 to-transparent h-1/2 w-full pointer-events-none"
+                animate={{ top: ["-50%", "150%"] }}
+                transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
+              />
+            )}
 
             <input
               ref={fileInputRef}

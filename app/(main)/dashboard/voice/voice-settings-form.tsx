@@ -11,8 +11,9 @@ import { Label } from "@/components/ui/label"
 import HelpButton from "@/components/help-button"
 import ActionButtons from "@/components/action-buttons"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
-import { Mic, Volume2, Globe, User, Check, Play } from "lucide-react"
+import { Mic, Volume2, Globe, User, Check, Play, Pause } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { motion } from "framer-motion"
 
 export default function VoiceSettingsForm() {
   const searchParams = useSearchParams();
@@ -26,6 +27,7 @@ export default function VoiceSettingsForm() {
   const [voiceId, setVoiceId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(false);
 
   useEffect(() => {
     if (aiId) {
@@ -83,6 +85,13 @@ export default function VoiceSettingsForm() {
       toast.error("Failed to save voice settings");
     }
     setSaving(false);
+  };
+
+  const togglePreview = () => {
+    setIsPlaying(!isPlaying);
+    if (!isPlaying) {
+      setTimeout(() => setIsPlaying(false), 4000); // Stop after 4s
+    }
   };
 
   if (loading) {
@@ -244,20 +253,46 @@ export default function VoiceSettingsForm() {
               <Play className="h-5 w-5 text-emerald-400" />
               <h3 className="font-semibold">Preview Voice</h3>
             </div>
+
             <div className="bg-white/10 rounded-xl p-4 backdrop-blur-sm mb-4">
-              <div className="flex items-center gap-3 mb-2">
-                <div className="h-8 w-8 rounded-full bg-emerald-500 flex items-center justify-center">
-                  <Play className="h-4 w-4 text-white ml-0.5" />
+              <div className="flex items-center gap-3 mb-3">
+                <button
+                  onClick={togglePreview}
+                  className="h-10 w-10 rounded-full bg-emerald-500 hover:bg-emerald-400 flex items-center justify-center transition-colors"
+                >
+                  {isPlaying ? (
+                    <Pause className="h-5 w-5 text-white" />
+                  ) : (
+                    <Play className="h-5 w-5 text-white ml-0.5" />
+                  )}
+                </button>
+
+                {/* Waveform Animation */}
+                <div className="flex-1 h-8 flex items-center gap-1">
+                  {[...Array(12)].map((_, i) => (
+                    <motion.div
+                      key={i}
+                      className="w-1 bg-emerald-400 rounded-full"
+                      animate={{
+                        height: isPlaying ? [8, 24, 12, 32, 16, 8] : 4,
+                        opacity: isPlaying ? 1 : 0.3
+                      }}
+                      transition={{
+                        duration: 0.8,
+                        repeat: Infinity,
+                        delay: i * 0.05,
+                        ease: "easeInOut"
+                      }}
+                    />
+                  ))}
                 </div>
-                <div className="h-1 flex-1 bg-white/20 rounded-full overflow-hidden">
-                  <div className="h-full w-1/3 bg-emerald-500 rounded-full" />
-                </div>
-                <span className="text-xs font-mono text-emerald-300">0:04</span>
               </div>
+
               <p className="text-sm text-slate-300 italic">
                 "Hello! How can I help you grow your business today?"
               </p>
             </div>
+
             <p className="text-xs text-slate-400 text-center">
               This is a sample preview. Actual voice may vary slightly based on browser support.
             </p>

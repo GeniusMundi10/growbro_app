@@ -5,13 +5,14 @@ import { useSearchParams } from "next/navigation"
 import { Switch } from "@/components/ui/switch"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
-import { AlertTriangle, SlidersHorizontal, User, Mail, Phone, Info } from "lucide-react"
+import { AlertTriangle, SlidersHorizontal, User, Mail, Phone, Info, ArrowRight, MessageSquare, Database } from "lucide-react"
 import HelpButton from "@/components/help-button"
 import ActionButtons from "@/components/action-buttons"
 import { useUser } from "@/context/UserContext"
 import { getLeadCapture, createLeadCapture, updateLeadCapture } from "@/lib/supabase"
 import { toast } from "sonner"
 import { cn } from "@/lib/utils"
+import { motion, AnimatePresence } from "framer-motion"
 
 export default function LeadCaptureForm() {
   const searchParams = useSearchParams();
@@ -244,6 +245,97 @@ export default function LeadCaptureForm() {
         </div>
 
         <div className="lg:col-span-4 space-y-6">
+          {/* Flow Visualizer */}
+          <div className="rounded-2xl bg-white border border-slate-200 p-6 shadow-sm overflow-hidden">
+            <div className="flex items-center gap-2 mb-6">
+              <Database className="h-5 w-5 text-emerald-500" />
+              <h3 className="font-semibold text-slate-800">Lead Collection Flow</h3>
+            </div>
+
+            <div className="relative flex flex-col items-center space-y-4">
+              {/* Start Node */}
+              <div className="flex flex-col items-center">
+                <div className="h-12 w-12 rounded-full bg-slate-100 flex items-center justify-center border-2 border-slate-200">
+                  <User className="h-6 w-6 text-slate-400" />
+                </div>
+                <span className="text-xs font-medium text-slate-500 mt-2">Visitor</span>
+              </div>
+
+              <div className="h-6 w-0.5 bg-slate-200" />
+
+              {/* Chat Node */}
+              <div className="flex flex-col items-center">
+                <div className="h-12 w-12 rounded-full bg-emerald-100 flex items-center justify-center border-2 border-emerald-200">
+                  <MessageSquare className="h-6 w-6 text-emerald-600" />
+                </div>
+                <span className="text-xs font-medium text-emerald-600 mt-2">Chat</span>
+              </div>
+
+              {/* Dynamic Nodes */}
+              <AnimatePresence>
+                {(captureSettings.name || captureSettings.email || captureSettings.phone) && (
+                  <motion.div
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: 24, opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    className="w-0.5 bg-emerald-200"
+                  />
+                )}
+
+                {captureSettings.name && (
+                  <motion.div
+                    initial={{ scale: 0, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    exit={{ scale: 0, opacity: 0 }}
+                    className="flex flex-col items-center"
+                  >
+                    <div className="px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-xs font-medium text-emerald-700 flex items-center gap-2">
+                      <User className="h-3 w-3" /> Ask Name
+                    </div>
+                    {(captureSettings.email || captureSettings.phone) && <div className="h-4 w-0.5 bg-emerald-200 mt-2" />}
+                  </motion.div>
+                )}
+
+                {captureSettings.email && (
+                  <motion.div
+                    initial={{ scale: 0, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    exit={{ scale: 0, opacity: 0 }}
+                    className="flex flex-col items-center"
+                  >
+                    <div className="px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-xs font-medium text-emerald-700 flex items-center gap-2">
+                      <Mail className="h-3 w-3" /> Ask Email
+                    </div>
+                    {captureSettings.phone && <div className="h-4 w-0.5 bg-emerald-200 mt-2" />}
+                  </motion.div>
+                )}
+
+                {captureSettings.phone && (
+                  <motion.div
+                    initial={{ scale: 0, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    exit={{ scale: 0, opacity: 0 }}
+                    className="flex flex-col items-center"
+                  >
+                    <div className="px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-xs font-medium text-emerald-700 flex items-center gap-2">
+                      <Phone className="h-3 w-3" /> Ask Phone
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              <div className="h-6 w-0.5 bg-slate-200" />
+
+              {/* End Node */}
+              <div className="flex flex-col items-center">
+                <div className="h-12 w-12 rounded-full bg-slate-900 flex items-center justify-center border-2 border-slate-800 shadow-lg">
+                  <Database className="h-6 w-6 text-white" />
+                </div>
+                <span className="text-xs font-medium text-slate-700 mt-2">CRM</span>
+              </div>
+            </div>
+          </div>
+
           <div className="rounded-2xl bg-amber-50 border border-amber-100 p-6 shadow-sm">
             <div className="flex items-start gap-3">
               <AlertTriangle className="h-5 w-5 text-amber-600 mt-0.5 flex-shrink-0" />
@@ -255,16 +347,6 @@ export default function LeadCaptureForm() {
                 </p>
               </div>
             </div>
-          </div>
-
-          <div className="rounded-2xl bg-white border border-slate-200 p-6 shadow-sm">
-            <div className="flex items-center gap-2 mb-4">
-              <Info className="h-5 w-5 text-emerald-500" />
-              <h3 className="font-semibold text-slate-800">How it works</h3>
-            </div>
-            <p className="text-sm text-slate-600 leading-relaxed">
-              Your AI will naturally weave these questions into the conversation. It won't feel like a form—it will feel like a helpful assistant getting to know the customer.
-            </p>
           </div>
         </div>
       </div>

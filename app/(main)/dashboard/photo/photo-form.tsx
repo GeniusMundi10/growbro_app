@@ -13,7 +13,7 @@ import {
 } from "@/lib/supabase";
 import { toast } from "sonner";
 import HelpButton from "@/components/help-button";
-import { Upload, Trash2, Image as ImageIcon, Check, Loader2 } from "lucide-react";
+import { Upload, Trash2, Image as ImageIcon, Check, Loader2, MessageSquare } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import ActionButtons from "@/components/action-buttons";
 import { cn } from "@/lib/utils";
@@ -97,6 +97,8 @@ export default function PhotoForm() {
       toast.error("Failed to select photo.");
     }
   };
+
+  const selectedPhotoUrl = photos.find(p => p.id === selectedPhotoId)?.url;
 
   if (loading) {
     return (
@@ -223,6 +225,38 @@ export default function PhotoForm() {
         </div>
 
         <div className="lg:col-span-4 space-y-6">
+          {/* Avatar Context Preview */}
+          <div className="rounded-2xl bg-white border border-slate-200 shadow-xl overflow-hidden">
+            <div className="bg-slate-100 p-3 border-b border-slate-200 flex items-center gap-2">
+              <span className="text-xs font-medium text-slate-500">Live Preview</span>
+            </div>
+            <div className="p-6 bg-slate-50 flex flex-col items-center justify-center min-h-[200px]">
+              {selectedPhotoUrl ? (
+                <div className="flex gap-4 w-full max-w-[280px]">
+                  <div className="relative">
+                    <div className="h-12 w-12 rounded-full overflow-hidden border-2 border-white shadow-md flex-shrink-0">
+                      <img src={selectedPhotoUrl} alt="Avatar" className="w-full h-full object-cover" />
+                    </div>
+                    <div className="absolute bottom-0 right-0 h-3 w-3 bg-green-500 border-2 border-white rounded-full"></div>
+                  </div>
+                  <div className="space-y-1 flex-1">
+                    <div className="bg-white p-3 rounded-2xl rounded-tl-none shadow-sm border border-slate-100 text-sm text-slate-600">
+                      Hello! I'm your new AI assistant. I look great, don't I?
+                    </div>
+                    <span className="text-xs text-slate-400 ml-1">Just now</span>
+                  </div>
+                </div>
+              ) : (
+                <div className="text-center text-slate-400">
+                  <div className="h-16 w-16 bg-slate-200 rounded-full mx-auto mb-3 flex items-center justify-center">
+                    <ImageIcon className="h-8 w-8 text-slate-300" />
+                  </div>
+                  <p className="text-sm">Select a photo to see preview</p>
+                </div>
+              )}
+            </div>
+          </div>
+
           <div className="rounded-2xl bg-white border border-slate-200 p-6 shadow-sm">
             <h3 className="font-semibold text-slate-800 mb-4">Why it matters</h3>
             <p className="text-sm text-slate-600 leading-relaxed mb-4">

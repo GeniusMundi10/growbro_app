@@ -7,7 +7,7 @@ import { getAIGreetings, upsertAIGreetings, deleteAIGreetingByLabel, AIGreeting 
 import { toast } from "sonner"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
-import { Plus, Trash2, MessageSquareHeart, Sparkles, MessageCircle } from "lucide-react"
+import { Plus, Trash2, MessageSquareHeart, Sparkles, MessageCircle, Bot } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import HelpButton from "@/components/help-button"
 import ActionButtons from "@/components/action-buttons"
@@ -38,12 +38,43 @@ export default function GreetingsForm() {
   const [saving, setSaving] = useState(false);
   const firstRenderRef = useRef(true);
 
+  // Preview State
+  const [previewIndex, setPreviewIndex] = useState(0);
+  const [isTyping, setIsTyping] = useState(false);
+  const [showGreeting, setShowGreeting] = useState(false);
+
   useEffect(() => {
     if (aiId && user?.id) {
       loadGreetings();
     }
     // eslint-disable-next-line
   }, [aiId, user?.id]);
+
+  // Preview Loop
+  useEffect(() => {
+    if (loading || greetings.length === 0) return;
+
+    const runPreviewCycle = () => {
+      setIsTyping(true);
+      setShowGreeting(false);
+
+      // Typing for 1.5s
+      setTimeout(() => {
+        setIsTyping(false);
+        setShowGreeting(true);
+
+        // Show message for 3s then switch
+        setTimeout(() => {
+          setPreviewIndex((prev) => (prev + 1) % greetings.length);
+          // Small pause before next cycle
+          setTimeout(runPreviewCycle, 1000);
+        }, 4000);
+      }, 1500);
+    };
+
+    const timer = setTimeout(runPreviewCycle, 1000);
+    return () => clearTimeout(timer);
+  }, [loading, greetings.length]); // Re-run if greetings list changes length (not content to avoid jitter)
 
   async function loadGreetings() {
     setLoading(true);
@@ -147,6 +178,8 @@ export default function GreetingsForm() {
     );
   }
 
+  const currentPreviewGreeting = greetings[previewIndex] || greetings[0];
+
   return (
     <div className="space-y-8">
       {/* Header */}
@@ -234,6 +267,65 @@ export default function GreetingsForm() {
 
         {/* Right Column: Preview/Tips */}
         <div className="lg:col-span-4 space-y-6">
+          {/* Chat Preview Card */}
+          <div className="rounded-2xl bg-white border border-slate-200 shadow-xl overflow-hidden">
+            <div className="bg-slate-100 p-3 border-b border-slate-200 flex items-center gap-2">
+              <div className="h-3 w-3 rounded-full bg-red-400" />
+              <div className="h-3 w-3 rounded-full bg-amber-400" />
+              <div className="h-3 w-3 rounded-full bg-green-400" />
+              <span className="ml-2 text-xs font-medium text-slate-500">Live Preview</span>
+            </div>
+            <div className="p-4 bg-slate-50 min-h-[200px] flex flex-col justify-end">
+              <div className="flex gap-3">
+                <div className="h-8 w-8 rounded-full bg-emerald-600 flex items-center justify-center flex-shrink-0 shadow-sm">
+                  <Bot className="h-4 w-4 text-white" />
+                </div>
+                <div className="space-y-1 max-w-[85%]">
+                  <p className="text-xs text-slate-400 ml-1">AI Assistant</p>
+
+                  <AnimatePresence mode="wait">
+                    {isTyping ? (
+                      <motion.div
+                        key="typing"
+                        initial={{ opacity: 0, scale: 0.9 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.9 }}
+                        className="bg-white p-3 rounded-2xl rounded-tl-none shadow-sm border border-slate-100 w-16"
+                      >
+                        <div className="flex gap-1">
+                          <motion.div
+                            className="h-2 w-2 bg-slate-400 rounded-full"
+                            animate={{ y: [0, -5, 0] }}
+                            transition={{ duration: 0.6, repeat: Infinity, delay: 0 }}
+                          />
+                          <motion.div
+                            className="h-2 w-2 bg-slate-400 rounded-full"
+                            animate={{ y: [0, -5, 0] }}
+                            transition={{ duration: 0.6, repeat: Infinity, delay: 0.2 }}
+                          />
+                          <motion.div
+                            className="h-2 w-2 bg-slate-400 rounded-full"
+                            animate={{ y: [0, -5, 0] }}
+                            transition={{ duration: 0.6, repeat: Infinity, delay: 0.4 }}
+                          />
+                        </div>
+                      </motion.div>
+                    ) : showGreeting ? (
+                      <motion.div
+                        key="message"
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        className="bg-white p-3 rounded-2xl rounded-tl-none shadow-sm border border-slate-100 text-sm text-slate-700"
+                      >
+                        {currentPreviewGreeting?.message || "Hello! How can I help you?"}
+                      </motion.div>
+                    ) : null}
+                  </AnimatePresence>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <div className="rounded-2xl bg-gradient-to-br from-slate-900 to-slate-800 p-6 text-white shadow-xl">
             <div className="flex items-center gap-2 mb-4">
               <Sparkles className="h-5 w-5 text-amber-400" />

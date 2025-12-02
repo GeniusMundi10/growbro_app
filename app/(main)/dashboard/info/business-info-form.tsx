@@ -11,7 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
-import { AlertCircle, Check, RefreshCw, Info, Building2, Phone, Bot, ArrowRight, Sparkles } from "lucide-react"
+import { AlertCircle, Check, RefreshCw, Info, Building2, Phone, Bot, ArrowRight, Sparkles, MessageSquare, User } from "lucide-react"
 import { getBusinessInfo, createBusinessInfo, updateBusinessInfo, countUserAIs, getPlanAILimit } from "@/lib/supabase"
 import { triggerVectorstoreCreation } from "@/lib/vectorstore"
 import type { BusinessInfo } from "@/lib/supabase"
@@ -273,7 +273,7 @@ export default function BusinessInfoForm({ aiId, initialData, mode, userId, onSa
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
       {/* Sidebar Navigation */}
-      <div className="lg:col-span-3 space-y-2">
+      <div className="lg:col-span-3 space-y-4">
         <div className="rounded-2xl bg-white/60 backdrop-blur-xl border border-white/50 p-2 shadow-lg shadow-emerald-900/5">
           {Object.entries(formSections).map(([key, { label, icon: Icon }]) => (
             <button
@@ -319,6 +319,50 @@ export default function BusinessInfoForm({ aiId, initialData, mode, userId, onSa
                 <span className="text-red-600 font-medium">Save failed</span>
               </>
             )}
+          </div>
+        </div>
+
+        {/* Live Identity Preview - Sticky on Desktop */}
+        <div className="hidden lg:block sticky top-6">
+          <div className="rounded-2xl bg-white border border-slate-200 shadow-xl shadow-emerald-900/5 overflow-hidden">
+            <div className="bg-gradient-to-r from-emerald-900 to-green-800 p-4 text-white">
+              <div className="flex items-center gap-2 text-sm font-medium opacity-90">
+                <Sparkles className="h-4 w-4" />
+                Live Identity Preview
+              </div>
+            </div>
+            <div className="p-6 space-y-6">
+              <div className="flex flex-col items-center text-center">
+                <div className="h-20 w-20 rounded-full bg-emerald-100 flex items-center justify-center mb-4 border-4 border-white shadow-lg">
+                  <Bot className="h-10 w-10 text-emerald-600" />
+                </div>
+                <h3 className="text-xl font-bold text-slate-800">
+                  {businessInfo.ai_name || "Your Assistant"}
+                </h3>
+                <p className="text-sm text-emerald-600 font-medium mt-1">
+                  {businessInfo.company_name || "Your Company"}
+                </p>
+                <Badge variant="outline" className="mt-3 border-emerald-200 bg-emerald-50 text-emerald-700">
+                  {businessInfo.agent_type?.replace("-", " ") || "Assistant"}
+                </Badge>
+              </div>
+
+              <div className="bg-slate-50 rounded-xl p-4 border border-slate-100">
+                <div className="flex gap-3">
+                  <div className="h-8 w-8 rounded-full bg-emerald-100 flex-shrink-0 flex items-center justify-center">
+                    <Bot className="h-4 w-4 text-emerald-600" />
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-xs font-semibold text-slate-500">
+                      {businessInfo.ai_name || "Assistant"}
+                    </p>
+                    <div className="bg-white p-3 rounded-tr-xl rounded-b-xl shadow-sm text-sm text-slate-600">
+                      Hello! I'm {businessInfo.ai_name || "your assistant"}. How can I help you learn more about {businessInfo.company_name || "us"} today?
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
