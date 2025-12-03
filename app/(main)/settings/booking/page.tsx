@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useUser } from "@/context/UserContext";
+import { cn } from "@/lib/utils";
 import Header from "@/components/header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,8 +13,10 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { Settings, Layers, ClipboardList, Clock, Save, Plus, Trash2, Workflow, Sparkles } from "lucide-react";
+import { Settings, Layers, ClipboardList, Clock, Save, Plus, Trash2, Workflow, Sparkles, Calendar, Box, Ticket, Globe, MessageCircle, Phone, Mail, Edit2, X } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { TemplateSelector } from "@/components/agent-workflows/TemplateSelector";
+import { WorkflowVisualizer } from "@/components/agent-workflows/WorkflowVisualizer";
 
 interface BusinessHoursDay {
   open: string;
@@ -313,6 +316,8 @@ export default function AgentWorkflowsPage() {
   });
   const [formOptionsInput, setFormOptionsInput] = useState("");
   const [templateSelectorOpen, setTemplateSelectorOpen] = useState(false);
+  const [isCreateServiceOpen, setIsCreateServiceOpen] = useState(false);
+  const [isCreateFieldOpen, setIsCreateFieldOpen] = useState(false);
 
   const rawLabels = bookingConfig?.labels;
   const labels = {
@@ -676,17 +681,24 @@ export default function AgentWorkflowsPage() {
               </TabsTrigger>
             </TabsList>
 
-            <TabsContent value="general">
+            <TabsContent value="general" className="space-y-6">
+              <WorkflowVisualizer />
+
               <Card>
                 <CardHeader>
                   <CardTitle>Platform Configuration</CardTitle>
                   <CardDescription>Control global booking behaviour and labels</CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-4 sm:space-y-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <Label className="text-base font-semibold">Enable Booking System</Label>
-                      <p className="text-sm text-gray-500">Allow customers to submit bookings across supported channels</p>
+                <CardContent className="space-y-6">
+                  <div className="flex items-center justify-between p-4 bg-slate-50 rounded-lg border border-slate-100">
+                    <div className="flex items-center gap-3">
+                      <div className="h-10 w-10 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center">
+                        <Globe className="h-5 w-5" />
+                      </div>
+                      <div>
+                        <Label className="text-base font-semibold">Enable Booking System</Label>
+                        <p className="text-sm text-gray-500">Allow customers to submit bookings across supported channels</p>
+                      </div>
                     </div>
                     <Switch
                       checked={bookingConfig.enabled}
@@ -695,46 +707,52 @@ export default function AgentWorkflowsPage() {
                   </div>
 
                   {/* Template Selector Section */}
-                  <div className="p-4 bg-gradient-to-br from-blue-50 to-indigo-50 rounded-lg border-2 border-dashed border-blue-300">
+                  <div className="p-6 bg-gradient-to-br from-indigo-50 to-purple-50 rounded-xl border border-indigo-100">
                     <div className="flex items-start justify-between gap-4">
                       <div className="flex-1">
                         <div className="flex items-center gap-2 mb-2">
-                          <Sparkles className="h-5 w-5 text-blue-600" />
-                          <h3 className="text-lg font-semibold text-gray-900">Quick Start with Templates</h3>
+                          <Sparkles className="h-5 w-5 text-indigo-600" />
+                          <h3 className="text-lg font-semibold text-indigo-900">Quick Start with Templates</h3>
                         </div>
-                        <p className="text-sm text-gray-600 mb-3">
-                          Choose from industry-specific templates with pre-configured services, forms, and settings.
-                          You can customize everything after applying a template.
+                        <p className="text-sm text-indigo-700/80 mb-4 max-w-xl">
+                          Don't start from scratch. Choose from our industry-specific templates to instantly configure your services, forms, and settings.
                         </p>
                         <Button
                           onClick={() => setTemplateSelectorOpen(true)}
-                          variant="outline"
-                          className="border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-white"
+                          className="bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm"
                         >
                           <Sparkles className="h-4 w-4 mr-2" />
                           Browse Templates
                         </Button>
                       </div>
+                      <div className="hidden sm:block text-6xl opacity-20 select-none">
+                        🚀
+                      </div>
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 gap-3 sm:gap-4">
+                  <div className="grid grid-cols-1 gap-6">
                     <div>
-                      <Label>Industry Type</Label>
+                      <Label className="mb-2 block">Industry Type</Label>
                       <Input
                         placeholder="e.g. healthcare"
                         value={bookingConfig.industry_type}
                         onChange={(event) => setBookingConfig((prev) => ({ ...prev, industry_type: event.target.value }))}
+                        className="max-w-md"
                       />
+                      <p className="text-xs text-gray-500 mt-1">Used to optimize AI responses for your specific field.</p>
                     </div>
 
-                    <div className="space-y-4">
-                      <h3 className="text-lg font-semibold">Labels</h3>
-                      <p className="text-sm text-gray-600">Customize the text labels used in the booking interface.</p>
+                    <div className="space-y-4 pt-4 border-t border-gray-100">
+                      <div className="flex items-center gap-2">
+                        <Edit2 className="h-4 w-4 text-gray-500" />
+                        <h3 className="text-lg font-semibold">Interface Labels</h3>
+                      </div>
+                      <p className="text-sm text-gray-600">Customize how the booking interface appears to your customers and agents.</p>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-                        <div>
-                          <Label htmlFor="label-preset">Label Preset</Label>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div className="space-y-3 p-4 bg-gray-50 rounded-lg border border-gray-200">
+                          <Label htmlFor="label-preset" className="text-gray-700 font-medium">Load a Preset</Label>
                           <Select
                             value={LABEL_OPTIONS.find(opt => opt.dashboard_title === bookingConfig.labels.dashboard_title && opt.scheduled_tab === bookingConfig.labels.scheduled_tab && opt.request_tab === bookingConfig.labels.request_tab)?.value || "custom"}
                             onValueChange={(value) => {
@@ -755,7 +773,7 @@ export default function AgentWorkflowsPage() {
                               }
                             }}
                           >
-                            <SelectTrigger>
+                            <SelectTrigger className="bg-white">
                               <SelectValue placeholder="Select a label preset" />
                             </SelectTrigger>
                             <SelectContent>
@@ -767,46 +785,51 @@ export default function AgentWorkflowsPage() {
                             </SelectContent>
                           </Select>
                         </div>
-                      </div>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-                        <div>
-                          <Label htmlFor="dashboard-title">Dashboard Title</Label>
-                          <Input
-                            id="dashboard-title"
-                            value={bookingConfig.labels.dashboard_title}
-                            onChange={(e) => setBookingConfig(prev => ({
-                              ...prev,
-                              labels: { ...prev.labels, dashboard_title: e.target.value }
-                            }))}
-                            placeholder="e.g., Patient Bookings"
-                          />
-                        </div>
-
-                        <div>
-                          <Label htmlFor="scheduled-tab">Scheduled Tab Label</Label>
-                          <Input
-                            id="scheduled-tab"
-                            value={bookingConfig.labels.scheduled_tab}
-                            onChange={(e) => setBookingConfig(prev => ({
-                              ...prev,
-                              labels: { ...prev.labels, scheduled_tab: e.target.value }
-                            }))}
-                            placeholder="e.g., Appointments"
-                          />
-                        </div>
-
-                        <div>
-                          <Label htmlFor="request-tab">Request Tab Label</Label>
-                          <Input
-                            id="request-tab"
-                            value={bookingConfig.labels.request_tab}
-                            onChange={(e) => setBookingConfig(prev => ({
-                              ...prev,
-                              labels: { ...prev.labels, request_tab: e.target.value }
-                            }))}
-                            placeholder="e.g., Consultations"
-                          />
+                        <div className="space-y-4">
+                          <div className="grid grid-cols-1 gap-4">
+                            <div>
+                              <Label htmlFor="dashboard-title" className="text-xs text-gray-500 uppercase tracking-wide">Dashboard Title</Label>
+                              <Input
+                                id="dashboard-title"
+                                value={bookingConfig.labels.dashboard_title}
+                                onChange={(e) => setBookingConfig(prev => ({
+                                  ...prev,
+                                  labels: { ...prev.labels, dashboard_title: e.target.value }
+                                }))}
+                                placeholder="e.g., Patient Bookings"
+                                className="mt-1"
+                              />
+                            </div>
+                            <div className="grid grid-cols-2 gap-4">
+                              <div>
+                                <Label htmlFor="scheduled-tab" className="text-xs text-gray-500 uppercase tracking-wide">Scheduled Tab</Label>
+                                <Input
+                                  id="scheduled-tab"
+                                  value={bookingConfig.labels.scheduled_tab}
+                                  onChange={(e) => setBookingConfig(prev => ({
+                                    ...prev,
+                                    labels: { ...prev.labels, scheduled_tab: e.target.value }
+                                  }))}
+                                  placeholder="e.g., Appointments"
+                                  className="mt-1"
+                                />
+                              </div>
+                              <div>
+                                <Label htmlFor="request-tab" className="text-xs text-gray-500 uppercase tracking-wide">Request Tab</Label>
+                                <Input
+                                  id="request-tab"
+                                  value={bookingConfig.labels.request_tab}
+                                  onChange={(e) => setBookingConfig(prev => ({
+                                    ...prev,
+                                    labels: { ...prev.labels, request_tab: e.target.value }
+                                  }))}
+                                  placeholder="e.g., Consultations"
+                                  className="mt-1"
+                                />
+                              </div>
+                            </div>
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -815,536 +838,617 @@ export default function AgentWorkflowsPage() {
               </Card>
             </TabsContent>
 
-            <TabsContent value="services">
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Create Service</CardTitle>
-                    <CardDescription>Services define what customers can schedule or request</CardDescription>
-                  </CardHeader>
-                  <CardContent className="space-y-3 sm:space-y-4">
-                    <div>
-                      <Label>Name</Label>
-                      <Input
-                        placeholder="Example: Consultation"
-                        value={newService.name}
-                        onChange={(event) => setNewService((prev) => ({ ...prev, name: event.target.value }))}
-                      />
+            <TabsContent value="services" className="space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <h3 className="text-lg font-semibold text-gray-900">Service Configuration</h3>
+                  <p className="text-sm text-gray-500">Define the services your AI agent can offer to customers.</p>
+                </div>
+                <Dialog open={isCreateServiceOpen} onOpenChange={setIsCreateServiceOpen}>
+                  <DialogTrigger asChild>
+                    <Button className="bg-blue-600 hover:bg-blue-700 shadow-sm">
+                      <Plus className="h-4 w-4 mr-2" />
+                      Create New Service
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent className="sm:max-w-[600px]">
+                    <DialogHeader>
+                      <DialogTitle>Create New Service</DialogTitle>
+                      <DialogDescription>
+                        Configure a new service flow for your customers.
+                      </DialogDescription>
+                    </DialogHeader>
+                    <div className="space-y-6 py-4">
+                      <div className="space-y-2">
+                        <Label>Service Name</Label>
+                        <Input
+                          placeholder="e.g., General Consultation"
+                          value={newService.name}
+                          onChange={(e) => setNewService(prev => ({ ...prev, name: e.target.value }))}
+                        />
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label>Description</Label>
+                        <Textarea
+                          placeholder="Briefly describe this service..."
+                          value={newService.description}
+                          onChange={(e) => setNewService(prev => ({ ...prev, description: e.target.value }))}
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <Label>Workflow Type</Label>
+                          <Select
+                            value={newService.booking_type}
+                            onValueChange={(value: WorkflowType) => setNewService(prev => ({ ...prev, booking_type: value, workflow_type: value }))}
+                          >
+                            <SelectTrigger>
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {WORKFLOW_OPTIONS.map(opt => (
+                                <SelectItem key={opt.value} value={opt.value}>
+                                  <span className="flex items-center gap-2">
+                                    {opt.value === 'appointment' && <Calendar className="h-4 w-4" />}
+                                    {opt.value === 'on_demand' && <Box className="h-4 w-4" />}
+                                    {opt.value === 'event' && <Ticket className="h-4 w-4" />}
+                                    {opt.label}
+                                  </span>
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Duration (min)</Label>
+                          <Input
+                            type="number"
+                            step={5}
+                            min={5}
+                            value={newService.duration_minutes || ''}
+                            onChange={(e) => setNewService(prev => ({ ...prev, duration_minutes: parseInt(e.target.value) || undefined }))}
+                          />
+                        </div>
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label>Allowed Channels</Label>
+                        <div className="flex flex-wrap gap-2">
+                          {SERVICE_CHANNELS.map(channel => (
+                            <Button
+                              key={channel}
+                              type="button"
+                              variant={newService.channels.includes(channel) ? "default" : "outline"}
+                              size="sm"
+                              onClick={() => toggleDraftServiceChannel(channel)}
+                              className="capitalize"
+                            >
+                              {channel === 'web' && <Globe className="h-3 w-3 mr-1.5" />}
+                              {channel === 'whatsapp' && <MessageCircle className="h-3 w-3 mr-1.5" />}
+                              {channel === 'phone' && <Phone className="h-3 w-3 mr-1.5" />}
+                              {channel === 'email' && <Mail className="h-3 w-3 mr-1.5" />}
+                              {channel}
+                            </Button>
+                          ))}
+                        </div>
+                      </div>
                     </div>
-                    <div>
-                      <Label>Description</Label>
-                      <Textarea
-                        rows={3}
-                        placeholder="Optional description"
-                        value={newService.description}
-                        onChange={(event) => setNewService((prev) => ({ ...prev, description: event.target.value }))}
-                      />
-                    </div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div>
-                        <Label>Booking Type</Label>
-                        <Select
-                          value={newService.booking_type}
-                          onValueChange={(value: WorkflowType) => setNewService((prev) => ({ ...prev, booking_type: value, workflow_type: value }))}
-                        >
-                          <SelectTrigger>
-                            <SelectValue placeholder="Choose booking type" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {WORKFLOW_OPTIONS.map((option) => (
-                              <SelectItem key={option.value} value={option.value}>
-                                {option.label}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <div className="mt-2 p-2.5 sm:p-3 bg-gradient-to-br from-blue-50 to-indigo-50 rounded-lg border border-blue-200">
-                          <div className="flex items-start gap-2">
-                            <div className="text-xl sm:text-2xl flex-shrink-0">
-                              {newService.booking_type === 'appointment' && '📅'}
-                              {newService.booking_type === 'on_demand' && '📦'}
-                              {newService.booking_type === 'event' && '🎟️'}
+                    <DialogFooter>
+                      <Button variant="outline" onClick={() => setIsCreateServiceOpen(false)}>Cancel</Button>
+                      <Button onClick={() => { handleAddService(); setIsCreateServiceOpen(false); }}>Create Service</Button>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
+              </div>
+
+              {bookingConfig.services.length === 0 ? (
+                <div className="text-center py-12 bg-white rounded-xl border-2 border-dashed border-gray-200">
+                  <div className="h-12 w-12 bg-blue-50 text-blue-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <Layers className="h-6 w-6" />
+                  </div>
+                  <h3 className="text-lg font-medium text-gray-900">No services configured</h3>
+                  <p className="text-gray-500 mt-1 max-w-sm mx-auto">
+                    Create your first service to start accepting bookings and requests from your customers.
+                  </p>
+                  <Button
+                    className="mt-6"
+                    variant="outline"
+                    onClick={() => setIsCreateServiceOpen(true)}
+                  >
+                    <Plus className="h-4 w-4 mr-2" />
+                    Create Service
+                  </Button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 gap-4">
+                  {bookingConfig.services.map((service) => (
+                    <Card key={service.key} className="group hover:shadow-md transition-shadow border-gray-200">
+                      <CardHeader className="pb-3">
+                        <div className="flex items-start justify-between gap-4">
+                          <div className="flex items-center gap-3">
+                            <div className={cn(
+                              "h-10 w-10 rounded-lg flex items-center justify-center",
+                              service.booking_type === 'appointment' ? "bg-purple-100 text-purple-600" :
+                                service.booking_type === 'on_demand' ? "bg-orange-100 text-orange-600" :
+                                  "bg-blue-100 text-blue-600"
+                            )}>
+                              {service.booking_type === 'appointment' && <Calendar className="h-5 w-5" />}
+                              {service.booking_type === 'on_demand' && <Box className="h-5 w-5" />}
+                              {(!service.booking_type || service.booking_type === 'event') && <Ticket className="h-5 w-5" />}
                             </div>
-                            <div className="flex-1 min-w-0">
-                              <p className="text-xs sm:text-sm font-semibold text-gray-900">
-                                {WORKFLOW_OPTIONS.find(o => o.value === newService.booking_type)?.label}
-                              </p>
-                              <p className="text-[10px] sm:text-xs text-gray-700 mt-0.5 sm:mt-1">
-                                {WORKFLOW_OPTIONS.find(o => o.value === newService.booking_type)?.description}
-                              </p>
-                              <p className="text-[10px] sm:text-xs text-gray-600 mt-1 sm:mt-1.5 italic">
-                                💡 Examples: {WORKFLOW_OPTIONS.find(o => o.value === newService.booking_type)?.examples}
-                              </p>
+                            <div>
+                              <CardTitle className="text-base font-semibold flex items-center gap-2">
+                                {service.name}
+                                {!service.active && (
+                                  <Badge variant="secondary" className="text-xs font-normal">Inactive</Badge>
+                                )}
+                              </CardTitle>
+                              <CardDescription className="line-clamp-1">
+                                {WORKFLOW_OPTIONS.find(o => o.value === (service.booking_type || service.workflow_type))?.label}
+                              </CardDescription>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Switch
+                              checked={service.active}
+                              onCheckedChange={(checked) => updateService(service.key, { active: checked })}
+                            />
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="text-gray-400 hover:text-red-600"
+                              onClick={() => handleRemoveService(service.key)}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </div>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                          <div className="space-y-4">
+                            <div className="space-y-2">
+                              <Label className="text-xs font-medium text-gray-500 uppercase tracking-wider">Basic Info</Label>
+                              <Input
+                                value={service.name}
+                                onChange={(e) => updateService(service.key, { name: e.target.value })}
+                                className="font-medium"
+                              />
+                              <Textarea
+                                value={service.description}
+                                onChange={(e) => updateService(service.key, { description: e.target.value })}
+                                placeholder="Service description..."
+                                rows={2}
+                                className="resize-none"
+                              />
+                            </div>
+                          </div>
+                          <div className="space-y-4">
+                            <div className="space-y-2">
+                              <Label className="text-xs font-medium text-gray-500 uppercase tracking-wider">Configuration</Label>
+                              <div className="grid grid-cols-2 gap-3">
+                                <div>
+                                  <Label className="text-xs text-gray-400 mb-1.5 block">Type</Label>
+                                  <Select
+                                    value={service.booking_type || service.workflow_type}
+                                    onValueChange={(value: WorkflowType) => updateService(service.key, { booking_type: value, workflow_type: value })}
+                                  >
+                                    <SelectTrigger className="h-9">
+                                      <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      {WORKFLOW_OPTIONS.map(opt => (
+                                        <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+                                      ))}
+                                    </SelectContent>
+                                  </Select>
+                                </div>
+                                <div>
+                                  <Label className="text-xs text-gray-400 mb-1.5 block">Duration (min)</Label>
+                                  <Input
+                                    type="number"
+                                    className="h-9"
+                                    value={service.duration_minutes || ''}
+                                    onChange={(e) => updateService(service.key, { duration_minutes: parseInt(e.target.value) || undefined })}
+                                  />
+                                </div>
+                              </div>
+                            </div>
+                            <div className="space-y-2">
+                              <Label className="text-xs font-medium text-gray-500 uppercase tracking-wider">Channels</Label>
+                              <div className="flex flex-wrap gap-2">
+                                {SERVICE_CHANNELS.map(channel => (
+                                  <Button
+                                    key={channel}
+                                    type="button"
+                                    variant={service.channels.includes(channel) ? "secondary" : "ghost"}
+                                    size="sm"
+                                    onClick={() => toggleServiceChannel(service.key, channel)}
+                                    className={cn(
+                                      "h-7 text-xs capitalize",
+                                      service.channels.includes(channel) ? "bg-blue-50 text-blue-700 hover:bg-blue-100" : "text-gray-500 border border-gray-200"
+                                    )}
+                                  >
+                                    {channel}
+                                  </Button>
+                                ))}
+                              </div>
                             </div>
                           </div>
                         </div>
-                      </div>
-                      <div>
-                        <Label>Default Duration</Label>
-                        <Input
-                          type="number"
-                          min={5}
-                          step={5}
-                          value={newService.duration_minutes ?? ""}
-                          onChange={(event) =>
-                            setNewService((prev) => ({
-                              ...prev,
-                              duration_minutes: event.target.value ? Number(event.target.value) : undefined,
-                            }))
-                          }
-                          placeholder="Optional"
-                        />
-                      </div>
-                    </div>
-                    <div className="space-y-2">
-                      <Label>Channels</Label>
-                      <div className="flex flex-wrap gap-2">
-                        {SERVICE_CHANNELS.map((channel) => (
-                          <Button
-                            key={channel}
-                            type="button"
-                            size="sm"
-                            variant={getServiceBadgeVariant(newService.channels.includes(channel))}
-                            onClick={() => toggleDraftServiceChannel(channel)}
-                          >
-                            {channel}
-                          </Button>
-                        ))}
-                      </div>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <Switch
-                          checked={newService.active}
-                          onCheckedChange={(checked) => setNewService((prev) => ({ ...prev, active: checked }))}
-                        />
-                        <Label className="text-sm">Active</Label>
-                      </div>
-                      <Button onClick={handleAddService} className="bg-blue-600 hover:bg-blue-700">
-                        <Plus className="h-4 w-4 mr-1" />
-                        Add Service
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Configured Services</CardTitle>
-                    <CardDescription>Update workflow types, channels, and metadata</CardDescription>
-                  </CardHeader>
-                  <CardContent className="space-y-3 sm:space-y-4">
-                    {bookingConfig.services.length === 0 && (
-                      <div className="rounded-lg border border-dashed border-gray-300 p-6 text-center text-sm text-gray-500">
-                        No services configured yet.
-                      </div>
-                    )}
-
-                    {bookingConfig.services.map((service) => (
-                      <Card key={service.key} className="border shadow-sm">
-                        <CardContent className="pt-6 space-y-4">
-                          <div className="flex justify-between items-start gap-4">
-                            <div className="space-y-2 flex-1">
-                              <Input
-                                value={service.name}
-                                onChange={(event) => updateService(service.key, { name: event.target.value })}
-                              />
-                              <Textarea
-                                rows={3}
-                                placeholder="Service description"
-                                value={service.description}
-                                onChange={(event) => updateService(service.key, { description: event.target.value })}
-                              />
-                            </div>
-                            <Button variant="ghost" size="icon" onClick={() => handleRemoveService(service.key)}>
-                              <Trash2 className="h-4 w-4 text-red-500" />
-                            </Button>
-                          </div>
-
-                          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                            <div>
-                              <Label className="text-xs text-gray-500">Workflow</Label>
-                              <Select
-                                value={service.booking_type || service.workflow_type}
-                                onValueChange={(value: WorkflowType) => updateService(service.key, { booking_type: value, workflow_type: value })}
-                              >
-                                <SelectTrigger>
-                                  <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  {WORKFLOW_OPTIONS.map((option) => (
-                                    <SelectItem key={option.value} value={option.value}>
-                                      {option.label}
-                                    </SelectItem>
-                                  ))}
-                                </SelectContent>
-                              </Select>
-                            </div>
-                            <div>
-                              <Label className="text-xs text-gray-500">Duration (minutes)</Label>
-                              <Input
-                                type="number"
-                                min={5}
-                                step={5}
-                                value={service.duration_minutes ?? ""}
-                                onChange={(event) =>
-                                  updateService(service.key, {
-                                    duration_minutes: event.target.value ? Number(event.target.value) : undefined,
-                                  })
-                                }
-                              />
-                            </div>
-                            <div className="flex items-center justify-between">
-                              <div>
-                                <Label className="text-xs text-gray-500">Status</Label>
-                                <Badge variant={service.active ? "default" : "secondary"} className="mt-1">
-                                  {service.active ? "Active" : "Inactive"}
-                                </Badge>
-                              </div>
-                              <Switch
-                                checked={service.active}
-                                onCheckedChange={(checked) => updateService(service.key, { active: checked })}
-                              />
-                            </div>
-                          </div>
-
-                          <div className="space-y-2">
-                            <Label className="text-xs text-gray-500">Channels</Label>
-                            <div className="flex flex-wrap gap-2">
-                              {SERVICE_CHANNELS.map((channel) => (
-                                <Button
-                                  key={channel}
-                                  type="button"
-                                  size="sm"
-                                  variant={getServiceBadgeVariant(service.channels.includes(channel))}
-                                  onClick={() => toggleServiceChannel(service.key, channel)}
-                                >
-                                  {channel}
-                                </Button>
-                              ))}
-                            </div>
-                          </div>
-                        </CardContent>
-                      </Card>
-                    ))}
-                  </CardContent>
-                </Card>
-              </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              )}
             </TabsContent>
 
-            <TabsContent value="forms">
-              <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Create Form Field</CardTitle>
-                    <CardDescription>Attach fields to services for questionnaires</CardDescription>
-                  </CardHeader>
-                  <CardContent className="space-y-3 sm:space-y-4">
-                    <div>
-                      <Label>Field Label</Label>
-                      <Input
-                        placeholder="Example: Patient Name"
-                        value={formDraft.label}
-                        onChange={(event) => setFormDraft((prev) => ({ ...prev, label: event.target.value }))}
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div>
-                        <Label>Field Type</Label>
-                        <Select
-                          value={formDraft.type}
-                          onValueChange={(value: FormFieldType) => {
-                            setFormDraft((prev) => ({
-                              ...prev,
-                              type: value,
-                              options: value === "select" ? prev.options : [],
-                            }));
-                            if (value !== "select") {
-                              setFormOptionsInput("");
-                            }
-                          }}
-                        >
-                          <SelectTrigger>
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {FORM_FIELD_TYPES.map((type) => (
-                              <SelectItem key={type} value={type}>
-                                {type.charAt(0).toUpperCase() + type.slice(1)}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      <div className="flex items-center gap-2 justify-end">
-                        <Switch
-                          checked={formDraft.required}
-                          onCheckedChange={(checked) => setFormDraft((prev) => ({ ...prev, required: checked }))}
-                        />
-                        <Label className="text-sm">Required</Label>
-                      </div>
-                    </div>
-
-                    {formDraft.type === "select" && (
-                      <div>
-                        <Label>Options (one per line or comma separated)</Label>
-                        <Textarea
-                          rows={4}
-                          placeholder={"Option A\nOption B"}
-                          value={formOptionsInput}
-                          onChange={(event) => setFormOptionsInput(event.target.value)}
+            <TabsContent value="forms" className="space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <h3 className="text-lg font-semibold text-gray-900">Intake Form Configuration</h3>
+                  <p className="text-sm text-gray-500">Design the questions your agent asks when booking a service.</p>
+                </div>
+                <Dialog open={isCreateFieldOpen} onOpenChange={setIsCreateFieldOpen}>
+                  <DialogTrigger asChild>
+                    <Button className="bg-blue-600 hover:bg-blue-700 shadow-sm">
+                      <Plus className="h-4 w-4 mr-2" />
+                      Add Form Field
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent className="sm:max-w-[600px]">
+                    <DialogHeader>
+                      <DialogTitle>Add Form Field</DialogTitle>
+                      <DialogDescription>
+                        Create a new question for your intake form.
+                      </DialogDescription>
+                    </DialogHeader>
+                    <div className="space-y-6 py-4">
+                      <div className="space-y-2">
+                        <Label>Field Label (Question)</Label>
+                        <Input
+                          placeholder="e.g., What is your budget?"
+                          value={formDraft.label}
+                          onChange={(e) => setFormDraft(prev => ({ ...prev, label: e.target.value }))}
                         />
                       </div>
-                    )}
 
-                    <div>
-                      <Label>Placeholder</Label>
-                      <Input
-                        placeholder="Optional placeholder"
-                        value={formDraft.placeholder ?? ""}
-                        onChange={(event) => setFormDraft((prev) => ({ ...prev, placeholder: event.target.value }))}
-                      />
-                    </div>
-
-                    <div>
-                      <Label>Helper Text</Label>
-                      <Textarea
-                        rows={2}
-                        placeholder="Optional helper text"
-                        value={formDraft.helper_text ?? ""}
-                        onChange={(event) => setFormDraft((prev) => ({ ...prev, helper_text: event.target.value }))}
-                      />
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label>Attach to Services</Label>
-                      <div className="flex flex-wrap gap-2">
-                        {availableServiceOptions.length === 0 && (
-                          <p className="text-xs text-gray-500">Add at least one service to attach fields.</p>
-                        )}
-                        {availableServiceOptions.map((service) => (
-                          <Button
-                            key={service.key}
-                            type="button"
-                            size="sm"
-                            variant={getServiceBadgeVariant(formDraft.service_keys.includes(service.key))}
-                            onClick={() => toggleDraftServiceKey(service.key)}
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <Label>Response Type</Label>
+                          <Select
+                            value={formDraft.type}
+                            onValueChange={(value: FormFieldType) => {
+                              setFormDraft(prev => ({
+                                ...prev,
+                                type: value,
+                                options: value === "select" ? prev.options : [],
+                              }));
+                              if (value !== "select") setFormOptionsInput("");
+                            }}
                           >
-                            {service.name}
+                            <SelectTrigger>
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {FORM_FIELD_TYPES.map(type => (
+                                <SelectItem key={type} value={type} className="capitalize">
+                                  {type}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="flex items-center justify-between border rounded-md px-3">
+                          <Label className="cursor-pointer flex-1">Required Field</Label>
+                          <Switch
+                            checked={formDraft.required}
+                            onCheckedChange={(checked) => setFormDraft(prev => ({ ...prev, required: checked }))}
+                          />
+                        </div>
+                      </div>
+
+                      {formDraft.type === "select" && (
+                        <div className="space-y-2">
+                          <Label>Options (one per line)</Label>
+                          <Textarea
+                            rows={4}
+                            placeholder={"Option A\nOption B\nOption C"}
+                            value={formOptionsInput}
+                            onChange={(e) => setFormOptionsInput(e.target.value)}
+                          />
+                        </div>
+                      )}
+
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <Label>Placeholder Text</Label>
+                          <Input
+                            placeholder="e.g., Enter amount..."
+                            value={formDraft.placeholder || ''}
+                            onChange={(e) => setFormDraft(prev => ({ ...prev, placeholder: e.target.value }))}
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Helper Text</Label>
+                          <Input
+                            placeholder="Small hint text..."
+                            value={formDraft.helper_text || ''}
+                            onChange={(e) => setFormDraft(prev => ({ ...prev, helper_text: e.target.value }))}
+                          />
+                        </div>
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label>Attach to Services</Label>
+                        <div className="flex flex-wrap gap-2 p-3 bg-gray-50 rounded-lg border border-gray-100">
+                          {availableServiceOptions.length === 0 ? (
+                            <p className="text-sm text-gray-500 italic">No services available. Create a service first.</p>
+                          ) : (
+                            availableServiceOptions.map(service => (
+                              <Button
+                                key={service.key}
+                                type="button"
+                                variant={formDraft.service_keys.includes(service.key) ? "default" : "outline"}
+                                size="sm"
+                                onClick={() => toggleDraftServiceKey(service.key)}
+                                className="text-xs"
+                              >
+                                {service.name}
+                              </Button>
+                            ))
+                          )}
+                        </div>
+                        <p className="text-xs text-gray-500">Select which services will trigger this question.</p>
+                      </div>
+                    </div>
+                    <DialogFooter>
+                      <Button variant="outline" onClick={() => setIsCreateFieldOpen(false)}>Cancel</Button>
+                      <Button onClick={() => { handleAddField(); setIsCreateFieldOpen(false); }}>Add Field</Button>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
+              </div>
+
+              {bookingConfig.forms.length === 0 ? (
+                <div className="text-center py-12 bg-white rounded-xl border-2 border-dashed border-gray-200">
+                  <div className="h-12 w-12 bg-blue-50 text-blue-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <ClipboardList className="h-6 w-6" />
+                  </div>
+                  <h3 className="text-lg font-medium text-gray-900">No form fields configured</h3>
+                  <p className="text-gray-500 mt-1 max-w-sm mx-auto">
+                    Add questions to collect information from your customers when they book.
+                  </p>
+                  <Button
+                    className="mt-6"
+                    variant="outline"
+                    onClick={() => setIsCreateFieldOpen(true)}
+                  >
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add Form Field
+                  </Button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 gap-4">
+                  {bookingConfig.forms.map((field) => (
+                    <Card key={field.id} className="group hover:shadow-md transition-shadow border-gray-200">
+                      <CardHeader className="pb-3">
+                        <div className="flex items-start justify-between gap-4">
+                          <div className="flex items-center gap-3">
+                            <div className="h-10 w-10 bg-indigo-50 text-indigo-600 rounded-lg flex items-center justify-center">
+                              <ClipboardList className="h-5 w-5" />
+                            </div>
+                            <div>
+                              <CardTitle className="text-base font-semibold flex items-center gap-2">
+                                {field.label}
+                                {field.required && (
+                                  <Badge variant="secondary" className="text-xs font-normal bg-red-50 text-red-700 hover:bg-red-100 border-red-100">Required</Badge>
+                                )}
+                              </CardTitle>
+                              <CardDescription className="capitalize">
+                                {field.type} Input
+                              </CardDescription>
+                            </div>
+                          </div>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="text-gray-400 hover:text-red-600"
+                            onClick={() => handleRemoveField(field.id)}
+                          >
+                            <Trash2 className="h-4 w-4" />
                           </Button>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="flex justify-end gap-2">
-                      <Button variant="outline" onClick={resetFormDraft}>
-                        Reset
-                      </Button>
-                      <Button onClick={handleAddField} className="bg-blue-600 hover:bg-blue-700">
-                        <Plus className="h-4 w-4 mr-1" />
-                        Add Field
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Configured Fields</CardTitle>
-                    <CardDescription>Manage dynamic questionnaire structure</CardDescription>
-                  </CardHeader>
-                  <CardContent className="space-y-3 sm:space-y-4">
-                    {bookingConfig.forms.length === 0 && (
-                      <div className="rounded-lg border border-dashed border-gray-300 p-6 text-center text-sm text-gray-500">
-                        No fields configured yet.
-                      </div>
-                    )}
-
-                    {bookingConfig.forms.map((field) => (
-                      <Card key={field.id} className="border shadow-sm">
-                        <CardContent className="pt-6 space-y-4">
-                          <div className="flex justify-between items-start gap-4">
-                            <div className="space-y-2 flex-1">
+                        </div>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                          <div className="space-y-4">
+                            <div className="space-y-2">
+                              <Label className="text-xs font-medium text-gray-500 uppercase tracking-wider">Field Settings</Label>
                               <Input
                                 value={field.label}
-                                onChange={(event) => updateField(field.id, { label: event.target.value })}
+                                onChange={(e) => updateField(field.id, { label: e.target.value })}
+                                className="font-medium"
                               />
-                              <Textarea
-                                rows={2}
-                                placeholder="Helper text"
-                                value={field.helper_text ?? ""}
-                                onChange={(event) => updateField(field.id, { helper_text: event.target.value })}
-                              />
-                            </div>
-                            <Button variant="ghost" size="icon" onClick={() => handleRemoveField(field.id)}>
-                              <Trash2 className="h-4 w-4 text-red-500" />
-                            </Button>
-                          </div>
-
-                          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                            <div>
-                              <Label className="text-xs text-gray-500">Type</Label>
-                              <Select
-                                value={field.type}
-                                onValueChange={(value: FormFieldType) => {
-                                  if (value !== "select") {
-                                    updateField(field.id, { type: value, options: [] });
-                                  } else {
-                                    updateField(field.id, { type: value });
-                                  }
-                                }}
-                              >
-                                <SelectTrigger>
-                                  <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  {FORM_FIELD_TYPES.map((type) => (
-                                    <SelectItem key={type} value={type}>
-                                      {type.charAt(0).toUpperCase() + type.slice(1)}
-                                    </SelectItem>
-                                  ))}
-                                </SelectContent>
-                              </Select>
-                            </div>
-                            <div>
-                              <Label className="text-xs text-gray-500">Placeholder</Label>
                               <Input
-                                value={field.placeholder ?? ""}
-                                onChange={(event) => updateField(field.id, { placeholder: event.target.value })}
+                                value={field.helper_text || ''}
+                                onChange={(e) => updateField(field.id, { helper_text: e.target.value })}
+                                placeholder="Helper text..."
+                                className="text-sm text-gray-500"
                               />
-                            </div>
-                            <div className="flex items-center gap-2 justify-end">
-                              <Switch
-                                checked={field.required}
-                                onCheckedChange={(checked) => updateField(field.id, { required: checked })}
-                              />
-                              <Label className="text-xs">Required</Label>
                             </div>
                           </div>
-
-                          {field.type === "select" && (
-                            <div>
-                              <Label className="text-xs text-gray-500">Options</Label>
-                              <Textarea
-                                rows={3}
-                                value={(field.options || []).join("\n")}
-                                onChange={(event) =>
-                                  updateField(field.id, {
-                                    options: event.target.value
-                                      .split(/\r?\n|,/)
-                                      .map((value) => value.trim())
-                                      .filter((value) => value.length > 0),
-                                  })
-                                }
-                              />
+                          <div className="space-y-4">
+                            <div className="space-y-2">
+                              <Label className="text-xs font-medium text-gray-500 uppercase tracking-wider">Configuration</Label>
+                              <div className="grid grid-cols-2 gap-3">
+                                <div>
+                                  <Label className="text-xs text-gray-400 mb-1.5 block">Type</Label>
+                                  <Select
+                                    value={field.type}
+                                    onValueChange={(value: FormFieldType) => {
+                                      if (value !== "select") {
+                                        updateField(field.id, { type: value, options: [] });
+                                      } else {
+                                        updateField(field.id, { type: value });
+                                      }
+                                    }}
+                                  >
+                                    <SelectTrigger className="h-9">
+                                      <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      {FORM_FIELD_TYPES.map(type => (
+                                        <SelectItem key={type} value={type} className="capitalize">{type}</SelectItem>
+                                      ))}
+                                    </SelectContent>
+                                  </Select>
+                                </div>
+                                <div className="flex items-center justify-between border rounded-md px-3 h-9">
+                                  <Label className="text-xs text-gray-600">Required</Label>
+                                  <Switch
+                                    checked={field.required}
+                                    onCheckedChange={(checked) => updateField(field.id, { required: checked })}
+                                    className="scale-75"
+                                  />
+                                </div>
+                              </div>
                             </div>
-                          )}
-
-                          <div className="space-y-2">
-                            <Label className="text-xs text-gray-500">Attached Services</Label>
-                            <div className="flex flex-wrap gap-2">
-                              {availableServiceOptions.length === 0 && (
-                                <p className="text-xs text-gray-500">Add services to attach this field.</p>
-                              )}
-                              {availableServiceOptions.map((service) => (
-                                <Button
-                                  key={service.key}
-                                  type="button"
-                                  size="sm"
-                                  variant={getServiceBadgeVariant(field.service_keys.includes(service.key))}
-                                  onClick={() => toggleFieldServiceKey(field.id, service.key)}
-                                >
-                                  {service.name}
-                                </Button>
-                              ))}
+                            <div className="space-y-2">
+                              <Label className="text-xs font-medium text-gray-500 uppercase tracking-wider">Attached Services</Label>
+                              <div className="flex flex-wrap gap-2">
+                                {availableServiceOptions.map(service => (
+                                  <Button
+                                    key={service.key}
+                                    type="button"
+                                    variant={field.service_keys.includes(service.key) ? "secondary" : "ghost"}
+                                    size="sm"
+                                    onClick={() => toggleFieldServiceKey(field.id, service.key)}
+                                    className={cn(
+                                      "h-7 text-xs",
+                                      field.service_keys.includes(service.key) ? "bg-indigo-50 text-indigo-700 hover:bg-indigo-100" : "text-gray-500 border border-gray-200"
+                                    )}
+                                  >
+                                    {service.name}
+                                  </Button>
+                                ))}
+                              </div>
                             </div>
                           </div>
-                        </CardContent>
-                      </Card>
-                    ))}
-                  </CardContent>
-                </Card>
-              </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              )}
             </TabsContent>
 
             <TabsContent value="hours">
               <Card>
                 <CardHeader>
-                  <CardTitle>Business Hours & Slot Duration</CardTitle>
-                  <CardDescription>Configure operating hours and appointment duration</CardDescription>
+                  <CardTitle>Business Hours & Availability</CardTitle>
+                  <CardDescription>Configure when your agents can schedule appointments.</CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-6">
+                <CardContent className="space-y-8">
                   {/* Slot Duration Setting */}
-                  <div className="rounded-lg border border-blue-200 bg-blue-50/50 p-4">
-                    <div className="space-y-2">
-                      <Label className="text-sm font-semibold">Default Appointment Duration</Label>
-                      <div className="flex items-center gap-4">
-                        <Input
-                          type="number"
-                          min={5}
-                          step={5}
-                          value={bookingConfig.slot_settings.duration_minutes}
-                          onChange={(event) =>
-                            setBookingConfig((prev) => ({
-                              ...prev,
-                              slot_settings: {
-                                ...prev.slot_settings,
-                                duration_minutes: Math.max(5, Number(event.target.value) || 5),
-                              },
-                            }))
-                          }
-                          className="max-w-xs bg-white"
-                        />
-                        <span className="text-sm text-gray-600">minutes</span>
+                  <div className="bg-blue-50/50 p-6 rounded-xl border border-blue-100 flex flex-col md:flex-row items-center justify-between gap-6">
+                    <div className="flex items-center gap-4">
+                      <div className="h-12 w-12 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center">
+                        <Clock className="h-6 w-6" />
                       </div>
-                      <p className="text-xs text-gray-600">
-                        Time slots will be generated based on this duration (e.g., 30 min slots: 09:00, 09:30, 10:00...)
-                      </p>
+                      <div>
+                        <Label className="text-base font-semibold text-gray-900">Appointment Duration</Label>
+                        <p className="text-sm text-gray-500">Base duration for generated time slots</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <Input
+                        type="number"
+                        min={5}
+                        step={5}
+                        value={bookingConfig.slot_settings.duration_minutes}
+                        onChange={(event) =>
+                          setBookingConfig((prev) => ({
+                            ...prev,
+                            slot_settings: {
+                              ...prev.slot_settings,
+                              duration_minutes: Math.max(5, Number(event.target.value) || 5),
+                            },
+                          }))
+                        }
+                        className="w-24 text-center font-semibold text-lg h-12"
+                      />
+                      <span className="text-gray-600 font-medium">minutes</span>
                     </div>
                   </div>
 
-                  {/* Business Hours per Day */}
+                  {/* Business Hours Grid */}
                   <div className="space-y-4">
-                    <Label className="text-sm font-semibold">Operating Hours by Day</Label>
-                    {DAYS.map((day) => (
-                      <div key={day} className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 rounded-lg border p-4">
-                        <div className="space-y-1">
-                          <Label className="capitalize font-semibold">{day}</Label>
-                          <p className="text-xs text-gray-500">Configure opening hours or mark as closed</p>
-                        </div>
-                        <div className="flex items-center gap-4">
-                          <Switch
-                            checked={businessHours[day]?.enabled ?? false}
-                            onCheckedChange={(checked) => updateBusinessHours(day, "enabled", checked)}
-                          />
+                    <div className="flex items-center justify-between">
+                      <Label className="text-lg font-semibold">Weekly Schedule</Label>
+                      <Badge variant="outline" className="text-gray-500 font-normal">
+                        {Object.values(businessHours).filter(d => d.enabled).length} days active
+                      </Badge>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                      {DAYS.map((day) => (
+                        <div
+                          key={day}
+                          className={cn(
+                            "p-4 rounded-xl border transition-all duration-200",
+                            businessHours[day]?.enabled
+                              ? "bg-white border-gray-200 shadow-sm hover:border-blue-300 hover:shadow-md"
+                              : "bg-gray-50 border-gray-100 opacity-70"
+                          )}
+                        >
+                          <div className="flex items-center justify-between mb-4">
+                            <Label className="capitalize font-semibold text-base">{day}</Label>
+                            <Switch
+                              checked={businessHours[day]?.enabled ?? false}
+                              onCheckedChange={(checked) => updateBusinessHours(day, "enabled", checked)}
+                            />
+                          </div>
+
                           {(businessHours[day]?.enabled ?? false) ? (
-                            <div className="flex items-center gap-3">
-                              <div className="flex items-center gap-2">
-                                <Label className="text-xs text-gray-500">Open</Label>
-                                <Input
-                                  type="time"
-                                  value={businessHours[day]?.open || "09:00"}
-                                  onChange={(event) => updateBusinessHours(day, "open", event.target.value)}
-                                  className="w-32"
-                                />
-                              </div>
-                              <div className="flex items-center gap-2">
-                                <Label className="text-xs text-gray-500">Close</Label>
-                                <Input
-                                  type="time"
-                                  value={businessHours[day]?.close || "18:00"}
-                                  onChange={(event) => updateBusinessHours(day, "close", event.target.value)}
-                                  className="w-32"
-                                />
+                            <div className="space-y-3">
+                              <div className="grid grid-cols-2 gap-3">
+                                <div className="space-y-1.5">
+                                  <Label className="text-xs text-gray-500 uppercase tracking-wider">Start</Label>
+                                  <div className="relative">
+                                    <Input
+                                      type="time"
+                                      value={businessHours[day]?.open || "09:00"}
+                                      onChange={(event) => updateBusinessHours(day, "open", event.target.value)}
+                                      className="pl-8"
+                                    />
+                                    <Clock className="absolute left-2.5 top-2.5 h-4 w-4 text-gray-400" />
+                                  </div>
+                                </div>
+                                <div className="space-y-1.5">
+                                  <Label className="text-xs text-gray-500 uppercase tracking-wider">End</Label>
+                                  <div className="relative">
+                                    <Input
+                                      type="time"
+                                      value={businessHours[day]?.close || "18:00"}
+                                      onChange={(event) => updateBusinessHours(day, "close", event.target.value)}
+                                      className="pl-8"
+                                    />
+                                    <Clock className="absolute left-2.5 top-2.5 h-4 w-4 text-gray-400" />
+                                  </div>
+                                </div>
                               </div>
                             </div>
                           ) : (
-                            <Badge variant="secondary">Closed</Badge>
+                            <div className="h-[66px] flex items-center justify-center bg-gray-100/50 rounded-lg border border-dashed border-gray-200">
+                              <span className="text-sm text-gray-400 font-medium">Closed</span>
+                            </div>
                           )}
                         </div>
-                      </div>
-                    ))}
+                      ))}
+                    </div>
                   </div>
                 </CardContent>
               </Card>
