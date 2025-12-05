@@ -11,69 +11,95 @@ export const WorkflowVisualizer = ({ config }: WorkflowVisualizerProps) => {
     const serviceCount = config?.services?.length || 0;
     const formCount = config?.forms?.length || 0;
 
-    // Determine texts based on config
     const steps = [
         {
             icon: User,
             label: "Customer",
             description: "Starts interaction",
             color: "bg-gray-100 text-gray-600",
-            lineColor: "bg-gray-800"
+            activeColor: "bg-gray-800 text-white"
         },
         {
             icon: Calendar,
             label: "Select Service",
             description: serviceCount > 0 ? `Chooses from ${serviceCount} services` : "Chooses a service",
-            color: "bg-blue-100 text-blue-600",
-            lineColor: "bg-blue-900"
+            color: "bg-blue-50 text-blue-500",
+            activeColor: "bg-blue-600 text-white"
         },
         {
             icon: ClipboardList,
             label: "Intake Form",
             description: formCount > 0 ? `Answers ${formCount} questions` : "Provides basic details",
-            color: "bg-indigo-100 text-indigo-600",
-            lineColor: "bg-indigo-900"
+            color: "bg-indigo-50 text-indigo-500",
+            activeColor: "bg-indigo-600 text-white"
         },
         {
             icon: CheckCircle2,
             label: "Confirmation",
             description: "Booking is secured",
-            color: "bg-green-100 text-green-600",
-            lineColor: "bg-green-900"
+            color: "bg-green-50 text-green-500",
+            activeColor: "bg-green-600 text-white"
         }
     ];
 
     return (
-        <div className="w-full flex justify-center py-4">
-            <div className="relative space-y-8 max-w-[200px]">
+        <div className="w-full flex justify-center py-6">
+            <div className="relative space-y-12 max-w-[200px]">
+                {/* Continuous Connecting Line Background */}
+                <div className="absolute left-[19px] top-4 bottom-4 w-0.5 bg-gray-800/10 -z-20" />
+
+                {/* Moving Beam Line */}
+                <motion.div
+                    className="absolute left-[19px] top-4 w-0.5 bg-gradient-to-b from-indigo-500 via-purple-500 to-transparent -z-10"
+                    initial={{ height: "0%", opacity: 0 }}
+                    animate={{
+                        height: ["0%", "100%", "0%"],
+                        top: ["0%", "0%", "100%"],
+                        opacity: [0, 1, 0]
+                    }}
+                    transition={{
+                        duration: 3,
+                        ease: "linear",
+                        repeat: Infinity,
+                        repeatDelay: 0.5
+                    }}
+                />
+
                 {steps.map((step, index) => (
-                    <div key={index} className="relative z-10 flex items-center gap-4">
-                        {/* Icon */}
-                        <motion.div
-                            initial={{ scale: 0.8, opacity: 0 }}
-                            animate={{ scale: 1, opacity: 1 }}
-                            transition={{ delay: index * 0.15, duration: 0.4 }}
-                            className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${step.color} shadow-lg ring-2 ring-gray-900 z-20`}
-                        >
-                            <step.icon className="w-5 h-5" />
-                        </motion.div>
+                    <motion.div
+                        key={index}
+                        className="relative z-10 flex items-center gap-5"
+                        initial={{ x: -10, opacity: 0 }}
+                        animate={{ x: 0, opacity: 1 }}
+                        transition={{ delay: index * 0.2 }}
+                    >
+                        {/* Icon Node */}
+                        <div className="relative">
+                            {/* Pulse Effect */}
+                            <motion.div
+                                className={`absolute inset-0 rounded-xl ${step.activeColor} opacity-20`}
+                                animate={{ scale: [1, 1.5, 1], opacity: [0.2, 0, 0.2] }}
+                                transition={{
+                                    duration: 2,
+                                    repeat: Infinity,
+                                    delay: index * 0.5
+                                }}
+                            />
+
+                            <motion.div
+                                className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 shadow-lg ring-4 ring-gray-950 z-20 transition-colors duration-300 ${step.activeColor}`}
+                                whileHover={{ scale: 1.1 }}
+                            >
+                                <step.icon className="w-5 h-5" />
+                            </motion.div>
+                        </div>
 
                         {/* Text */}
-                        <motion.div
-                            initial={{ x: -10, opacity: 0 }}
-                            animate={{ x: 0, opacity: 1 }}
-                            transition={{ delay: index * 0.15 + 0.1, duration: 0.4 }}
-                            className="flex-1"
-                        >
-                            <p className="font-bold text-sm text-gray-200 leading-none">{step.label}</p>
-                            <p className="text-[11px] text-gray-400 mt-1 leading-tight">{step.description}</p>
-                        </motion.div>
-
-                        {/* Vertical Connecting Line */}
-                        {index < steps.length - 1 && (
-                            <div className="absolute left-5 top-10 w-0.5 h-8 bg-gray-800 -ml-[1px] -z-10" />
-                        )}
-                    </div>
+                        <div className="flex-1">
+                            <p className="font-bold text-sm text-gray-200 leading-none tracking-wide">{step.label}</p>
+                            <p className="text-[11px] text-gray-500 mt-1.5 font-medium leading-tight">{step.description}</p>
+                        </div>
+                    </motion.div>
                 ))}
             </div>
         </div>
