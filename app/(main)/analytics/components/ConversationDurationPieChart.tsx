@@ -3,10 +3,11 @@
 import React, { useMemo } from "react";
 import { motion } from "framer-motion";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { MessageSquare } from "lucide-react";
+import { MessageSquare, Clock } from "lucide-react";
 
 interface ConversationDurationPieChartProps {
   durations: number[];
+  totalConversations?: number; // Pass actual total from KPIs
 }
 
 const BUCKETS = [
@@ -46,7 +47,15 @@ function polarToCartesian(centerX: number, centerY: number, radius: number, angl
   };
 }
 
-const AnimatedDonutChart = ({ data, total }: { data: Array<{ label: string; shortLabel: string; value: number; color: string }>; total: number }) => {
+const AnimatedDonutChart = ({
+  data,
+  total,
+  totalConversations
+}: {
+  data: Array<{ label: string; shortLabel: string; value: number; color: string }>;
+  total: number;
+  totalConversations?: number;
+}) => {
   const size = 220;
   const center = size / 2;
   const outerRadius = 85;
@@ -82,6 +91,9 @@ const AnimatedDonutChart = ({ data, total }: { data: Array<{ label: string; shor
   // Find most common duration
   const mostCommon = data.length > 0 ? data.reduce((a, b) => a.value > b.value ? a : b) : null;
 
+  // Use actual conversation count if provided
+  const displayTotal = totalConversations ?? total;
+
   return (
     <div className="flex flex-col items-center">
       <svg width={size + 80} height={size + 40} viewBox={`-40 -10 ${size + 80} ${size + 40}`}>
@@ -114,7 +126,7 @@ const AnimatedDonutChart = ({ data, total }: { data: Array<{ label: string; shor
           />
         ))}
 
-        {/* Center content */}
+        {/* Center content - Show actual conversation count */}
         <motion.text
           x={center}
           y={center - 8}
@@ -124,7 +136,7 @@ const AnimatedDonutChart = ({ data, total }: { data: Array<{ label: string; shor
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.5, delay: 0.3 }}
         >
-          {total}
+          {displayTotal}
         </motion.text>
         <motion.text
           x={center}
@@ -156,7 +168,7 @@ const AnimatedDonutChart = ({ data, total }: { data: Array<{ label: string; shor
         ))}
       </svg>
 
-      {/* Legend with counts */}
+      {/* Legend with day counts */}
       <div className="flex flex-wrap justify-center gap-3 mt-2">
         {arcs.map((arc, idx) => (
           <motion.div
@@ -199,6 +211,7 @@ const AnimatedDonutChart = ({ data, total }: { data: Array<{ label: string; shor
 
 const ConversationDurationPieChart: React.FC<ConversationDurationPieChartProps> = ({
   durations,
+  totalConversations,
 }) => {
   const data = bucketizeDurations(durations);
   const total = data.reduce((sum, d) => sum + d.value, 0);
@@ -208,7 +221,7 @@ const ConversationDurationPieChart: React.FC<ConversationDurationPieChartProps> 
       <CardHeader className="pb-2">
         <div className="flex items-center gap-2">
           <div className="p-2 bg-blue-50 dark:bg-blue-900/30 rounded-lg">
-            <MessageSquare className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+            <Clock className="w-4 h-4 text-blue-600 dark:text-blue-400" />
           </div>
           <div>
             <CardTitle className="text-lg font-bold text-gray-900 dark:text-white">
@@ -224,7 +237,7 @@ const ConversationDurationPieChart: React.FC<ConversationDurationPieChartProps> 
             No conversation data available
           </div>
         ) : (
-          <AnimatedDonutChart data={data} total={total} />
+          <AnimatedDonutChart data={data} total={total} totalConversations={totalConversations} />
         )}
       </CardContent>
     </Card>

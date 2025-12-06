@@ -644,6 +644,7 @@ export default function AnalyticsPage() {
                 .map(row => row.avg_conversation_duration)
                 .filter((d): d is number => typeof d === 'number' && !isNaN(d))
               }
+              totalConversations={kpiStats?.totalConversations || 0}
             />
           </div>
           <div className="flex-1 min-w-0 sm:min-w-[280px]">
