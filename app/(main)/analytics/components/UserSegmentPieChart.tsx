@@ -3,6 +3,7 @@
 import React, { useMemo } from "react";
 import { motion } from "framer-motion";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Users } from "lucide-react";
 
 interface UserSegmentPieChartProps {
   data: Array<{ label: string; value: number; color: string }>;
@@ -29,10 +30,10 @@ function polarToCartesian(centerX: number, centerY: number, radius: number, angl
 }
 
 const AnimatedDonutChart = ({ data, total }: { data: Array<{ label: string; value: number; color: string }>; total: number }) => {
-  const size = 200;
+  const size = 220;
   const center = size / 2;
-  const outerRadius = 80;
-  const innerRadius = 50;
+  const outerRadius = 85;
+  const innerRadius = 55;
   const strokeWidth = outerRadius - innerRadius;
   const chartRadius = (outerRadius + innerRadius) / 2;
 
@@ -46,7 +47,7 @@ const AnimatedDonutChart = ({ data, total }: { data: Array<{ label: string; valu
 
       // Calculate label position (middle of arc, slightly outside)
       const midAngle = startAngle + angle / 2;
-      const labelRadius = outerRadius + 25;
+      const labelRadius = outerRadius + 30;
       const labelPos = polarToCartesian(center, center, labelRadius, midAngle);
       const percent = Math.round((item.value / total) * 100);
 
@@ -60,6 +61,10 @@ const AnimatedDonutChart = ({ data, total }: { data: Array<{ label: string; valu
       };
     });
   }, [data, total]);
+
+  // Primary data is the first/largest segment
+  const primarySegment = data.length > 0 ? data[0] : null;
+  const primaryPercent = primarySegment ? Math.round((primarySegment.value / total) * 100) : 0;
 
   return (
     <div className="flex flex-col items-center">
@@ -93,8 +98,8 @@ const AnimatedDonutChart = ({ data, total }: { data: Array<{ label: string; valu
           />
         ))}
 
-        {/* Center large percentage for primary segment */}
-        {arcs.length > 0 && (
+        {/* Center - Primary percentage */}
+        {primarySegment && (
           <>
             <motion.text
               x={center}
@@ -105,18 +110,18 @@ const AnimatedDonutChart = ({ data, total }: { data: Array<{ label: string; valu
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.5, delay: 0.5 }}
             >
-              {arcs[0].percent}%
+              {primaryPercent}%
             </motion.text>
             <motion.text
               x={center}
-              y={center + 18}
+              y={center + 15}
               textAnchor="middle"
               className="fill-gray-500 dark:fill-gray-400 text-xs"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ duration: 0.3, delay: 0.7 }}
             >
-              {arcs[0].label}
+              {primarySegment.label}
             </motion.text>
           </>
         )}
@@ -140,12 +145,12 @@ const AnimatedDonutChart = ({ data, total }: { data: Array<{ label: string; valu
         ))}
       </svg>
 
-      {/* Legend */}
-      <div className="flex flex-wrap justify-center gap-4 mt-4">
+      {/* Legend with counts */}
+      <div className="flex flex-wrap justify-center gap-3 mt-2">
         {arcs.map((arc, idx) => (
           <motion.div
             key={idx}
-            className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-gray-50 dark:bg-gray-800"
+            className="flex items-center gap-2 px-3 py-1.5 bg-gray-50 dark:bg-gray-800 rounded-lg"
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 1 + idx * 0.1 }}
@@ -163,6 +168,18 @@ const AnimatedDonutChart = ({ data, total }: { data: Array<{ label: string; valu
           </motion.div>
         ))}
       </div>
+
+      {/* Total users insight */}
+      <motion.div
+        className="mt-4 text-center"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ delay: 1.2 }}
+      >
+        <p className="text-xs text-gray-500 dark:text-gray-400">
+          <span className="font-semibold text-gray-700 dark:text-gray-300">{total}</span> total users in this period
+        </p>
+      </motion.div>
     </div>
   );
 };
@@ -173,8 +190,15 @@ const UserSegmentPieChart: React.FC<UserSegmentPieChartProps> = ({ data }) => {
   return (
     <Card className="border-gray-100 dark:border-gray-800 shadow-sm h-full bg-white dark:bg-gray-900">
       <CardHeader className="pb-2">
-        <CardTitle className="text-lg font-bold text-gray-900 dark:text-white">User Segments</CardTitle>
-        <CardDescription className="dark:text-gray-400">New vs Returning users</CardDescription>
+        <div className="flex items-center gap-2">
+          <div className="p-2 bg-green-50 dark:bg-green-900/30 rounded-lg">
+            <Users className="w-4 h-4 text-green-600 dark:text-green-400" />
+          </div>
+          <div>
+            <CardTitle className="text-lg font-bold text-gray-900 dark:text-white">User Segments</CardTitle>
+            <CardDescription className="dark:text-gray-400">First-time vs returning visitors</CardDescription>
+          </div>
+        </div>
       </CardHeader>
       <CardContent className="flex items-center justify-center py-4">
         {total === 0 ? (

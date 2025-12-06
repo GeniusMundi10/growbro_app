@@ -3,18 +3,18 @@
 import React, { useMemo } from "react";
 import { motion } from "framer-motion";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
+import { MessageSquare } from "lucide-react";
 
 interface ConversationDurationPieChartProps {
   durations: number[];
 }
 
 const BUCKETS = [
-  { label: "≤ 2 min", min: 0, max: 2, color: "#60a5fa" },
-  { label: "2-5 min", min: 2, max: 5, color: "#34d399" },
-  { label: "5-10 min", min: 5, max: 10, color: "#fbbf24" },
-  { label: "10-15 min", min: 10, max: 15, color: "#f472b6" },
-  { label: "> 15 min", min: 15, max: Infinity, color: "#a78bfa" },
+  { label: "≤ 2 min", shortLabel: "Quick", min: 0, max: 2, color: "#60a5fa" },
+  { label: "2-5 min", shortLabel: "Short", min: 2, max: 5, color: "#34d399" },
+  { label: "5-10 min", shortLabel: "Medium", min: 5, max: 10, color: "#fbbf24" },
+  { label: "10-15 min", shortLabel: "Long", min: 10, max: 15, color: "#f472b6" },
+  { label: "> 15 min", shortLabel: "Extended", min: 15, max: Infinity, color: "#a78bfa" },
 ];
 
 function bucketizeDurations(durations: number[]) {
@@ -46,11 +46,11 @@ function polarToCartesian(centerX: number, centerY: number, radius: number, angl
   };
 }
 
-const AnimatedDonutChart = ({ data, total }: { data: Array<{ label: string; value: number; color: string }>; total: number }) => {
-  const size = 200;
+const AnimatedDonutChart = ({ data, total }: { data: Array<{ label: string; shortLabel: string; value: number; color: string }>; total: number }) => {
+  const size = 220;
   const center = size / 2;
-  const outerRadius = 80;
-  const innerRadius = 50;
+  const outerRadius = 85;
+  const innerRadius = 55;
   const strokeWidth = outerRadius - innerRadius;
   const chartRadius = (outerRadius + innerRadius) / 2;
 
@@ -64,7 +64,7 @@ const AnimatedDonutChart = ({ data, total }: { data: Array<{ label: string; valu
 
       // Calculate label position (middle of arc, slightly outside)
       const midAngle = startAngle + angle / 2;
-      const labelRadius = outerRadius + 20;
+      const labelRadius = outerRadius + 25;
       const labelPos = polarToCartesian(center, center, labelRadius, midAngle);
       const percent = Math.round((item.value / total) * 100);
 
@@ -79,9 +79,12 @@ const AnimatedDonutChart = ({ data, total }: { data: Array<{ label: string; valu
     });
   }, [data, total]);
 
+  // Find most common duration
+  const mostCommon = data.length > 0 ? data.reduce((a, b) => a.value > b.value ? a : b) : null;
+
   return (
     <div className="flex flex-col items-center">
-      <svg width={size + 60} height={size + 40} viewBox={`-30 -10 ${size + 60} ${size + 40}`}>
+      <svg width={size + 80} height={size + 40} viewBox={`-40 -10 ${size + 80} ${size + 40}`}>
         {/* Background circle */}
         <circle
           cx={center}
@@ -111,23 +114,29 @@ const AnimatedDonutChart = ({ data, total }: { data: Array<{ label: string; valu
           />
         ))}
 
-        {/* Center text */}
-        <text
+        {/* Center content */}
+        <motion.text
           x={center}
-          y={center - 5}
+          y={center - 8}
           textAnchor="middle"
-          className="fill-gray-900 dark:fill-white text-2xl font-bold"
+          className="fill-gray-900 dark:fill-white text-3xl font-bold"
+          initial={{ opacity: 0, scale: 0.5 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.5, delay: 0.3 }}
         >
           {total}
-        </text>
-        <text
+        </motion.text>
+        <motion.text
           x={center}
-          y={center + 15}
+          y={center + 12}
           textAnchor="middle"
-          className="fill-gray-500 dark:fill-gray-400 text-xs"
+          className="fill-gray-500 dark:fill-gray-400 text-xs font-medium"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.3, delay: 0.5 }}
         >
-          Total
-        </text>
+          Conversations
+        </motion.text>
 
         {/* Percentage labels */}
         {arcs.map((arc, idx) => (
@@ -137,7 +146,7 @@ const AnimatedDonutChart = ({ data, total }: { data: Array<{ label: string; valu
             y={arc.labelPos.y}
             textAnchor="middle"
             dominantBaseline="middle"
-            className="fill-gray-700 dark:fill-gray-300 text-xs font-semibold"
+            className="fill-gray-700 dark:fill-gray-300 text-xs font-bold"
             initial={{ opacity: 0, scale: 0.5 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.3, delay: arc.delay + 0.5 }}
@@ -147,12 +156,12 @@ const AnimatedDonutChart = ({ data, total }: { data: Array<{ label: string; valu
         ))}
       </svg>
 
-      {/* Legend */}
-      <div className="flex flex-wrap justify-center gap-3 mt-4">
+      {/* Legend with counts */}
+      <div className="flex flex-wrap justify-center gap-3 mt-2">
         {arcs.map((arc, idx) => (
           <motion.div
             key={idx}
-            className="flex items-center gap-1.5"
+            className="flex items-center gap-1.5 px-2 py-1 bg-gray-50 dark:bg-gray-800 rounded-lg"
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.8 + idx * 0.1 }}
@@ -161,12 +170,29 @@ const AnimatedDonutChart = ({ data, total }: { data: Array<{ label: string; valu
               className="w-3 h-3 rounded-full"
               style={{ backgroundColor: arc.color }}
             />
-            <span className="text-xs text-gray-600 dark:text-gray-400">
+            <span className="text-xs font-medium text-gray-700 dark:text-gray-300">
               {arc.label}
+            </span>
+            <span className="text-xs text-gray-400 dark:text-gray-500">
+              ({arc.value})
             </span>
           </motion.div>
         ))}
       </div>
+
+      {/* Insight */}
+      {mostCommon && (
+        <motion.div
+          className="mt-4 text-center"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 1.2 }}
+        >
+          <p className="text-xs text-gray-500 dark:text-gray-400">
+            Most conversations last <span className="font-semibold text-gray-700 dark:text-gray-300">{mostCommon.label}</span>
+          </p>
+        </motion.div>
+      )}
     </div>
   );
 };
@@ -180,10 +206,17 @@ const ConversationDurationPieChart: React.FC<ConversationDurationPieChartProps> 
   return (
     <Card className="border-gray-100 dark:border-gray-800 shadow-sm h-full bg-white dark:bg-gray-900">
       <CardHeader className="pb-2">
-        <CardTitle className="text-lg font-bold text-gray-900 dark:text-white">
-          Conversation Duration
-        </CardTitle>
-        <CardDescription className="dark:text-gray-400">Distribution of conversation lengths</CardDescription>
+        <div className="flex items-center gap-2">
+          <div className="p-2 bg-blue-50 dark:bg-blue-900/30 rounded-lg">
+            <MessageSquare className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+          </div>
+          <div>
+            <CardTitle className="text-lg font-bold text-gray-900 dark:text-white">
+              Conversation Duration
+            </CardTitle>
+            <CardDescription className="dark:text-gray-400">How long do your conversations last?</CardDescription>
+          </div>
+        </div>
       </CardHeader>
       <CardContent className="flex items-center justify-center py-4">
         {total === 0 ? (

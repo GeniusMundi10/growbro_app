@@ -21,7 +21,7 @@ import {
   Legend,
   ResponsiveContainer
 } from "recharts"
-import { Calendar, Clock, MessageSquare, User, Users, ArrowUp, ArrowDown, Minus } from "lucide-react"
+import { Calendar, Clock, MessageSquare, User, Users, ArrowUp, ArrowDown, Minus, Mail, UserPlus, BarChart3, TrendingUp } from "lucide-react"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
@@ -711,52 +711,64 @@ export default function AnalyticsPage() {
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 mb-4 sm:mb-6 lg:mb-8">
           {/* Conversations by Weekday */}
-          <Card>
+          <Card className="border-gray-100 dark:border-gray-800 shadow-sm bg-white dark:bg-gray-900">
             <CardHeader>
-              <CardTitle>Conversations by Weekday</CardTitle>
-              <CardDescription>Total conversations started on each weekday</CardDescription>
+              <div className="flex items-center gap-2">
+                <div className="p-2 bg-green-50 dark:bg-green-900/30 rounded-lg">
+                  <MessageSquare className="w-4 h-4 text-green-600 dark:text-green-400" />
+                </div>
+                <div>
+                  <CardTitle className="text-lg font-bold text-gray-900 dark:text-white">Conversations by Weekday</CardTitle>
+                  <CardDescription className="dark:text-gray-400">Which days are busiest for conversations?</CardDescription>
+                </div>
+              </div>
             </CardHeader>
             <CardContent className="h-80">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={conversationsByWeekday} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
                   <defs>
                     <linearGradient id="weekdayConvoBar" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#16a34a" stopOpacity={0.8} />
-                      <stop offset="95%" stopColor="#16a34a" stopOpacity={0.2} />
+                      <stop offset="5%" stopColor="#16a34a" stopOpacity={0.9} />
+                      <stop offset="95%" stopColor="#16a34a" stopOpacity={0.3} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e7eb" />
-                  <XAxis dataKey="weekday" tick={{ fontWeight: 500, fontSize: 12 }} axisLine={false} tickLine={false} />
-                  <YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={{ fontSize: 12 }} />
-                  <Tooltip content={<CustomTooltip />} cursor={{ fill: '#f3f4f6' }} />
-                  <Legend />
-                  <Bar dataKey="value" fill="url(#weekdayConvoBar)" radius={[4, 4, 0, 0]} name="Conversations" isAnimationActive />
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} className="stroke-gray-200 dark:stroke-gray-700" />
+                  <XAxis dataKey="weekday" tick={{ fontWeight: 500, fontSize: 11 }} axisLine={false} tickLine={false} className="text-gray-600 dark:text-gray-400" />
+                  <YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={{ fontSize: 11 }} className="text-gray-600 dark:text-gray-400" />
+                  <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(0,0,0,0.05)' }} />
+                  <Bar dataKey="value" fill="url(#weekdayConvoBar)" radius={[6, 6, 0, 0]} name="Conversations" isAnimationActive animationDuration={800} />
                 </BarChart>
               </ResponsiveContainer>
             </CardContent>
           </Card>
 
           {/* Messages by Weekday */}
-          <Card>
+          <Card className="border-gray-100 dark:border-gray-800 shadow-sm bg-white dark:bg-gray-900">
             <CardHeader>
-              <CardTitle>Messages by Weekday</CardTitle>
-              <CardDescription>Total messages sent on each weekday</CardDescription>
+              <div className="flex items-center gap-2">
+                <div className="p-2 bg-blue-50 dark:bg-blue-900/30 rounded-lg">
+                  <Mail className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                </div>
+                <div>
+                  <CardTitle className="text-lg font-bold text-gray-900 dark:text-white">Messages by Weekday</CardTitle>
+                  <CardDescription className="dark:text-gray-400">Total message volume by day of week</CardDescription>
+                </div>
+              </div>
             </CardHeader>
             <CardContent className="h-80">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={messagesByWeekday} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
                   <defs>
                     <linearGradient id="weekdayMsgBar" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#0ea5e9" stopOpacity={0.8} />
-                      <stop offset="95%" stopColor="#0ea5e9" stopOpacity={0.2} />
+                      <stop offset="5%" stopColor="#0ea5e9" stopOpacity={0.9} />
+                      <stop offset="95%" stopColor="#0ea5e9" stopOpacity={0.3} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e7eb" />
-                  <XAxis dataKey="weekday" tick={{ fontWeight: 500, fontSize: 12 }} axisLine={false} tickLine={false} />
-                  <YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={{ fontSize: 12 }} />
-                  <Tooltip content={<CustomTooltip />} cursor={{ fill: '#f3f4f6' }} />
-                  <Legend />
-                  <Bar dataKey="value" fill="url(#weekdayMsgBar)" radius={[4, 4, 0, 0]} name="Messages" isAnimationActive />
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} className="stroke-gray-200 dark:stroke-gray-700" />
+                  <XAxis dataKey="weekday" tick={{ fontWeight: 500, fontSize: 11 }} axisLine={false} tickLine={false} className="text-gray-600 dark:text-gray-400" />
+                  <YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={{ fontSize: 11 }} className="text-gray-600 dark:text-gray-400" />
+                  <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(0,0,0,0.05)' }} />
+                  <Bar dataKey="value" fill="url(#weekdayMsgBar)" radius={[6, 6, 0, 0]} name="Messages" isAnimationActive animationDuration={800} />
                 </BarChart>
               </ResponsiveContainer>
             </CardContent>
@@ -765,109 +777,149 @@ export default function AnalyticsPage() {
 
         {/* New Leads by Weekday */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-          <Card>
+          <Card className="border-gray-100 dark:border-gray-800 shadow-sm bg-white dark:bg-gray-900">
             <CardHeader>
-              <CardTitle>New Leads by Weekday</CardTitle>
-              <CardDescription>Number of new leads acquired on each weekday</CardDescription>
+              <div className="flex items-center gap-2">
+                <div className="p-2 bg-orange-50 dark:bg-orange-900/30 rounded-lg">
+                  <UserPlus className="w-4 h-4 text-orange-600 dark:text-orange-400" />
+                </div>
+                <div>
+                  <CardTitle className="text-lg font-bold text-gray-900 dark:text-white">New Leads by Weekday</CardTitle>
+                  <CardDescription className="dark:text-gray-400">Best days for lead generation</CardDescription>
+                </div>
+              </div>
             </CardHeader>
             <CardContent className="h-80">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={newLeadsByWeekday} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
                   <defs>
                     <linearGradient id="weekdayLeadsBar" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#f59e42" stopOpacity={0.8} />
-                      <stop offset="95%" stopColor="#f59e42" stopOpacity={0.2} />
+                      <stop offset="5%" stopColor="#f59e42" stopOpacity={0.9} />
+                      <stop offset="95%" stopColor="#f59e42" stopOpacity={0.3} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e7eb" />
-                  <XAxis dataKey="weekday" tick={{ fontWeight: 500, fontSize: 12 }} axisLine={false} tickLine={false} />
-                  <YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={{ fontSize: 12 }} />
-                  <Tooltip content={<CustomTooltip />} cursor={{ fill: '#f3f4f6' }} />
-                  <Legend />
-                  <Bar dataKey="value" fill="url(#weekdayLeadsBar)" radius={[4, 4, 0, 0]} name="New Leads" isAnimationActive />
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} className="stroke-gray-200 dark:stroke-gray-700" />
+                  <XAxis dataKey="weekday" tick={{ fontWeight: 500, fontSize: 11 }} axisLine={false} tickLine={false} className="text-gray-600 dark:text-gray-400" />
+                  <YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={{ fontSize: 11 }} className="text-gray-600 dark:text-gray-400" />
+                  <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(0,0,0,0.05)' }} />
+                  <Bar dataKey="value" fill="url(#weekdayLeadsBar)" radius={[6, 6, 0, 0]} name="New Leads" isAnimationActive animationDuration={800} />
                 </BarChart>
               </ResponsiveContainer>
             </CardContent>
           </Card>
         </div>
-        {/* --- New Analytics Charts Row --- */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-8">
+        {/* --- Advanced Analytics Charts --- */}
+        <div className="mb-6 mt-4">
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-1">Engagement Metrics</h3>
+          <p className="text-sm text-gray-500 dark:text-gray-400">Deeper insights into conversation quality and engagement</p>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Avg Messages Per Conversation by Day */}
-          <Card>
+          <Card className="border-gray-100 dark:border-gray-800 shadow-sm bg-white dark:bg-gray-900">
             <CardHeader>
-              <CardTitle>Avg Messages Per Conversation</CardTitle>
-              <CardDescription>Average number of messages per conversation by day</CardDescription>
+              <div className="flex items-center gap-2">
+                <div className="p-2 bg-cyan-50 dark:bg-cyan-900/30 rounded-lg">
+                  <BarChart3 className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
+                </div>
+                <div>
+                  <CardTitle className="text-lg font-bold text-gray-900 dark:text-white">Avg Messages Per Conversation</CardTitle>
+                  <CardDescription className="dark:text-gray-400">How engaged are users in each conversation?</CardDescription>
+                </div>
+              </div>
             </CardHeader>
             <CardContent className="h-80">
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={summaryRows.map(row => ({ day: row.day, avg: row.avg_messages_per_conversation }))} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
                   <defs>
                     <linearGradient id="colorAvgMsg" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#0ea5e9" stopOpacity={0.8} />
-                      <stop offset="95%" stopColor="#0ea5e9" stopOpacity={0} />
+                      <stop offset="5%" stopColor="#06b6d4" stopOpacity={0.8} />
+                      <stop offset="95%" stopColor="#06b6d4" stopOpacity={0.05} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e7eb" />
-                  <XAxis dataKey="day" tick={{ fontSize: 12 }} axisLine={false} tickLine={false} />
-                  <YAxis allowDecimals={true} axisLine={false} tickLine={false} tick={{ fontSize: 12 }} />
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} className="stroke-gray-200 dark:stroke-gray-700" />
+                  <XAxis dataKey="day" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} className="text-gray-600 dark:text-gray-400" />
+                  <YAxis allowDecimals={true} axisLine={false} tickLine={false} tick={{ fontSize: 11 }} className="text-gray-600 dark:text-gray-400" />
                   <Tooltip content={<CustomTooltip />} />
-                  <Legend />
-                  <Area type="monotone" dataKey="avg" stroke="#0ea5e9" fillOpacity={1} fill="url(#colorAvgMsg)" name="Avg Msgs/Conversation" />
+                  <Area type="monotone" dataKey="avg" stroke="#06b6d4" strokeWidth={2} fillOpacity={1} fill="url(#colorAvgMsg)" name="Avg Msgs/Conversation" dot={{ r: 3, fill: "#06b6d4" }} />
                 </AreaChart>
               </ResponsiveContainer>
             </CardContent>
           </Card>
+
           {/* Avg Messages Per Lead by Day */}
-          <Card>
+          <Card className="border-gray-100 dark:border-gray-800 shadow-sm bg-white dark:bg-gray-900">
             <CardHeader>
-              <CardTitle>Avg Messages Per Lead</CardTitle>
-              <CardDescription>Average number of messages per lead by day</CardDescription>
+              <div className="flex items-center gap-2">
+                <div className="p-2 bg-amber-50 dark:bg-amber-900/30 rounded-lg">
+                  <TrendingUp className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                </div>
+                <div>
+                  <CardTitle className="text-lg font-bold text-gray-900 dark:text-white">Avg Messages Per Lead</CardTitle>
+                  <CardDescription className="dark:text-gray-400">Engagement depth per unique lead</CardDescription>
+                </div>
+              </div>
             </CardHeader>
             <CardContent className="h-80">
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={summaryRows.map(row => ({ day: row.day, avg: row.avg_messages_per_lead }))} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
                   <defs>
                     <linearGradient id="colorAvgLeadMsg" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#f59e42" stopOpacity={0.8} />
-                      <stop offset="95%" stopColor="#f59e42" stopOpacity={0} />
+                      <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.8} />
+                      <stop offset="95%" stopColor="#f59e0b" stopOpacity={0.05} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e7eb" />
-                  <XAxis dataKey="day" tick={{ fontSize: 12 }} axisLine={false} tickLine={false} />
-                  <YAxis allowDecimals={true} axisLine={false} tickLine={false} tick={{ fontSize: 12 }} />
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} className="stroke-gray-200 dark:stroke-gray-700" />
+                  <XAxis dataKey="day" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} className="text-gray-600 dark:text-gray-400" />
+                  <YAxis allowDecimals={true} axisLine={false} tickLine={false} tick={{ fontSize: 11 }} className="text-gray-600 dark:text-gray-400" />
                   <Tooltip content={<CustomTooltip />} />
-                  <Legend />
-                  <Area type="monotone" dataKey="avg" stroke="#f59e42" fillOpacity={1} fill="url(#colorAvgLeadMsg)" name="Avg Msgs/Lead" />
+                  <Area type="monotone" dataKey="avg" stroke="#f59e0b" strokeWidth={2} fillOpacity={1} fill="url(#colorAvgLeadMsg)" name="Avg Msgs/Lead" dot={{ r: 3, fill: "#f59e0b" }} />
                 </AreaChart>
               </ResponsiveContainer>
             </CardContent>
           </Card>
+
           {/* Conversation Duration (min/avg/max) by Day */}
-          <Card className="lg:col-span-2">
+          <Card className="lg:col-span-2 border-gray-100 dark:border-gray-800 shadow-sm bg-white dark:bg-gray-900">
             <CardHeader>
-              <CardTitle>Conversation Duration by Day</CardTitle>
-              <CardDescription>Min, Avg, and Max conversation duration (minutes) by day</CardDescription>
+              <div className="flex items-center gap-2">
+                <div className="p-2 bg-purple-50 dark:bg-purple-900/30 rounded-lg">
+                  <Clock className="w-4 h-4 text-purple-600 dark:text-purple-400" />
+                </div>
+                <div>
+                  <CardTitle className="text-lg font-bold text-gray-900 dark:text-white">Conversation Duration by Day</CardTitle>
+                  <CardDescription className="dark:text-gray-400">Min, Avg, and Max conversation length (in minutes) over time</CardDescription>
+                </div>
+              </div>
             </CardHeader>
             <CardContent className="h-80">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={summaryRows.map(row => ({ day: row.day, min: row.min_conversation_duration, avg: row.avg_conversation_duration, max: row.max_conversation_duration }))} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e7eb" />
-                  <XAxis dataKey="day" tick={{ fontSize: 12 }} axisLine={false} tickLine={false} />
-                  <YAxis allowDecimals={true} axisLine={false} tickLine={false} tick={{ fontSize: 12 }} />
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} className="stroke-gray-200 dark:stroke-gray-700" />
+                  <XAxis dataKey="day" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} className="text-gray-600 dark:text-gray-400" />
+                  <YAxis allowDecimals={true} axisLine={false} tickLine={false} tick={{ fontSize: 11 }} className="text-gray-600 dark:text-gray-400" />
                   <Tooltip content={<CustomTooltip />} />
                   <Legend />
-                  <Line type="monotone" dataKey="min" stroke="#22c55e" name="Min Duration" dot={{ r: 3 }} strokeWidth={2} />
-                  <Line type="monotone" dataKey="avg" stroke="#0ea5e9" name="Avg Duration" dot={{ r: 3 }} strokeWidth={2} />
-                  <Line type="monotone" dataKey="max" stroke="#ef4444" name="Max Duration" dot={{ r: 3 }} strokeWidth={2} />
+                  <Line type="monotone" dataKey="min" stroke="#22c55e" name="Min Duration" dot={{ r: 4, fill: "#22c55e" }} strokeWidth={2} activeDot={{ r: 6 }} />
+                  <Line type="monotone" dataKey="avg" stroke="#3b82f6" name="Avg Duration" dot={{ r: 4, fill: "#3b82f6" }} strokeWidth={2} activeDot={{ r: 6 }} />
+                  <Line type="monotone" dataKey="max" stroke="#ef4444" name="Max Duration" dot={{ r: 4, fill: "#ef4444" }} strokeWidth={2} activeDot={{ r: 6 }} />
                 </LineChart>
               </ResponsiveContainer>
             </CardContent>
           </Card>
+
           {/* Enhanced Lead Acquisition Trend (Area Chart) */}
-          <Card className="lg:col-span-2">
+          <Card className="lg:col-span-2 border-gray-100 dark:border-gray-800 shadow-sm bg-white dark:bg-gray-900">
             <CardHeader>
-              <CardTitle>Lead Acquisition Trend</CardTitle>
-              <CardDescription>New leads acquired each day (area chart)</CardDescription>
+              <div className="flex items-center gap-2">
+                <div className="p-2 bg-green-50 dark:bg-green-900/30 rounded-lg">
+                  <UserPlus className="w-4 h-4 text-green-600 dark:text-green-400" />
+                </div>
+                <div>
+                  <CardTitle className="text-lg font-bold text-gray-900 dark:text-white">Lead Acquisition Trend</CardTitle>
+                  <CardDescription className="dark:text-gray-400">Daily new lead capture performance</CardDescription>
+                </div>
+              </div>
             </CardHeader>
             <CardContent className="h-80">
               <ResponsiveContainer width="100%" height="100%">
@@ -875,15 +927,14 @@ export default function AnalyticsPage() {
                   <defs>
                     <linearGradient id="colorNewLeads" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="5%" stopColor="#16a34a" stopOpacity={0.8} />
-                      <stop offset="95%" stopColor="#16a34a" stopOpacity={0} />
+                      <stop offset="95%" stopColor="#16a34a" stopOpacity={0.05} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e7eb" />
-                  <XAxis dataKey="day" tick={{ fontSize: 12 }} axisLine={false} tickLine={false} />
-                  <YAxis allowDecimals={true} axisLine={false} tickLine={false} tick={{ fontSize: 12 }} />
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} className="stroke-gray-200 dark:stroke-gray-700" />
+                  <XAxis dataKey="day" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} className="text-gray-600 dark:text-gray-400" />
+                  <YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={{ fontSize: 11 }} className="text-gray-600 dark:text-gray-400" />
                   <Tooltip content={<CustomTooltip />} />
-                  <Legend />
-                  <Area type="monotone" dataKey="newLeads" stroke="#16a34a" fillOpacity={1} fill="url(#colorNewLeads)" name="New Leads" />
+                  <Area type="monotone" dataKey="newLeads" stroke="#16a34a" strokeWidth={2} fillOpacity={1} fill="url(#colorNewLeads)" name="New Leads" dot={{ r: 3, fill: "#16a34a" }} />
                 </AreaChart>
               </ResponsiveContainer>
             </CardContent>
