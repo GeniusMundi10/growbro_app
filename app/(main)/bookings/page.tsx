@@ -22,7 +22,8 @@ import {
   Calendar, Clock, Phone, User, FileText, Package,
   CheckCircle, XCircle, Search, ClipboardList,
   ChevronRight, Mail, AlertCircle, Timer, Inbox,
-  CheckCircle2, Circle, X
+  CheckCircle2, Circle, X, Sparkles, ArrowRight, Bot,
+  MessageSquare, Copy, Check, ExternalLink, Zap, Info
 } from "lucide-react";
 import { format, formatDistanceToNow } from "date-fns";
 import { motion, AnimatePresence } from "framer-motion";
@@ -68,35 +69,39 @@ const AnimatedNumber = ({ value, duration = 1 }: { value: number; duration?: num
   return <span>{displayValue}</span>;
 };
 
-// Status configuration
-const STATUS_CONFIG: Record<string, { color: string; bgColor: string; darkBgColor: string; icon: any; label: string }> = {
+// Status configuration with clear descriptions
+const STATUS_CONFIG: Record<string, { color: string; bgColor: string; darkBgColor: string; icon: any; label: string; description: string }> = {
   pending: {
     color: "text-amber-600 dark:text-amber-400",
     bgColor: "bg-amber-50",
     darkBgColor: "dark:bg-amber-900/20",
     icon: AlertCircle,
-    label: "Pending"
+    label: "Pending",
+    description: "Waiting for your review or confirmation"
   },
   confirmed: {
     color: "text-blue-600 dark:text-blue-400",
     bgColor: "bg-blue-50",
     darkBgColor: "dark:bg-blue-900/20",
     icon: CheckCircle,
-    label: "Confirmed"
+    label: "Confirmed",
+    description: "You've accepted this task"
   },
   completed: {
     color: "text-green-600 dark:text-green-400",
     bgColor: "bg-green-50",
     darkBgColor: "dark:bg-green-900/20",
     icon: CheckCircle2,
-    label: "Completed"
+    label: "Completed",
+    description: "Task has been fulfilled"
   },
   cancelled: {
     color: "text-red-600 dark:text-red-400",
     bgColor: "bg-red-50",
     darkBgColor: "dark:bg-red-900/20",
     icon: XCircle,
-    label: "Cancelled"
+    label: "Cancelled",
+    description: "Task was cancelled"
   },
 };
 
@@ -127,6 +132,8 @@ export default function AgentTasksPage() {
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [serviceFilter, setServiceFilter] = useState<string>("all");
   const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
+  const [copiedPhone, setCopiedPhone] = useState(false);
+  const [copiedEmail, setCopiedEmail] = useState(false);
 
   // Get industry-specific labels
   const rawLabels = bookingConfig?.labels;
@@ -260,18 +267,30 @@ export default function AgentTasksPage() {
   const completedCount = bookings.filter(b => b.status === 'completed').length;
   const completionRate = bookings.length > 0 ? Math.round((completedCount / bookings.length) * 100) : 0;
 
+  // Copy handlers
+  const copyToClipboard = async (text: string, type: 'phone' | 'email') => {
+    await navigator.clipboard.writeText(text);
+    if (type === 'phone') {
+      setCopiedPhone(true);
+      setTimeout(() => setCopiedPhone(false), 2000);
+    } else {
+      setCopiedEmail(true);
+      setTimeout(() => setCopiedEmail(false), 2000);
+    }
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
         <Header
           title="Agent Tasks"
-          description="Review and manage tasks"
+          description="Review and manage tasks captured by your AI"
           showTitleInHeader={false}
         />
         <div className="flex items-center justify-center h-96">
           <div className="flex flex-col items-center gap-4">
             <div className="animate-spin rounded-full h-12 w-12 border-4 border-green-200 border-t-green-600"></div>
-            <p className="text-gray-500 dark:text-gray-400 text-sm">Loading tasks...</p>
+            <p className="text-gray-500 dark:text-gray-400 text-sm">Loading your tasks...</p>
           </div>
         </div>
       </div>
@@ -287,10 +306,33 @@ export default function AgentTasksPage() {
       />
 
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        {/* Page Introduction Banner */}
+        <motion.div
+          initial={{ opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="mb-6"
+        >
+          <div className="bg-gradient-to-r from-green-50 to-emerald-50 dark:from-green-900/20 dark:to-emerald-900/20 border border-green-100 dark:border-green-800 rounded-xl p-4 flex items-start gap-4">
+            <div className="p-2 bg-green-100 dark:bg-green-800/50 rounded-lg shrink-0">
+              <Bot className="w-5 h-5 text-green-600 dark:text-green-400" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <h2 className="font-semibold text-green-900 dark:text-green-100 mb-1">
+                Your AI Agent's Captured Tasks
+              </h2>
+              <p className="text-sm text-green-700 dark:text-green-300">
+                When customers interact with your AI agent and request appointments, services, or submit inquiries,
+                they appear here for you to review, confirm, and complete. Each card represents a lead your AI captured.
+              </p>
+            </div>
+          </div>
+        </motion.div>
+
         {/* Hero Stats Section */}
         <motion.div
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.1 }}
           className="mb-8"
         >
           <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-green-600 via-green-500 to-emerald-600 dark:from-green-700 dark:via-green-600 dark:to-emerald-700 p-6 lg:p-8 text-white shadow-xl">
@@ -301,11 +343,12 @@ export default function AgentTasksPage() {
               {/* AI Selector in Hero */}
               {aiList.length > 1 && (
                 <div className="mb-6">
+                  <label className="text-sm text-white/70 block mb-2">Viewing tasks for:</label>
                   <Select
                     value={selectedAiId || undefined}
                     onValueChange={(value) => fetchBookings(value)}
                   >
-                    <SelectTrigger className="w-full sm:w-[250px] bg-white/15 border-white/20 text-white">
+                    <SelectTrigger className="w-full sm:w-[280px] bg-white/15 border-white/20 text-white">
                       <SelectValue placeholder="Select an AI" />
                     </SelectTrigger>
                     <SelectContent>
@@ -326,24 +369,24 @@ export default function AgentTasksPage() {
                     <div className="p-2 bg-white/20 rounded-lg">
                       <ClipboardList className="w-5 h-5" />
                     </div>
-                    <span className="text-sm text-white/80">Total Tasks</span>
                   </div>
-                  <p className="text-3xl font-bold">
+                  <p className="text-3xl font-bold mb-1">
                     <AnimatedNumber value={bookings.length} />
                   </p>
+                  <span className="text-sm text-white/70">Total Tasks</span>
                 </div>
 
-                {/* Pending */}
+                {/* Pending - Needs Action */}
                 <div className="bg-white/15 backdrop-blur-sm rounded-xl p-4 border border-white/10">
                   <div className="flex items-center gap-3 mb-2">
                     <div className="p-2 bg-amber-400/30 rounded-lg">
                       <Timer className="w-5 h-5" />
                     </div>
-                    <span className="text-sm text-white/80">Pending</span>
                   </div>
-                  <p className="text-3xl font-bold">
+                  <p className="text-3xl font-bold mb-1">
                     <AnimatedNumber value={pendingCount} />
                   </p>
+                  <span className="text-sm text-white/70">Needs Review</span>
                 </div>
 
                 {/* Scheduled */}
@@ -352,11 +395,11 @@ export default function AgentTasksPage() {
                     <div className="p-2 bg-blue-400/30 rounded-lg">
                       <Calendar className="w-5 h-5" />
                     </div>
-                    <span className="text-sm text-white/80">{labels.scheduled_tab}</span>
                   </div>
-                  <p className="text-3xl font-bold">
+                  <p className="text-3xl font-bold mb-1">
                     <AnimatedNumber value={scheduledBookings.length} />
                   </p>
+                  <span className="text-sm text-white/70">{labels.scheduled_tab}</span>
                 </div>
 
                 {/* Completion Rate */}
@@ -365,90 +408,128 @@ export default function AgentTasksPage() {
                     <div className="p-2 bg-green-400/30 rounded-lg">
                       <CheckCircle2 className="w-5 h-5" />
                     </div>
-                    <span className="text-sm text-white/80">Completion</span>
                   </div>
-                  <p className="text-3xl font-bold">
+                  <p className="text-3xl font-bold mb-1">
                     <AnimatedNumber value={completionRate} />%
                   </p>
+                  <span className="text-sm text-white/70">Completed</span>
                 </div>
               </div>
             </div>
           </div>
         </motion.div>
 
-        {/* Filters */}
+        {/* Filters with Guidance */}
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
+          transition={{ delay: 0.2 }}
           className="mb-6"
         >
           <Card className="border-gray-100 dark:border-gray-800 shadow-sm bg-white dark:bg-gray-900">
             <CardContent className="p-4">
-              <div className="flex flex-col sm:flex-row gap-3">
-                <div className="relative flex-1">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-                  <Input
-                    placeholder="Search by name or phone..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-10 bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700"
-                  />
+              <div className="flex flex-col gap-4">
+                <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
+                  <Search className="w-4 h-4" />
+                  <span>Find specific tasks by customer name or phone number</span>
                 </div>
+                <div className="flex flex-col sm:flex-row gap-3">
+                  <div className="relative flex-1">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                    <Input
+                      placeholder="Search customers..."
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      className="pl-10 bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700"
+                    />
+                  </div>
 
-                <Select value={statusFilter} onValueChange={setStatusFilter}>
-                  <SelectTrigger className="w-full sm:w-[160px] bg-gray-50 dark:bg-gray-800">
-                    <SelectValue placeholder="Status" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All Statuses</SelectItem>
-                    <SelectItem value="pending">Pending</SelectItem>
-                    <SelectItem value="confirmed">Confirmed</SelectItem>
-                    <SelectItem value="completed">Completed</SelectItem>
-                    <SelectItem value="cancelled">Cancelled</SelectItem>
-                  </SelectContent>
-                </Select>
-
-                <Select value={serviceFilter} onValueChange={setServiceFilter}>
-                  <SelectTrigger className="w-full sm:w-[160px] bg-gray-50 dark:bg-gray-800">
-                    <SelectValue placeholder="Service" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All Services</SelectItem>
-                    {services.map(service => (
-                      <SelectItem key={service.key} value={service.key}>
-                        {service.name}
+                  <Select value={statusFilter} onValueChange={setStatusFilter}>
+                    <SelectTrigger className="w-full sm:w-[160px] bg-gray-50 dark:bg-gray-800">
+                      <SelectValue placeholder="Status" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Statuses</SelectItem>
+                      <SelectItem value="pending">
+                        <span className="flex items-center gap-2">
+                          <AlertCircle className="w-3 h-3 text-amber-500" />
+                          Pending
+                        </span>
                       </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                      <SelectItem value="confirmed">
+                        <span className="flex items-center gap-2">
+                          <CheckCircle className="w-3 h-3 text-blue-500" />
+                          Confirmed
+                        </span>
+                      </SelectItem>
+                      <SelectItem value="completed">
+                        <span className="flex items-center gap-2">
+                          <CheckCircle2 className="w-3 h-3 text-green-500" />
+                          Completed
+                        </span>
+                      </SelectItem>
+                      <SelectItem value="cancelled">
+                        <span className="flex items-center gap-2">
+                          <XCircle className="w-3 h-3 text-red-500" />
+                          Cancelled
+                        </span>
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
 
-                {(searchTerm || statusFilter !== "all" || serviceFilter !== "all") && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => {
-                      setSearchTerm("");
-                      setStatusFilter("all");
-                      setServiceFilter("all");
-                    }}
-                    className="text-gray-500"
-                  >
-                    <X className="w-4 h-4 mr-1" />
-                    Clear
-                  </Button>
-                )}
+                  <Select value={serviceFilter} onValueChange={setServiceFilter}>
+                    <SelectTrigger className="w-full sm:w-[160px] bg-gray-50 dark:bg-gray-800">
+                      <SelectValue placeholder="Service" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Services</SelectItem>
+                      {services.map(service => (
+                        <SelectItem key={service.key} value={service.key}>
+                          {service.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+
+                  {(searchTerm || statusFilter !== "all" || serviceFilter !== "all") && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setSearchTerm("");
+                        setStatusFilter("all");
+                        setServiceFilter("all");
+                      }}
+                      className="text-gray-500"
+                    >
+                      <X className="w-4 h-4 mr-1" />
+                      Clear
+                    </Button>
+                  )}
+                </div>
               </div>
             </CardContent>
           </Card>
         </motion.div>
+
+        {/* Tab Explanation */}
+        <div className="flex items-center gap-4 mb-4 text-sm text-gray-500 dark:text-gray-400">
+          <div className="flex items-center gap-2">
+            <Calendar className="w-4 h-4 text-green-500" />
+            <span><strong>{labels.scheduled_tab}:</strong> Time-specific appointments</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Package className="w-4 h-4 text-blue-500" />
+            <span><strong>{labels.request_tab}:</strong> On-demand service requests</span>
+          </div>
+        </div>
 
         {/* Tabs */}
         <Tabs defaultValue="scheduled" className="space-y-6">
           <TabsList className="bg-white dark:bg-gray-900 p-1 rounded-xl shadow-sm border border-gray-100 dark:border-gray-800">
             <TabsTrigger
               value="scheduled"
-              className="rounded-lg px-4 py-2 data-[state=active]:bg-green-50 dark:data-[state=active]:bg-green-900/20 data-[state=active]:text-green-700 dark:data-[state=active]:text-green-400"
+              className="rounded-lg px-4 py-2.5 data-[state=active]:bg-green-50 dark:data-[state=active]:bg-green-900/20 data-[state=active]:text-green-700 dark:data-[state=active]:text-green-400 transition-all"
             >
               <Calendar className="h-4 w-4 mr-2" />
               {labels.scheduled_tab}
@@ -458,7 +539,7 @@ export default function AgentTasksPage() {
             </TabsTrigger>
             <TabsTrigger
               value="requests"
-              className="rounded-lg px-4 py-2 data-[state=active]:bg-blue-50 dark:data-[state=active]:bg-blue-900/20 data-[state=active]:text-blue-700 dark:data-[state=active]:text-blue-400"
+              className="rounded-lg px-4 py-2.5 data-[state=active]:bg-blue-50 dark:data-[state=active]:bg-blue-900/20 data-[state=active]:text-blue-700 dark:data-[state=active]:text-blue-400 transition-all"
             >
               <Package className="h-4 w-4 mr-2" />
               {labels.request_tab}
@@ -472,20 +553,10 @@ export default function AgentTasksPage() {
           <TabsContent value="scheduled">
             <AnimatePresence mode="popLayout">
               {filteredScheduledBookings.length === 0 ? (
-                <motion.div
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                >
-                  <Card className="border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900">
-                    <CardContent className="py-16 text-center">
-                      <div className="w-16 h-16 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center mx-auto mb-4">
-                        <Inbox className="w-8 h-8 text-gray-400" />
-                      </div>
-                      <p className="text-gray-600 dark:text-gray-400 font-medium">No scheduled tasks found</p>
-                      <p className="text-sm text-gray-400 dark:text-gray-500 mt-1">Tasks will appear here when customers book appointments</p>
-                    </CardContent>
-                  </Card>
-                </motion.div>
+                <EmptyState
+                  type="scheduled"
+                  hasFilters={searchTerm !== "" || statusFilter !== "all" || serviceFilter !== "all"}
+                />
               ) : (
                 <div className="grid gap-4">
                   {filteredScheduledBookings.map((booking, idx) => (
@@ -507,20 +578,10 @@ export default function AgentTasksPage() {
           <TabsContent value="requests">
             <AnimatePresence mode="popLayout">
               {filteredRequestBookings.length === 0 ? (
-                <motion.div
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                >
-                  <Card className="border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900">
-                    <CardContent className="py-16 text-center">
-                      <div className="w-16 h-16 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center mx-auto mb-4">
-                        <Package className="w-8 h-8 text-gray-400" />
-                      </div>
-                      <p className="text-gray-600 dark:text-gray-400 font-medium">No requests found</p>
-                      <p className="text-sm text-gray-400 dark:text-gray-500 mt-1">On-demand requests will appear here</p>
-                    </CardContent>
-                  </Card>
-                </motion.div>
+                <EmptyState
+                  type="requests"
+                  hasFilters={searchTerm !== "" || statusFilter !== "all" || serviceFilter !== "all"}
+                />
               ) : (
                 <div className="grid gap-4">
                   {filteredRequestBookings.map((booking, idx) => (
@@ -539,154 +600,258 @@ export default function AgentTasksPage() {
           </TabsContent>
         </Tabs>
 
-        {/* Details Drawer */}
+        {/* Enhanced Details Drawer */}
         <Drawer open={!!selectedBooking} onOpenChange={(open) => !open && setSelectedBooking(null)}>
-          <DrawerContent className="max-h-[90vh]">
-            <DrawerHeader className="border-b dark:border-gray-800">
-              <div className="flex items-center gap-4">
-                {selectedBooking && (
-                  <>
+          <DrawerContent className="max-h-[92vh]">
+            {selectedBooking && (
+              <>
+                <DrawerHeader className="border-b dark:border-gray-800 pb-4">
+                  <div className="flex items-start gap-4">
                     <div className={cn(
-                      "w-12 h-12 rounded-full flex items-center justify-center text-white font-bold text-lg",
+                      "w-14 h-14 rounded-2xl flex items-center justify-center text-white font-bold text-xl shadow-lg",
                       getAvatarColor(selectedBooking.customer_name)
                     )}>
                       {getInitials(selectedBooking.customer_name)}
                     </div>
-                    <div>
-                      <DrawerTitle className="text-xl">{selectedBooking.customer_name}</DrawerTitle>
-                      <p className="text-sm text-gray-500 dark:text-gray-400">
+                    <div className="flex-1">
+                      <DrawerTitle className="text-xl mb-1">{selectedBooking.customer_name}</DrawerTitle>
+                      <p className="text-sm text-gray-500 dark:text-gray-400 flex items-center gap-2">
+                        <Package className="w-4 h-4" />
                         {getServiceName(selectedBooking.service_key)}
                       </p>
-                    </div>
-                  </>
-                )}
-              </div>
-            </DrawerHeader>
-
-            {selectedBooking && (
-              <div className="px-6 py-6 space-y-6 overflow-y-auto">
-                {/* Status Badge */}
-                <div>
-                  {(() => {
-                    const config = STATUS_CONFIG[selectedBooking.status] || STATUS_CONFIG.pending;
-                    const Icon = config.icon;
-                    return (
-                      <div className={cn(
-                        "inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium",
-                        config.bgColor, config.darkBgColor, config.color
-                      )}>
-                        <Icon className="w-4 h-4" />
-                        {config.label}
+                      <div className="mt-2">
+                        {(() => {
+                          const config = STATUS_CONFIG[selectedBooking.status] || STATUS_CONFIG.pending;
+                          const Icon = config.icon;
+                          return (
+                            <div className={cn(
+                              "inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium",
+                              config.bgColor, config.darkBgColor, config.color
+                            )}>
+                              <Icon className="w-4 h-4" />
+                              {config.label}
+                            </div>
+                          );
+                        })()}
                       </div>
-                    );
-                  })()}
-                </div>
-
-                {/* Contact Info */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="flex items-center gap-3 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
-                    <Phone className="w-5 h-5 text-gray-400" />
-                    <div>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">Phone</p>
-                      <p className="font-medium text-gray-900 dark:text-white">{selectedBooking.customer_phone}</p>
                     </div>
                   </div>
-                  {selectedBooking.customer_email && (
-                    <div className="flex items-center gap-3 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
-                      <Mail className="w-5 h-5 text-gray-400" />
+                </DrawerHeader>
+
+                <div className="px-6 py-6 space-y-6 overflow-y-auto">
+                  {/* Quick Info Banner */}
+                  <div className="bg-gray-50 dark:bg-gray-800 rounded-xl p-4">
+                    <div className="flex items-center gap-2 mb-3">
+                      <Info className="w-4 h-4 text-gray-500" />
+                      <span className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Task Details</span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
                       <div>
-                        <p className="text-xs text-gray-500 dark:text-gray-400">Email</p>
-                        <p className="font-medium text-gray-900 dark:text-white">{selectedBooking.customer_email}</p>
+                        <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">Scheduled Date</p>
+                        <p className="font-semibold text-gray-900 dark:text-white">
+                          {selectedBooking.date ? format(new Date(selectedBooking.date), "EEEE, MMM dd, yyyy") : "Not specified"}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">Time</p>
+                        <p className="font-semibold text-gray-900 dark:text-white">
+                          {selectedBooking.time || "Not specified"}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">Created</p>
+                        <p className="font-semibold text-gray-900 dark:text-white">
+                          {formatDistanceToNow(new Date(selectedBooking.created_at), { addSuffix: true })}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">Service</p>
+                        <p className="font-semibold text-gray-900 dark:text-white">
+                          {getServiceName(selectedBooking.service_key)}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Contact Info - Clickable */}
+                  <div>
+                    <div className="flex items-center gap-2 mb-3">
+                      <User className="w-4 h-4 text-gray-500" />
+                      <span className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Contact Information</span>
+                    </div>
+                    <div className="space-y-2">
+                      <button
+                        onClick={() => copyToClipboard(selectedBooking.customer_phone, 'phone')}
+                        className="w-full flex items-center justify-between p-3 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-750 transition-colors text-left"
+                      >
+                        <div className="flex items-center gap-3">
+                          <Phone className="w-5 h-5 text-green-500" />
+                          <div>
+                            <p className="text-xs text-gray-500 dark:text-gray-400">Phone Number</p>
+                            <p className="font-medium text-gray-900 dark:text-white">{selectedBooking.customer_phone}</p>
+                          </div>
+                        </div>
+                        {copiedPhone ? (
+                          <Check className="w-5 h-5 text-green-500" />
+                        ) : (
+                          <Copy className="w-5 h-5 text-gray-400" />
+                        )}
+                      </button>
+
+                      {selectedBooking.customer_email && (
+                        <button
+                          onClick={() => copyToClipboard(selectedBooking.customer_email!, 'email')}
+                          className="w-full flex items-center justify-between p-3 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-750 transition-colors text-left"
+                        >
+                          <div className="flex items-center gap-3">
+                            <Mail className="w-5 h-5 text-blue-500" />
+                            <div>
+                              <p className="text-xs text-gray-500 dark:text-gray-400">Email Address</p>
+                              <p className="font-medium text-gray-900 dark:text-white">{selectedBooking.customer_email}</p>
+                            </div>
+                          </div>
+                          {copiedEmail ? (
+                            <Check className="w-5 h-5 text-green-500" />
+                          ) : (
+                            <Copy className="w-5 h-5 text-gray-400" />
+                          )}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Form Responses */}
+                  {selectedBooking.metadata && Object.keys(selectedBooking.metadata).length > 0 && (
+                    <div>
+                      <div className="flex items-center gap-2 mb-3">
+                        <MessageSquare className="w-4 h-4 text-gray-500" />
+                        <span className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Customer Responses</span>
+                      </div>
+                      <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden divide-y divide-gray-100 dark:divide-gray-700">
+                        {Object.entries(selectedBooking.metadata)
+                          .filter(([_, value]) => value !== null && value !== undefined && value !== "")
+                          .map(([key, value]) => (
+                            <div key={key} className="p-4">
+                              <p className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-1.5">
+                                {key.replace(/_/g, " ")}
+                              </p>
+                              <p className="text-gray-900 dark:text-white font-medium">{String(value)}</p>
+                            </div>
+                          ))}
                       </div>
                     </div>
                   )}
-                  <div className="flex items-center gap-3 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
-                    <Calendar className="w-5 h-5 text-gray-400" />
-                    <div>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">Date</p>
-                      <p className="font-medium text-gray-900 dark:text-white">
-                        {selectedBooking.date ? format(new Date(selectedBooking.date), "MMM dd, yyyy") : "TBD"}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
-                    <Clock className="w-5 h-5 text-gray-400" />
-                    <div>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">Time</p>
-                      <p className="font-medium text-gray-900 dark:text-white">{selectedBooking.time || "TBD"}</p>
-                    </div>
-                  </div>
-                </div>
 
-                {/* Form Responses */}
-                {selectedBooking.metadata && Object.keys(selectedBooking.metadata).length > 0 && (
+                  {/* Notes */}
+                  {selectedBooking.notes && (
+                    <div className="p-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-100 dark:border-amber-800 rounded-xl">
+                      <div className="flex items-center gap-2 mb-2">
+                        <FileText className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                        <span className="text-xs font-medium text-amber-600 dark:text-amber-400 uppercase tracking-wider">Notes from AI</span>
+                      </div>
+                      <p className="text-amber-900 dark:text-amber-100">{selectedBooking.notes}</p>
+                    </div>
+                  )}
+
+                  {/* Status Update Actions */}
                   <div>
-                    <h4 className="font-semibold text-gray-900 dark:text-white mb-3 flex items-center gap-2">
-                      <FileText className="w-4 h-4" />
-                      Form Responses
-                    </h4>
-                    <div className="space-y-2">
-                      {Object.entries(selectedBooking.metadata)
-                        .filter(([_, value]) => value !== null && value !== undefined && value !== "")
-                        .map(([key, value]) => (
-                          <div key={key} className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
-                            <p className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-1">
-                              {key.replace(/_/g, " ")}
-                            </p>
-                            <p className="text-gray-900 dark:text-white">{String(value)}</p>
-                          </div>
-                        ))}
+                    <div className="flex items-center gap-2 mb-3">
+                      <Zap className="w-4 h-4 text-gray-500" />
+                      <span className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Update Status</span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      {Object.entries(STATUS_CONFIG).map(([status, config]) => {
+                        const Icon = config.icon;
+                        const isActive = selectedBooking.status === status;
+                        return (
+                          <button
+                            key={status}
+                            onClick={() => {
+                              updateBookingStatus(selectedBooking.id, status);
+                              setSelectedBooking({ ...selectedBooking, status });
+                            }}
+                            className={cn(
+                              "flex items-center gap-2 p-3 rounded-xl border-2 transition-all text-left",
+                              isActive
+                                ? "border-green-500 bg-green-50 dark:bg-green-900/20"
+                                : "border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600"
+                            )}
+                          >
+                            <Icon className={cn("w-5 h-5", config.color)} />
+                            <div>
+                              <p className={cn("font-medium", isActive ? "text-green-700 dark:text-green-400" : "text-gray-900 dark:text-white")}>
+                                {config.label}
+                              </p>
+                              <p className="text-xs text-gray-500 dark:text-gray-400">{config.description}</p>
+                            </div>
+                            {isActive && (
+                              <Check className="w-5 h-5 text-green-500 ml-auto" />
+                            )}
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
-                )}
-
-                {/* Notes */}
-                {selectedBooking.notes && (
-                  <div className="p-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-100 dark:border-amber-800 rounded-lg">
-                    <p className="text-xs text-amber-600 dark:text-amber-400 font-medium uppercase tracking-wider mb-1">Notes</p>
-                    <p className="text-amber-900 dark:text-amber-100">{selectedBooking.notes}</p>
-                  </div>
-                )}
-
-                {/* Quick Actions */}
-                <div>
-                  <h4 className="font-semibold text-gray-900 dark:text-white mb-3">Update Status</h4>
-                  <div className="flex flex-wrap gap-2">
-                    {Object.entries(STATUS_CONFIG).map(([status, config]) => {
-                      const Icon = config.icon;
-                      const isActive = selectedBooking.status === status;
-                      return (
-                        <Button
-                          key={status}
-                          variant={isActive ? "default" : "outline"}
-                          size="sm"
-                          onClick={() => {
-                            updateBookingStatus(selectedBooking.id, status);
-                            setSelectedBooking({ ...selectedBooking, status });
-                          }}
-                          className={cn(
-                            isActive && "bg-green-600 hover:bg-green-700"
-                          )}
-                        >
-                          <Icon className="w-4 h-4 mr-1" />
-                          {config.label}
-                        </Button>
-                      );
-                    })}
-                  </div>
                 </div>
-              </div>
-            )}
 
-            <DrawerFooter className="border-t dark:border-gray-800">
-              <DrawerClose asChild>
-                <Button variant="outline">Close</Button>
-              </DrawerClose>
-            </DrawerFooter>
+                <DrawerFooter className="border-t dark:border-gray-800">
+                  <DrawerClose asChild>
+                    <Button variant="outline" className="w-full">Close Details</Button>
+                  </DrawerClose>
+                </DrawerFooter>
+              </>
+            )}
           </DrawerContent>
         </Drawer>
       </div>
     </div>
+  );
+}
+
+// Empty State Component
+function EmptyState({ type, hasFilters }: { type: 'scheduled' | 'requests'; hasFilters: boolean }) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, scale: 0.95 }}
+      animate={{ opacity: 1, scale: 1 }}
+    >
+      <Card className="border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900">
+        <CardContent className="py-16 text-center">
+          <div className="w-20 h-20 bg-gradient-to-br from-gray-100 to-gray-50 dark:from-gray-800 dark:to-gray-850 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-inner">
+            {type === 'scheduled' ? (
+              <Calendar className="w-10 h-10 text-gray-300 dark:text-gray-600" />
+            ) : (
+              <Package className="w-10 h-10 text-gray-300 dark:text-gray-600" />
+            )}
+          </div>
+
+          {hasFilters ? (
+            <>
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">No matching tasks</h3>
+              <p className="text-gray-500 dark:text-gray-400 max-w-sm mx-auto">
+                Try adjusting your search or filter criteria to find what you're looking for.
+              </p>
+            </>
+          ) : (
+            <>
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
+                {type === 'scheduled' ? 'No scheduled appointments yet' : 'No service requests yet'}
+              </h3>
+              <p className="text-gray-500 dark:text-gray-400 max-w-sm mx-auto mb-6">
+                {type === 'scheduled'
+                  ? 'When customers book appointments through your AI agent, they\'ll appear here for you to review and confirm.'
+                  : 'Service requests from customers will show up here when they reach out to your AI agent.'
+                }
+              </p>
+              <div className="flex items-center justify-center gap-2 text-sm text-green-600 dark:text-green-400">
+                <Sparkles className="w-4 h-4" />
+                <span>Your AI is ready to capture leads!</span>
+              </div>
+            </>
+          )}
+        </CardContent>
+      </Card>
+    </motion.div>
   );
 }
 
@@ -706,6 +871,7 @@ function TaskCard({
 }) {
   const statusConfig = STATUS_CONFIG[booking.status] || STATUS_CONFIG.pending;
   const StatusIcon = statusConfig.icon;
+  const isPending = booking.status === 'pending';
 
   return (
     <motion.div
@@ -714,27 +880,43 @@ function TaskCard({
       exit={{ opacity: 0, y: -20 }}
       transition={{ delay: index * 0.05 }}
     >
-      <Card className="border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900 hover:shadow-lg dark:hover:shadow-gray-900/50 transition-all duration-200 overflow-hidden group">
+      <Card className={cn(
+        "border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900 hover:shadow-lg dark:hover:shadow-gray-900/50 transition-all duration-200 overflow-hidden group",
+        isPending && "ring-2 ring-amber-200 dark:ring-amber-800"
+      )}>
         <CardContent className="p-0">
           <div className="flex">
             {/* Status Indicator Bar */}
-            <div className={cn("w-1", statusConfig.bgColor.replace("bg-", "bg-").replace("-50", "-500"))} />
+            <div className={cn(
+              "w-1.5",
+              booking.status === 'pending' && "bg-amber-500",
+              booking.status === 'confirmed' && "bg-blue-500",
+              booking.status === 'completed' && "bg-green-500",
+              booking.status === 'cancelled' && "bg-red-500"
+            )} />
 
             <div className="flex-1 p-4 sm:p-5">
               <div className="flex flex-col lg:flex-row lg:items-center gap-4">
                 {/* Customer Info */}
                 <div className="flex items-center gap-3 flex-1 min-w-0">
                   <div className={cn(
-                    "w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center text-white font-bold shrink-0",
+                    "w-12 h-12 rounded-xl flex items-center justify-center text-white font-bold shrink-0 shadow-md",
                     getAvatarColor(booking.customer_name)
                   )}>
                     {getInitials(booking.customer_name)}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <h3 className="font-semibold text-gray-900 dark:text-white truncate">
-                      {booking.customer_name}
-                    </h3>
-                    <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
+                    <div className="flex items-center gap-2">
+                      <h3 className="font-semibold text-gray-900 dark:text-white truncate">
+                        {booking.customer_name}
+                      </h3>
+                      {isPending && (
+                        <Badge className="bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 text-xs">
+                          Needs Review
+                        </Badge>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 mt-0.5">
                       <Phone className="w-3 h-3" />
                       <span className="truncate">{booking.customer_phone}</span>
                     </div>
@@ -743,22 +925,22 @@ function TaskCard({
 
                 {/* Service & Date */}
                 <div className="flex flex-wrap items-center gap-3 text-sm">
-                  <div className="flex items-center gap-1.5 px-2.5 py-1 bg-gray-100 dark:bg-gray-800 rounded-md">
+                  <div className="flex items-center gap-1.5 px-3 py-1.5 bg-gray-100 dark:bg-gray-800 rounded-lg">
                     <Package className="w-3.5 h-3.5 text-gray-500" />
-                    <span className="text-gray-700 dark:text-gray-300">{getServiceName(booking.service_key)}</span>
+                    <span className="text-gray-700 dark:text-gray-300 font-medium">{getServiceName(booking.service_key)}</span>
                   </div>
 
                   {booking.date && (
-                    <div className="flex items-center gap-1.5 text-gray-500 dark:text-gray-400">
+                    <div className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 dark:bg-blue-900/20 rounded-lg text-blue-700 dark:text-blue-400">
                       <Calendar className="w-3.5 h-3.5" />
-                      <span>{format(new Date(booking.date), "MMM dd")}</span>
+                      <span className="font-medium">{format(new Date(booking.date), "MMM dd")}</span>
                     </div>
                   )}
 
                   {booking.time && (
-                    <div className="flex items-center gap-1.5 text-gray-500 dark:text-gray-400">
+                    <div className="flex items-center gap-1.5 px-3 py-1.5 bg-purple-50 dark:bg-purple-900/20 rounded-lg text-purple-700 dark:text-purple-400">
                       <Clock className="w-3.5 h-3.5" />
-                      <span>{booking.time}</span>
+                      <span className="font-medium">{booking.time}</span>
                     </div>
                   )}
                 </div>
@@ -766,28 +948,36 @@ function TaskCard({
                 {/* Status & Actions */}
                 <div className="flex items-center gap-3">
                   <div className={cn(
-                    "flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium",
+                    "flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium",
                     statusConfig.bgColor, statusConfig.darkBgColor, statusConfig.color
                   )}>
-                    <StatusIcon className="w-3.5 h-3.5" />
+                    <StatusIcon className="w-4 h-4" />
                     {statusConfig.label}
                   </div>
 
                   <Button
-                    variant="ghost"
+                    variant="default"
                     size="sm"
                     onClick={onViewDetails}
-                    className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+                    className="bg-green-600 hover:bg-green-700 text-white"
                   >
-                    View
+                    View Details
                     <ChevronRight className="w-4 h-4 ml-1" />
                   </Button>
                 </div>
               </div>
 
-              {/* Time ago */}
-              <div className="mt-3 pt-3 border-t border-gray-100 dark:border-gray-800 text-xs text-gray-400 dark:text-gray-500">
-                Created {formatDistanceToNow(new Date(booking.created_at), { addSuffix: true })}
+              {/* Time ago footer */}
+              <div className="mt-3 pt-3 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between text-xs text-gray-400 dark:text-gray-500">
+                <span>
+                  Captured {formatDistanceToNow(new Date(booking.created_at), { addSuffix: true })}
+                </span>
+                {booking.metadata && Object.keys(booking.metadata).length > 0 && (
+                  <span className="flex items-center gap-1">
+                    <MessageSquare className="w-3 h-3" />
+                    {Object.keys(booking.metadata).length} form responses
+                  </span>
+                )}
               </div>
             </div>
           </div>
