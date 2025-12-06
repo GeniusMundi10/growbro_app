@@ -723,42 +723,42 @@ export async function getDashboardMessageSummary(clientId: string, agentId: stri
 // Unified KPI: all stats based on conversations with at least one user message in the period
 export async function getDashboardKPIStats({ clientId, aiId, fromDate, toDate }: { clientId: string, aiId?: string, fromDate: string, toDate: string }) {
   const dayAfterToDate = new Date(new Date(toDate).getTime() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-  // 1. Get all user messages in the period
-  let msgQuery = supabase
+
+  // 1. Get all messages (both user and bot) WITHIN the date range
+  let allMsgQuery = supabase
     .from('messages')
-    .select('conversation_id, sender, timestamp')
-    .neq('sender', 'bot')
+    .select('conversation_id, sender, timestamp', { count: 'exact' })
     .eq('client_id', clientId)
     .gte('timestamp', fromDate)
     .lt('timestamp', dayAfterToDate);
-  if (aiId && aiId !== '__all__') msgQuery = msgQuery.eq('ai_id', aiId);
-  const { data: userMessages, error: msgErr } = await msgQuery;
-  if (msgErr) throw msgErr;
-  // 2. Get unique started conversation IDs
-  const startedConvoIds = Array.from(new Set((userMessages || []).map((m: any) => m.conversation_id)));
+  if (aiId && aiId !== '__all__') allMsgQuery = allMsgQuery.eq('ai_id', aiId);
+  const { data: allMessages, error: allMsgErr, count: totalMessagesCount } = await allMsgQuery;
+  if (allMsgErr) throw allMsgErr;
+
+  // Use the count from Supabase (bypasses 1000 row limit)
+  const totalMessages = totalMessagesCount || 0;
+
+  // 2. Get unique user messages to determine started conversations
+  const userMessages = (allMessages || []).filter((m: any) => m.sender !== 'bot');
+  const startedConvoIds = Array.from(new Set(userMessages.map((m: any) => m.conversation_id)));
+
   if (startedConvoIds.length === 0) {
     return { totalMessages: 0, totalConversations: 0, totalLeads: 0, avgConversationDuration: 0 };
   }
-  // 3. Get all messages for started conversations (for duration)
-  let allMsgQuery = supabase
-    .from('messages')
-    .select('conversation_id, sender, timestamp')
-    .in('conversation_id', startedConvoIds);
-  if (aiId && aiId !== '__all__') allMsgQuery = allMsgQuery.eq('ai_id', aiId);
-  const { data: allMessages, error: allMsgErr } = await allMsgQuery;
-  if (allMsgErr) throw allMsgErr;
-  // 4. Get conversation details (for leads)
+
+  const totalConversations = startedConvoIds.length;
+
+  // 3. Get conversation details (for leads)
   const { data: convos, error: convoErr } = await supabase
     .from('conversations')
     .select('id, end_user_id')
     .in('id', startedConvoIds);
   if (convoErr) throw convoErr;
-  // 5. Compute metrics
-  const totalMessages = allMessages?.length || 0;
-  const totalConversations = startedConvoIds.length;
+
   const uniqueLeads = Array.from(new Set((convos || []).map((c: any) => c.end_user_id).filter(Boolean)));
   const totalLeads = uniqueLeads.length;
-  // Conversation duration (in minutes)
+
+  // 4. Compute conversation duration (using messages within the date range)
   let durationSum = 0;
   let countWithDuration = 0;
   startedConvoIds.forEach(cid => {
@@ -776,6 +776,7 @@ export async function getDashboardKPIStats({ clientId, aiId, fromDate, toDate }:
     }
   });
   const avgConversationDuration = countWithDuration ? durationSum / countWithDuration : 0;
+
   return {
     totalMessages,
     totalConversations,
