@@ -29,9 +29,9 @@ const CustomTooltip = ({ active, payload }: any) => {
   if (active && payload && payload.length) {
     const data = payload[0].payload;
     return (
-      <div className="bg-white p-3 border border-gray-200 rounded-lg shadow-lg text-sm">
-        <p className="font-bold text-gray-900">{data.label}</p>
-        <p className="text-gray-600">{data.value} conversations</p>
+      <div className="bg-white dark:bg-gray-800 p-3 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg text-sm">
+        <p className="font-bold text-gray-900 dark:text-white">{data.label}</p>
+        <p className="text-gray-600 dark:text-gray-400">{data.value} conversations</p>
       </div>
     );
   }
@@ -45,12 +45,12 @@ const ConversationDurationPieChart: React.FC<ConversationDurationPieChartProps> 
   const total = data.reduce((sum, d) => sum + d.value, 0);
 
   return (
-    <Card className="border-gray-100 shadow-sm h-full">
+    <Card className="border-gray-100 dark:border-gray-800 shadow-sm h-full bg-white dark:bg-gray-900">
       <CardHeader className="pb-2">
-        <CardTitle className="text-lg font-bold text-gray-900">
+        <CardTitle className="text-lg font-bold text-gray-900 dark:text-white">
           Conversation Duration
         </CardTitle>
-        <CardDescription>Distribution of conversation lengths</CardDescription>
+        <CardDescription className="dark:text-gray-400">Distribution of conversation lengths</CardDescription>
       </CardHeader>
       <CardContent>
         <ResponsiveContainer width="100%" height={280}>
@@ -71,7 +71,7 @@ const ConversationDurationPieChart: React.FC<ConversationDurationPieChartProps> 
                 <Cell
                   key={`cell-${idx}`}
                   fill={entry.color}
-                  stroke="#fff"
+                  stroke="transparent"
                   strokeWidth={2}
                 />
               ))}
@@ -86,7 +86,7 @@ const ConversationDurationPieChart: React.FC<ConversationDurationPieChartProps> 
                 const item = data.find((d) => d.label === value);
                 const percent = total > 0 && item ? ((item.value / total) * 100).toFixed(0) : 0;
                 return (
-                  <span className="text-xs text-gray-600">
+                  <span className="text-xs text-gray-600 dark:text-gray-400">
                     {value} ({percent}%)
                   </span>
                 );
@@ -95,7 +95,7 @@ const ConversationDurationPieChart: React.FC<ConversationDurationPieChartProps> 
           </PieChart>
         </ResponsiveContainer>
         {total === 0 && (
-          <div className="text-center text-gray-400 text-sm -mt-32">
+          <div className="text-center text-gray-400 dark:text-gray-500 text-sm -mt-32">
             No conversation data available
           </div>
         )}

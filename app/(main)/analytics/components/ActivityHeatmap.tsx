@@ -21,38 +21,38 @@ export default function ActivityHeatmap({ data }: ActivityHeatmapProps) {
     // Find max value for color scaling
     const maxValue = Math.max(...data.map((d) => d.value), 1);
 
-    // Color scale function
+    // Color scale function with dark mode support
     const getColor = (value: number) => {
-        if (value === 0) return "bg-gray-50";
+        if (value === 0) return "bg-gray-50 dark:bg-gray-800";
         const intensity = Math.min(value / maxValue, 1);
-        if (intensity < 0.2) return "bg-indigo-100";
-        if (intensity < 0.4) return "bg-indigo-200";
-        if (intensity < 0.6) return "bg-indigo-400";
-        if (intensity < 0.8) return "bg-indigo-500";
-        return "bg-indigo-600";
+        if (intensity < 0.2) return "bg-green-100 dark:bg-green-900/40";
+        if (intensity < 0.4) return "bg-green-200 dark:bg-green-800/50";
+        if (intensity < 0.6) return "bg-green-400 dark:bg-green-700/60";
+        if (intensity < 0.8) return "bg-green-500 dark:bg-green-600";
+        return "bg-green-600 dark:bg-green-500";
     };
 
     const getTextColor = (value: number) => {
-        if (value === 0) return "text-gray-400";
+        if (value === 0) return "text-gray-400 dark:text-gray-600";
         const intensity = Math.min(value / maxValue, 1);
-        return intensity >= 0.5 ? "text-white" : "text-indigo-900";
+        return intensity >= 0.5 ? "text-white" : "text-green-900 dark:text-green-100";
     };
 
     // Find peak hour
     const peakEntry = data.reduce((max, d) => (d.value > max.value ? d : max), { day: 0, hour: 0, value: 0 });
 
     return (
-        <Card className="border-gray-100 shadow-sm">
+        <Card className="border-gray-100 dark:border-gray-800 shadow-sm bg-white dark:bg-gray-900">
             <CardHeader className="pb-2">
                 <div className="flex items-center justify-between">
                     <div>
-                        <CardTitle className="text-lg font-bold text-gray-900">Activity Heatmap</CardTitle>
-                        <CardDescription>Message intensity by day and hour</CardDescription>
+                        <CardTitle className="text-lg font-bold text-gray-900 dark:text-white">Activity Heatmap</CardTitle>
+                        <CardDescription className="dark:text-gray-400">Message intensity by day and hour</CardDescription>
                     </div>
                     {peakEntry.value > 0 && (
                         <div className="text-right">
-                            <p className="text-xs text-gray-500 uppercase tracking-wider">Peak Activity</p>
-                            <p className="text-sm font-bold text-indigo-600">
+                            <p className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider">Peak Activity</p>
+                            <p className="text-sm font-bold text-green-600 dark:text-green-400">
                                 {DAYS[peakEntry.day]} at {peakEntry.hour}:00
                             </p>
                         </div>
@@ -68,7 +68,7 @@ export default function ActivityHeatmap({ data }: ActivityHeatmapProps) {
                             {HOURS.map((hour) => (
                                 <div
                                     key={hour}
-                                    className="flex-1 text-center text-[10px] font-medium text-gray-400"
+                                    className="flex-1 text-center text-[10px] font-medium text-gray-400 dark:text-gray-500"
                                 >
                                     {hour % 3 === 0 ? `${hour}:00` : ""}
                                 </div>
@@ -78,7 +78,7 @@ export default function ActivityHeatmap({ data }: ActivityHeatmapProps) {
                         {/* Grid */}
                         {DAYS.map((day, dayIdx) => (
                             <div key={day} className="flex items-center mb-1">
-                                <div className="w-12 shrink-0 text-xs font-semibold text-gray-600 pr-2 text-right">
+                                <div className="w-12 shrink-0 text-xs font-semibold text-gray-600 dark:text-gray-400 pr-2 text-right">
                                     {day}
                                 </div>
                                 <div className="flex-1 flex gap-0.5">
@@ -103,17 +103,17 @@ export default function ActivityHeatmap({ data }: ActivityHeatmapProps) {
                         ))}
 
                         {/* Legend */}
-                        <div className="flex items-center justify-end gap-2 mt-4 pt-3 border-t border-gray-100">
-                            <span className="text-xs text-gray-500">Less</span>
+                        <div className="flex items-center justify-end gap-2 mt-4 pt-3 border-t border-gray-100 dark:border-gray-800">
+                            <span className="text-xs text-gray-500 dark:text-gray-400">Less</span>
                             <div className="flex gap-0.5">
-                                <div className="w-4 h-4 rounded-sm bg-gray-50" />
-                                <div className="w-4 h-4 rounded-sm bg-indigo-100" />
-                                <div className="w-4 h-4 rounded-sm bg-indigo-200" />
-                                <div className="w-4 h-4 rounded-sm bg-indigo-400" />
-                                <div className="w-4 h-4 rounded-sm bg-indigo-500" />
-                                <div className="w-4 h-4 rounded-sm bg-indigo-600" />
+                                <div className="w-4 h-4 rounded-sm bg-gray-50 dark:bg-gray-800" />
+                                <div className="w-4 h-4 rounded-sm bg-green-100 dark:bg-green-900/40" />
+                                <div className="w-4 h-4 rounded-sm bg-green-200 dark:bg-green-800/50" />
+                                <div className="w-4 h-4 rounded-sm bg-green-400 dark:bg-green-700/60" />
+                                <div className="w-4 h-4 rounded-sm bg-green-500 dark:bg-green-600" />
+                                <div className="w-4 h-4 rounded-sm bg-green-600 dark:bg-green-500" />
                             </div>
-                            <span className="text-xs text-gray-500">More</span>
+                            <span className="text-xs text-gray-500 dark:text-gray-400">More</span>
                         </div>
                     </div>
                 </div>

@@ -23,16 +23,16 @@ export interface TimeSeriesChartProps {
 const CustomTooltip = ({ active, payload, label }: any) => {
   if (active && payload && payload.length) {
     return (
-      <div className="bg-white p-3 border border-gray-200 rounded-lg shadow-lg text-sm">
-        <p className="font-bold text-gray-900 mb-2">{label}</p>
+      <div className="bg-white dark:bg-gray-800 p-3 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg text-sm">
+        <p className="font-bold text-gray-900 dark:text-white mb-2">{label}</p>
         {payload.map((entry: any, index: number) => (
           <div key={index} className="flex items-center gap-2 mb-1">
             <div
               className="w-3 h-3 rounded-full"
               style={{ backgroundColor: entry.color }}
             />
-            <span className="text-gray-600">{entry.name}:</span>
-            <span className="font-semibold text-gray-900">{entry.value}</span>
+            <span className="text-gray-600 dark:text-gray-400">{entry.name}:</span>
+            <span className="font-semibold text-gray-900 dark:text-white">{entry.value}</span>
           </div>
         ))}
       </div>
@@ -48,10 +48,10 @@ const TimeSeriesChart: React.FC<TimeSeriesChartProps> = ({
   description,
 }) => {
   return (
-    <Card className="border-gray-100 shadow-sm mb-6">
+    <Card className="border-gray-100 dark:border-gray-800 shadow-sm mb-6 bg-white dark:bg-gray-900">
       <CardHeader className="pb-2">
-        {title && <CardTitle className="text-lg font-bold text-gray-900">{title}</CardTitle>}
-        {description && <CardDescription>{description}</CardDescription>}
+        {title && <CardTitle className="text-lg font-bold text-gray-900 dark:text-white">{title}</CardTitle>}
+        {description && <CardDescription className="dark:text-gray-400">{description}</CardDescription>}
       </CardHeader>
       <CardContent>
         <div className="h-80">
@@ -78,26 +78,29 @@ const TimeSeriesChart: React.FC<TimeSeriesChartProps> = ({
               <CartesianGrid
                 strokeDasharray="3 3"
                 vertical={false}
-                stroke="#e5e7eb"
+                stroke="currentColor"
+                className="text-gray-200 dark:text-gray-700"
               />
               <XAxis
                 dataKey="day"
-                tick={{ fontSize: 12, fill: "#6b7280" }}
+                tick={{ fontSize: 12 }}
                 axisLine={false}
                 tickLine={false}
+                className="text-gray-600 dark:text-gray-400"
               />
               <YAxis
                 allowDecimals={false}
-                tick={{ fontSize: 12, fill: "#6b7280" }}
+                tick={{ fontSize: 12 }}
                 axisLine={false}
                 tickLine={false}
+                className="text-gray-600 dark:text-gray-400"
               />
               <Tooltip content={<CustomTooltip />} />
               <Legend
                 wrapperStyle={{ paddingTop: 20 }}
                 iconType="circle"
                 formatter={(value) => (
-                  <span className="text-sm text-gray-600">{value}</span>
+                  <span className="text-sm text-gray-600 dark:text-gray-400">{value}</span>
                 )}
               />
               {series.map(({ key, label, color }) => (

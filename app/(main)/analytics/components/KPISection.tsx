@@ -33,17 +33,17 @@ const TrendIndicator = ({ value, inverse = false }: { value?: number; inverse?: 
   const isZero = value === 0;
   const isPositive = value > 0;
 
-  let colorClass = "text-gray-400";
-  let bgClass = "bg-gray-100";
+  let colorClass = "text-gray-400 dark:text-gray-500";
+  let bgClass = "bg-gray-100 dark:bg-gray-800";
   let Icon = Minus;
 
   if (!isZero) {
     if (inverse) {
-      colorClass = isPositive ? "text-red-600" : "text-green-600";
-      bgClass = isPositive ? "bg-red-50" : "bg-green-50";
+      colorClass = isPositive ? "text-red-600 dark:text-red-400" : "text-green-600 dark:text-green-400";
+      bgClass = isPositive ? "bg-red-50 dark:bg-red-900/30" : "bg-green-50 dark:bg-green-900/30";
     } else {
-      colorClass = isPositive ? "text-green-600" : "text-red-600";
-      bgClass = isPositive ? "bg-green-50" : "bg-red-50";
+      colorClass = isPositive ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400";
+      bgClass = isPositive ? "bg-green-50 dark:bg-green-900/30" : "bg-red-50 dark:bg-red-900/30";
     }
     Icon = isPositive ? ArrowUp : ArrowDown;
   }
@@ -56,15 +56,15 @@ const TrendIndicator = ({ value, inverse = false }: { value?: number; inverse?: 
   );
 };
 
-// Spacious KPI Card
+// Spacious KPI Card with dark mode
 const KPICard = ({
   title,
   value,
   icon: Icon,
   trend,
   inverseTrend = false,
-  iconColor = "text-green-600",
-  iconBg = "bg-green-50"
+  iconColor = "text-green-600 dark:text-green-400",
+  iconBg = "bg-green-50 dark:bg-green-900/30"
 }: {
   title: string;
   value: string | number;
@@ -79,7 +79,7 @@ const KPICard = ({
     animate={{ opacity: 1, y: 0 }}
     transition={{ duration: 0.3 }}
   >
-    <Card className="bg-white border border-gray-100 shadow-sm hover:shadow-md transition-all duration-200 overflow-hidden h-full">
+    <Card className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 shadow-sm hover:shadow-md dark:hover:shadow-gray-900/50 transition-all duration-200 overflow-hidden h-full">
       <CardContent className="p-6">
         <div className="flex items-center justify-between mb-4">
           <div className={cn("p-3 rounded-xl", iconBg)}>
@@ -88,8 +88,8 @@ const KPICard = ({
           <TrendIndicator value={trend} inverse={inverseTrend} />
         </div>
         <div>
-          <span className="text-3xl font-bold text-gray-900 tracking-tight">{value}</span>
-          <p className="text-sm font-medium text-gray-500 mt-1">{title}</p>
+          <span className="text-3xl font-bold text-gray-900 dark:text-white tracking-tight">{value}</span>
+          <p className="text-sm font-medium text-gray-500 dark:text-gray-400 mt-1">{title}</p>
         </div>
       </CardContent>
     </Card>
@@ -122,7 +122,7 @@ const KPISection: React.FC<KPISectionProps> = ({
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
-        className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-green-600 via-green-500 to-emerald-600 text-white shadow-xl"
+        className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-green-600 via-green-500 to-emerald-600 dark:from-green-700 dark:via-green-600 dark:to-emerald-700 text-white shadow-xl"
       >
         <div className="absolute top-0 right-0 -mr-20 -mt-20 h-64 w-64 rounded-full bg-white/10 blur-3xl pointer-events-none" />
         <div className="absolute bottom-0 left-0 -ml-20 -mb-20 h-64 w-64 rounded-full bg-green-400/20 blur-3xl pointer-events-none" />
@@ -169,31 +169,31 @@ const KPISection: React.FC<KPISectionProps> = ({
         </div>
       </motion.div>
 
-      {/* Secondary KPI Grid - More Spacious */}
+      {/* Secondary KPI Grid - More Spacious with Dark Mode */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
         <KPICard
           title="Total Messages"
           value={totalMessages.toLocaleString()}
           icon={MessageSquare}
           trend={trendMessages}
-          iconColor="text-blue-600"
-          iconBg="bg-blue-50"
+          iconColor="text-blue-600 dark:text-blue-400"
+          iconBg="bg-blue-50 dark:bg-blue-900/30"
         />
         <KPICard
           title="Conversations"
           value={totalConversations.toLocaleString()}
           icon={Users}
           trend={trendConversations}
-          iconColor="text-green-600"
-          iconBg="bg-green-50"
+          iconColor="text-green-600 dark:text-green-400"
+          iconBg="bg-green-50 dark:bg-green-900/30"
         />
         <KPICard
           title="Avg Duration"
           value={formatDuration(avgConversationDuration)}
           icon={Clock}
           trend={trendDuration}
-          iconColor="text-amber-600"
-          iconBg="bg-amber-50"
+          iconColor="text-amber-600 dark:text-amber-400"
+          iconBg="bg-amber-50 dark:bg-amber-900/30"
         />
         <KPICard
           title="Response Time"
@@ -201,24 +201,24 @@ const KPISection: React.FC<KPISectionProps> = ({
           icon={Zap}
           trend={trendResponseTime}
           inverseTrend
-          iconColor="text-purple-600"
-          iconBg="bg-purple-50"
+          iconColor="text-purple-600 dark:text-purple-400"
+          iconBg="bg-purple-50 dark:bg-purple-900/30"
         />
         <KPICard
           title="Msgs per Conversation"
           value={msgsPerConvo.toFixed(1)}
           icon={TrendingUp}
           trend={trendMsgsPerConvo}
-          iconColor="text-cyan-600"
-          iconBg="bg-cyan-50"
+          iconColor="text-cyan-600 dark:text-cyan-400"
+          iconBg="bg-cyan-50 dark:bg-cyan-900/30"
         />
         <KPICard
           title="Conversion Rate"
           value={`${conversionRate.toFixed(1)}%`}
           icon={Target}
           trend={trendConversion}
-          iconColor="text-rose-600"
-          iconBg="bg-rose-50"
+          iconColor="text-rose-600 dark:text-rose-400"
+          iconBg="bg-rose-50 dark:bg-rose-900/30"
         />
       </div>
     </div>
