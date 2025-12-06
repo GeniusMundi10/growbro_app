@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useUser } from "@/context/UserContext";
+import { motion } from "framer-motion";
 import {
   CheckCircle2,
   Trash2,
@@ -13,12 +14,17 @@ import {
   Loader2,
   Sheet,
   ListChecks,
+  Sparkles,
+  ArrowRight,
+  Zap,
+  Info,
+  Link2,
 } from "lucide-react";
-import { siHubspot, siWhatsapp, siGooglesheets } from "simple-icons";
+import { siHubspot, siWhatsapp } from "simple-icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { toast } from "sonner";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
@@ -1025,710 +1031,747 @@ export default function IntegrationsForm() {
   }
 
   return (
-    <section className="w-full max-w-6xl">
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        <Card className="group hover:shadow-lg transition-all duration-200 border border-gray-200/60 bg-white/50 backdrop-blur flex flex-col">
-          <CardHeader className="space-y-0 pb-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="p-2.5 rounded-xl bg-gradient-to-br from-orange-50 to-orange-100 ring-1 ring-orange-200/50">
-                  <BrandIcon icon={siHubspot} className="h-6 w-6" />
-                </div>
-                <div>
-                  <CardTitle className="text-xl font-semibold">HubSpot</CardTitle>
-                  <p className="text-xs text-muted-foreground mt-0.5">CRM Integration</p>
-                </div>
-              </div>
-              <Badge
-                variant={hubspotConnected ? "default" : "secondary"}
-                className={hubspotConnected ? "bg-emerald-500 hover:bg-emerald-600 text-white shadow-sm" : "bg-gray-100 text-gray-600"}
-              >
-                {hubspotConnected && <CheckCircle2 className="h-3 w-3 mr-1" />}
-                {hubspotConnected ? "Connected" : "Not connected"}
-              </Badge>
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-4 flex-1">
-            <p className="text-sm text-muted-foreground leading-relaxed">
-              {hubspotConnected
-                ? `Connected${hubspotInfo?.portal_id ? ` to portal ${hubspotInfo.portal_id}` : ""}.`
-                : "Sync leads you capture in GrowBro directly into your HubSpot CRM."}
-            </p>
-            <div className="space-y-4">
-              {/* AI Selection Dropdown - Always show to allow connecting multiple AIs */}
-              {aiList.length > 0 && (
-                <div className="space-y-2">
-                  <Label>{hubspotConnected ? 'Select AI / HubSpot Portal' : 'Select AI to connect'}</Label>
-                  <Select value={hubspotAiId ?? undefined} onValueChange={(v) => setHubspotAiId(v)}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Choose an AI" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {aiList.map((ai) => {
-                        const isConnected = hubspotList.some(item => item.ai_id === ai.ai_id);
-                        const connectedItem = hubspotList.find(item => item.ai_id === ai.ai_id);
-                        return (
-                          <SelectItem key={ai.ai_id} value={ai.ai_id}>
-                            {ai.ai_name || 'AI'}{isConnected ? ` — Portal ${connectedItem?.portal_id || 'Connected'}` : ''}
-                          </SelectItem>
-                        );
-                      })}
-                    </SelectContent>
-                  </Select>
-                </div>
-              )}
-
-              {/* Show connection details if current AI is connected */}
-              {hubspotConnected && hubspotInfo && (
-                <div className="rounded-lg bg-gradient-to-br from-slate-50 to-gray-50 border border-gray-200/60 p-4 space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">Status</span>
-                    <span className="text-sm font-semibold text-gray-900">Connected</span>
+    <section className="w-full max-w-7xl">
+      <motion.div
+        className="grid gap-6 md:grid-cols-2 xl:grid-cols-2"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.4, staggerChildren: 0.1 }}
+      >
+        {/* HubSpot Card */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.1 }}
+        >
+          <Card className="group hover:shadow-xl transition-all duration-300 border border-gray-200/60 dark:border-gray-700/60 bg-white dark:bg-gray-900 backdrop-blur-sm flex flex-col h-full overflow-hidden">
+            <CardHeader className="space-y-0 pb-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="p-2.5 rounded-xl bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-900/30 dark:to-orange-800/30 ring-1 ring-orange-200/50 dark:ring-orange-700/50">
+                    <BrandIcon icon={siHubspot} className="h-6 w-6" />
                   </div>
-                  {hubspotInfo?.portal_id && (
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">Portal ID</span>
-                      <span className="text-sm font-mono font-semibold text-gray-900">{hubspotInfo.portal_id}</span>
-                    </div>
-                  )}
-                  {hubspotInfo?.ai_name && (
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">AI Name</span>
-                      <span className="text-sm font-semibold text-gray-900">{hubspotInfo.ai_name}</span>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* Action buttons */}
-              {aiList.length > 0 ? (
-                <div className="flex gap-2">
-                  {hubspotConnected ? (
-                    <>
-                      <Button variant="destructive" onClick={handleDisconnectHubspot} size="sm" className="flex-1">
-                        Disconnect
-                      </Button>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="flex-1"
-                            onClick={() => window.open('https://app.hubspot.com', '_blank')}
-                          >
-                            <ExternalLink className="h-4 w-4 mr-1.5" />
-                            Open HubSpot
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>View your HubSpot portal</TooltipContent>
-                      </Tooltip>
-                    </>
-                  ) : (
-                    <Button onClick={handleConnectHubspot} size="sm" disabled={!hubspotAiId} className="flex-1">
-                      Connect
-                    </Button>
-                  )}
-                </div>
-              ) : (
-                <p className="text-sm text-slate-600">No AIs found. Please create an AI first in your dashboard, then return to connect HubSpot.</p>
-              )}
-
-              {/* Info note */}
-              {hubspotConnected && (
-                <div className="rounded-md bg-blue-50/50 border border-blue-200/50 p-3">
-                  <p className="text-xs text-blue-700 leading-relaxed">
-                    <span className="font-medium">Note:</span> Leads captured in your AI conversations will automatically sync to HubSpot.
-                  </p>
-                </div>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-        <Card className="group hover:shadow-lg transition-all duration-200 border border-gray-200/60 bg-white/50 backdrop-blur flex flex-col">
-          <CardHeader className="space-y-0 pb-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="p-2.5 rounded-xl bg-gradient-to-br from-green-50 to-emerald-100 ring-1 ring-green-200/50">
-                  <BrandIcon icon={siWhatsapp} className="h-6 w-6" />
-                </div>
-                <div>
-                  <CardTitle className="text-xl font-semibold">WhatsApp</CardTitle>
-                  <p className="text-xs text-muted-foreground mt-0.5">Business Messaging</p>
-                </div>
-              </div>
-              <Badge
-                variant={whatsappConnected ? "default" : "secondary"}
-                className={whatsappConnected ? "bg-emerald-500 hover:bg-emerald-600 text-white shadow-sm" : "bg-gray-100 text-gray-600"}
-              >
-                {whatsappConnected && <CheckCircle2 className="h-3 w-3 mr-1" />}
-                {whatsappConnected ? "Connected" : "Not connected"}
-              </Badge>
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-4 flex-1">
-            <p className="text-sm text-muted-foreground leading-relaxed">
-              {whatsappConnected
-                ? `Connected${whatsappInfo?.phone_number ? ` to +${whatsappInfo.phone_number}` : ""}.`
-                : "Connect your WhatsApp Business number via Meta Embedded Signup."}
-            </p>
-            <div className="space-y-4">
-              {/* AI Selection Dropdown - Always show to allow connecting multiple AIs */}
-              {aiList.length > 0 && (
-                <div className="space-y-2">
-                  <Label>{whatsappConnected ? 'Select AI / WhatsApp number' : 'Select AI to connect'}</Label>
-                  <Select value={selectedAiId ?? undefined} onValueChange={(v) => setSelectedAiId(v)}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Choose an AI" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {aiList.map((ai) => {
-                        const isConnected = waList.some(item => item.ai_id === ai.ai_id);
-                        const connectedItem = waList.find(item => item.ai_id === ai.ai_id);
-                        return (
-                          <SelectItem key={ai.ai_id} value={ai.ai_id}>
-                            {ai.ai_name || 'AI'}{isConnected ? ` — +${connectedItem?.phone_number || 'Connected'}` : ''}
-                          </SelectItem>
-                        );
-                      })}
-                    </SelectContent>
-                  </Select>
-                </div>
-              )}
-
-              {/* Show connection details if current AI is connected */}
-              {whatsappConnected && whatsappInfo && (
-                <div className="rounded-lg bg-gradient-to-br from-slate-50 to-gray-50 border border-gray-200/60 p-4 space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">Status</span>
-                    <span className="text-sm font-semibold text-gray-900">{whatsappInfo?.status || "connected"}</span>
+                  <div>
+                    <CardTitle className="text-xl font-semibold text-gray-900 dark:text-white">HubSpot</CardTitle>
+                    <p className="text-xs text-muted-foreground mt-0.5">CRM Integration</p>
                   </div>
-                  {whatsappInfo?.phone_number && (
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">Phone</span>
-                      <span className="text-sm font-mono font-semibold text-gray-900">+{whatsappInfo.phone_number}</span>
-                    </div>
-                  )}
-                  {whatsappInfo?.phone_number_id && (
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">Phone ID</span>
-                      <span className="text-xs font-mono text-gray-600">{whatsappInfo.phone_number_id}</span>
-                    </div>
-                  )}
                 </div>
-              )}
+                <Badge
+                  variant={hubspotConnected ? "default" : "secondary"}
+                  className={hubspotConnected ? "bg-emerald-500 hover:bg-emerald-600 text-white shadow-sm" : "bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400"}
+                >
+                  {hubspotConnected && <CheckCircle2 className="h-3 w-3 mr-1" />}
+                  {hubspotConnected ? "Connected" : "Not connected"}
+                </Badge>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-4 flex-1">
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                {hubspotConnected
+                  ? `Connected${hubspotInfo?.portal_id ? ` to portal ${hubspotInfo.portal_id}` : ""}.`
+                  : "Sync leads you capture in GrowBro directly into your HubSpot CRM."}
+              </p>
+              <div className="space-y-4">
+                {/* AI Selection Dropdown - Always show to allow connecting multiple AIs */}
+                {aiList.length > 0 && (
+                  <div className="space-y-2">
+                    <Label className="text-gray-700 dark:text-gray-300">{hubspotConnected ? 'Select AI / HubSpot Portal' : 'Select AI to connect'}</Label>
+                    <Select value={hubspotAiId ?? undefined} onValueChange={(v) => setHubspotAiId(v)}>
+                      <SelectTrigger className="dark:bg-gray-800 dark:border-gray-700">
+                        <SelectValue placeholder="Choose an AI" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {aiList.map((ai) => {
+                          const isConnected = hubspotList.some(item => item.ai_id === ai.ai_id);
+                          const connectedItem = hubspotList.find(item => item.ai_id === ai.ai_id);
+                          return (
+                            <SelectItem key={ai.ai_id} value={ai.ai_id}>
+                              {ai.ai_name || 'AI'}{isConnected ? ` — Portal ${connectedItem?.portal_id || 'Connected'}` : ''}
+                            </SelectItem>
+                          );
+                        })}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
 
-              {/* Test messaging and action buttons */}
-              {aiList.length > 0 ? (
-                <>
-                  {whatsappConnected && (
-                    <>
-                      <div className="space-y-2">
-                        <Label htmlFor="to">Test send to (E.164)</Label>
-                        <Input id="to" placeholder="+15551234567" value={testTo} onChange={(e) => setTestTo(e.target.value)} />
+                {/* Show connection details if current AI is connected */}
+                {hubspotConnected && hubspotInfo && (
+                  <div className="rounded-lg bg-gradient-to-br from-slate-50 to-gray-50 dark:from-gray-800 dark:to-gray-800/80 border border-gray-200/60 dark:border-gray-700/60 p-4 space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Status</span>
+                      <span className="text-sm font-semibold text-gray-900 dark:text-white">Connected</span>
+                    </div>
+                    {hubspotInfo?.portal_id && (
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Portal ID</span>
+                        <span className="text-sm font-mono font-semibold text-gray-900 dark:text-white">{hubspotInfo.portal_id}</span>
                       </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="msg">Message</Label>
-                        <Input id="msg" placeholder="Hello from GrowBro" value={testMsg} onChange={(e) => setTestMsg(e.target.value)} />
+                    )}
+                    {hubspotInfo?.ai_name && (
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">AI Name</span>
+                        <span className="text-sm font-semibold text-gray-900">{hubspotInfo.ai_name}</span>
                       </div>
-                    </>
-                  )}
-                  <div className="flex flex-wrap gap-2">
-                    {whatsappConnected ? (
+                    )}
+                  </div>
+                )}
+
+                {/* Action buttons */}
+                {aiList.length > 0 ? (
+                  <div className="flex gap-2">
+                    {hubspotConnected ? (
                       <>
-                        <Button onClick={handleTestSend} size="sm" disabled={testSending} className="flex-1 min-w-[100px]">
-                          Send Test
-                        </Button>
-                        <Button
-                          variant="outline"
-                          onClick={() => router.push(`/integrations/whatsapp-settings?ai_id=${encodeURIComponent(selectedAiId || whatsappInfo?.ai_id || '')}`)}
-                          size="sm"
-                          disabled={!selectedAiId && !whatsappInfo?.ai_id}
-                          className="flex-1 min-w-[100px]"
-                        >
-                          <Settings className="h-4 w-4 mr-1.5" />
-                          Settings
-                        </Button>
-                        <Button
-                          variant="destructive"
-                          size="sm"
-                          className="flex-1 min-w-[100px]"
-                          onClick={async () => {
-                            try {
-                              const resp = await fetch("/api/whatsapp/disconnect", {
-                                method: "POST",
-                                headers: { "Content-Type": "application/json" },
-                                body: JSON.stringify({ ai_id: selectedAiId || whatsappInfo?.ai_id })
-                              });
-                              const data = await resp.json();
-                              if (!resp.ok || !data?.success) {
-                                toast.error(data?.error || "Failed to disconnect WhatsApp");
-                                return;
-                              }
-                              toast.success("WhatsApp disconnected");
-                              // Refresh status/list
-                              const s = await fetch("/api/whatsapp/status").then(r => r.json());
-                              setWhatsappConnected(!!s.connected);
-                              setWhatsappInfo(s.info || null);
-                              const l = await fetch("/api/whatsapp/list").then(r => r.json());
-                              const items = Array.isArray(l?.items) ? l.items : [];
-                              setWaList(items);
-                              setSelectedAiId(items[0]?.ai_id || null);
-                            } catch (e) {
-                              toast.error("Failed to disconnect WhatsApp");
-                            }
-                          }}
-                        >
+                        <Button variant="destructive" onClick={handleDisconnectHubspot} size="sm" className="flex-1">
                           Disconnect
                         </Button>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="flex-1"
+                              onClick={() => window.open('https://app.hubspot.com', '_blank')}
+                            >
+                              <ExternalLink className="h-4 w-4 mr-1.5" />
+                              Open HubSpot
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>View your HubSpot portal</TooltipContent>
+                        </Tooltip>
                       </>
                     ) : (
-                      <Button onClick={handleConnectWhatsApp} size="sm" disabled={!selectedAiId || whatsappConnecting} className="flex-1">
-                        {whatsappConnecting ? "Connecting..." : "Connect"}
+                      <Button onClick={handleConnectHubspot} size="sm" disabled={!hubspotAiId} className="flex-1">
+                        Connect
                       </Button>
                     )}
                   </div>
-                  {whatsappConnected && (
-                    <div className="rounded-md bg-blue-50/50 border border-blue-200/50 p-3">
-                      <p className="text-xs text-blue-700 leading-relaxed">
-                        <span className="font-medium">Note:</span> Customers must message your number first to start a session unless you use approved templates.
-                      </p>
-                    </div>
-                  )}
-                </>
-              ) : (
-                <p className="text-sm text-slate-600">No AIs found. Please create an AI first in your dashboard, then return to connect WhatsApp.</p>
-              )}
-            </div>
-          </CardContent>
-        </Card>
+                ) : (
+                  <p className="text-sm text-slate-600">No AIs found. Please create an AI first in your dashboard, then return to connect HubSpot.</p>
+                )}
 
-        {/* Google Sheets Integration */}
-        <Card className="shadow-sm hover:shadow-md transition-shadow duration-200 flex flex-col">
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="p-2.5 rounded-xl bg-gradient-to-br from-orange-50 to-amber-100 ring-1 ring-orange-200/50">
-                  <BrandIcon icon={siGooglesheets} className="h-6 w-6" />
-                </div>
-                <div>
-                  <CardTitle className="text-lg">Google Sheets</CardTitle>
-                  <p className="text-xs text-muted-foreground mt-0.5">Sales Lead Tracking</p>
-                </div>
+                {/* Info note */}
+                {hubspotConnected && (
+                  <div className="rounded-md bg-blue-50/50 dark:bg-blue-900/20 border border-blue-200/50 dark:border-blue-700/50 p-3">
+                    <p className="text-xs text-blue-700 dark:text-blue-300 leading-relaxed">
+                      <span className="font-medium">Note:</span> Leads captured in your AI conversations will automatically sync to HubSpot.
+                    </p>
+                  </div>
+                )}
               </div>
-              <Badge
-                variant={googleSheetsConnected ? "default" : "secondary"}
-                className={googleSheetsConnected ? "bg-emerald-500 hover:bg-emerald-600 text-white shadow-sm" : "bg-gray-100 text-gray-600"}
-              >
-                {googleSheetsConnected && <CheckCircle2 className="h-3 w-3 mr-1" />}
-                {googleSheetsConnected ? "Connected" : "Not connected"}
-              </Badge>
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-4 flex-1">
-            <p className="text-sm text-muted-foreground leading-relaxed">
-              {googleSheetsConnected
-                ? selectedSpreadsheetName && selectedSpreadsheetName !== googleSheetsInfo?.spreadsheet_name
-                  ? `Pending: ${selectedSpreadsheetName}. Click "Manage Sheets" to save your selection.`
-                  : `Connected to ${googleSheetsInfo?.spreadsheet_name || "your spreadsheet"}. Leads will automatically sync.`
-                : "Connect your Google Sheets to automatically sync leads as spreadsheet rows."}
-            </p>
-            <div className="space-y-4">
-              {/* AI Selection Dropdown - Always show to allow connecting multiple AIs */}
-              {aiList.length > 0 && (
-                <div className="space-y-2">
-                  <Label>{googleSheetsConnected ? 'Select AI / Google Sheets' : 'Select AI to connect'}</Label>
-                  <Select value={googleSheetsAiId ?? undefined} onValueChange={(v) => setGoogleSheetsAiId(v)}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Choose an AI" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {aiList.map((ai) => (
-                        <SelectItem key={ai.ai_id} value={ai.ai_id}>
-                          {ai.ai_name || 'AI'}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              )}
+            </CardContent>
+          </Card>
+        </motion.div>
 
-              {/* Show connection details if current AI is connected */}
-              {googleSheetsConnected && (
-                <div className="space-y-3">
+        {/* WhatsApp Card */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.2 }}
+        >
+          <Card className="group hover:shadow-xl transition-all duration-300 border border-gray-200/60 dark:border-gray-700/60 bg-white dark:bg-gray-900 backdrop-blur-sm flex flex-col h-full overflow-hidden">
+            <CardHeader className="space-y-0 pb-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="p-2.5 rounded-xl bg-gradient-to-br from-green-50 to-emerald-100 dark:from-green-900/30 dark:to-emerald-800/30 ring-1 ring-green-200/50 dark:ring-green-700/50">
+                    <BrandIcon icon={siWhatsapp} className="h-6 w-6" />
+                  </div>
+                  <div>
+                    <CardTitle className="text-xl font-semibold text-gray-900 dark:text-white">WhatsApp</CardTitle>
+                    <p className="text-xs text-muted-foreground mt-0.5">Business Messaging</p>
+                  </div>
+                </div>
+                <Badge
+                  variant={whatsappConnected ? "default" : "secondary"}
+                  className={whatsappConnected ? "bg-emerald-500 hover:bg-emerald-600 text-white shadow-sm" : "bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400"}
+                >
+                  {whatsappConnected && <CheckCircle2 className="h-3 w-3 mr-1" />}
+                  {whatsappConnected ? "Connected" : "Not connected"}
+                </Badge>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-4 flex-1">
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                {whatsappConnected
+                  ? `Connected${whatsappInfo?.phone_number ? ` to +${whatsappInfo.phone_number}` : ""}.`
+                  : "Connect your WhatsApp Business number via Meta Embedded Signup."}
+              </p>
+              <div className="space-y-4">
+                {/* AI Selection Dropdown - Always show to allow connecting multiple AIs */}
+                {aiList.length > 0 && (
+                  <div className="space-y-2">
+                    <Label className="text-gray-700 dark:text-gray-300">{whatsappConnected ? 'Select AI / WhatsApp number' : 'Select AI to connect'}</Label>
+                    <Select value={selectedAiId ?? undefined} onValueChange={(v) => setSelectedAiId(v)}>
+                      <SelectTrigger className="dark:bg-gray-800 dark:border-gray-700">
+                        <SelectValue placeholder="Choose an AI" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {aiList.map((ai) => {
+                          const isConnected = waList.some(item => item.ai_id === ai.ai_id);
+                          const connectedItem = waList.find(item => item.ai_id === ai.ai_id);
+                          return (
+                            <SelectItem key={ai.ai_id} value={ai.ai_id}>
+                              {ai.ai_name || 'AI'}{isConnected ? ` — +${connectedItem?.phone_number || 'Connected'}` : ''}
+                            </SelectItem>
+                          );
+                        })}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
+
+                {/* Show connection details if current AI is connected */}
+                {whatsappConnected && whatsappInfo && (
                   <div className="rounded-lg bg-gradient-to-br from-slate-50 to-gray-50 border border-gray-200/60 p-4 space-y-2.5">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">Spreadsheet</span>
-                      <span className="text-sm font-semibold text-gray-900 text-right flex-1 ml-4 truncate">
-                        {selectedSpreadsheetName || googleSheetsInfo?.spreadsheet_name || "Auto-create new sheet"}
-                      </span>
+                      <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">Status</span>
+                      <span className="text-sm font-semibold text-gray-900">{whatsappInfo?.status || "connected"}</span>
                     </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">Worksheet</span>
-                      <span className="text-sm font-semibold text-gray-900 text-right flex-1 ml-4 truncate">
-                        {worksheetOptions.find(w => w.id === selectedWorksheetId)?.title || googleSheetsInfo?.worksheet_name || "Leads"}
-                      </span>
-                    </div>
-                    {selectedSpreadsheetName && selectedSpreadsheetName !== googleSheetsInfo?.spreadsheet_name && (
-                      <div className="pt-2 border-t border-gray-200">
-                        <p className="text-xs text-amber-700 bg-amber-50 px-2 py-1 rounded">
-                          ⚠️ Pending changes - click "Save selection" to apply
-                        </p>
+                    {whatsappInfo?.phone_number && (
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">Phone</span>
+                        <span className="text-sm font-mono font-semibold text-gray-900">+{whatsappInfo.phone_number}</span>
+                      </div>
+                    )}
+                    {whatsappInfo?.phone_number_id && (
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">Phone ID</span>
+                        <span className="text-xs font-mono text-gray-600">{whatsappInfo.phone_number_id}</span>
                       </div>
                     )}
                   </div>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="gap-2"
-                    onClick={openSheetsSelection}
-                    disabled={!googleSheetsConnected || !googleSheetsAiId}
-                  >
-                    <ListChecks className="h-4 w-4" />
-                    {googleSheetsInfo?.spreadsheet_id ? "Change spreadsheet" : "Select spreadsheet"}
-                  </Button>
-                </div>
-              )}
+                )}
 
-              {/* Action buttons */}
-              {aiList.length > 0 ? (
-                <div className="flex gap-2">
-                  {googleSheetsConnected ? (
-                    <Button
-                      variant="destructive"
-                      size="sm"
-                      className="flex-1"
-                      onClick={handleDisconnectGoogleSheets}
-                    >
-                      Disconnect
-                    </Button>
-                  ) : (
-                    <Button
-                      onClick={handleConnectGoogleSheets}
-                      size="sm"
-                      disabled={!googleSheetsAiId || googleSheetsConnecting}
-                      className="flex-1 flex items-center justify-center gap-2"
-                    >
-                      {googleSheetsConnecting && <Loader2 className="h-4 w-4 animate-spin" />}
-                      Connect
-                    </Button>
-                  )}
-                </div>
-              ) : (
-                <p className="text-sm text-slate-600">No AIs found. Please create an AI first in your dashboard, then return to connect Google Sheets.</p>
-              )}
-
-              {googleSheetsConnected && (
-                <div className="rounded-md bg-blue-50/50 border border-blue-200/50 p-3">
-                  <p className="text-xs text-blue-700 leading-relaxed">
-                    <span className="font-medium">Note:</span> A GrowBro Sales Leads spreadsheet will be provisioned automatically on first sync if you haven't selected one yet.
-                  </p>
-                </div>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-
-        <Dialog
-          open={googleSheetsSelectionOpen}
-          onOpenChange={setGoogleSheetsSelectionOpen}
-          modal={!pickerOpen}
-        >
-          <DialogContent
-            className="max-w-2xl"
-            onInteractOutside={(e) => {
-              // Always prevent closing on outside click to keep dialog open during the flow
-              e.preventDefault();
-            }}
-            onEscapeKeyDown={(e) => {
-              // Always prevent closing on ESC to avoid accidental closes
-              e.preventDefault();
-            }}
-          >
-            <DialogHeader className="space-y-1">
-              <DialogTitle>Select Google Sheet</DialogTitle>
-              <DialogDescription>
-                Choose an existing spreadsheet and worksheet, or allow GrowBro to create a new sheet on the next sync.
-              </DialogDescription>
-            </DialogHeader>
-
-            {selectionError && (
-              <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-                {selectionError}
-              </div>
-            )}
-
-            <div className="space-y-5">
-              <RadioGroup
-                value={createNewSheet ? "create" : "select"}
-                onValueChange={(value) => {
-                  const shouldCreate = value === "create";
-                  setCreateNewSheet(shouldCreate);
-                  if (shouldCreate) {
-                    setSelectedSpreadsheetId(null);
-                    setSelectedWorksheetId(null);
-                  }
-                }}
-                className="grid gap-4 sm:grid-cols-2"
-              >
-                <div
-                  className={cn(
-                    "rounded-lg border p-4 transition-all",
-                    createNewSheet ? "border-emerald-500 bg-emerald-50/60" : "border-gray-200"
-                  )}
-                >
-                  <div className="flex items-center gap-2">
-                    <RadioGroupItem value="create" id="create-new-sheet" />
-                    <label htmlFor="create-new-sheet" className="font-medium flex items-center gap-2">
-                      <Sheet className="h-4 w-4" />
-                      Create new spreadsheet
-                    </label>
-                  </div>
-                  <p className="mt-2 text-xs text-muted-foreground">
-                    We will provision a fresh spreadsheet named “GrowBro Sales Leads” with the correct headers on next sync.
-                  </p>
-                </div>
-
-                <div
-                  className={cn(
-                    "rounded-lg border p-4 transition-all",
-                    !createNewSheet ? "border-emerald-500 bg-emerald-50/60" : "border-gray-200"
-                  )}
-                >
-                  <div className="flex items-center gap-2">
-                    <RadioGroupItem value="select" id="select-existing-sheet" />
-                    <label htmlFor="select-existing-sheet" className="font-medium flex items-center gap-2">
-                      <ListChecks className="h-4 w-4" />
-                      Select existing spreadsheet
-                    </label>
-                  </div>
-                  <p className="mt-2 text-xs text-muted-foreground">
-                    Choose from your Google Drive spreadsheets and specify the worksheet to sync leads into.
-                  </p>
-                </div>
-              </RadioGroup>
-
-              {!createNewSheet && (
-                <div className="space-y-5">
-                  {pickerError && (
-                    <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
-                      {pickerError}
-                    </div>
-                  )}
-
-                  <div className="rounded-lg border border-gray-200">
-                    <div className="border-b border-gray-200 px-3 py-2 flex items-center justify-between">
-                      <div>
-                        <ShadLabel className="text-xs uppercase tracking-wide text-muted-foreground">
-                          Selected spreadsheet
-                        </ShadLabel>
-                        <p className="text-sm font-medium text-gray-900">
-                          {selectedSpreadsheetName || "No spreadsheet selected"}
-                        </p>
-                        {selectedSpreadsheetUrl && (
-                          <a
-                            href={selectedSpreadsheetUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="text-xs text-blue-600 hover:underline"
+                {/* Test messaging and action buttons */}
+                {aiList.length > 0 ? (
+                  <>
+                    {whatsappConnected && (
+                      <>
+                        <div className="space-y-2">
+                          <Label htmlFor="to">Test send to (E.164)</Label>
+                          <Input id="to" placeholder="+15551234567" value={testTo} onChange={(e) => setTestTo(e.target.value)} />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="msg">Message</Label>
+                          <Input id="msg" placeholder="Hello from GrowBro" value={testMsg} onChange={(e) => setTestMsg(e.target.value)} />
+                        </div>
+                      </>
+                    )}
+                    <div className="flex flex-wrap gap-2">
+                      {whatsappConnected ? (
+                        <>
+                          <Button onClick={handleTestSend} size="sm" disabled={testSending} className="flex-1 min-w-[100px]">
+                            Send Test
+                          </Button>
+                          <Button
+                            variant="outline"
+                            onClick={() => router.push(`/integrations/whatsapp-settings?ai_id=${encodeURIComponent(selectedAiId || whatsappInfo?.ai_id || '')}`)}
+                            size="sm"
+                            disabled={!selectedAiId && !whatsappInfo?.ai_id}
+                            className="flex-1 min-w-[100px]"
                           >
-                            Open in Google Sheets
-                          </a>
-                        )}
-                      </div>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className="gap-2"
-                        onClick={launchPicker}
-                        disabled={pickerLaunching}
-                      >
-                        {pickerLaunching && <Loader2 className="h-4 w-4 animate-spin" />}
-                        Choose spreadsheet
-                      </Button>
-                    </div>
-                    {!selectedSpreadsheetId && (
-                      <div className="px-3 py-2 text-sm text-muted-foreground">
-                        Use Google Picker to grant GrowBro access only to the file you choose. We no longer list your Drive.
-                      </div>
-                    )}
-                    {selectedSpreadsheetId && (
-                      <div className="px-3 py-2 text-xs text-muted-foreground border-t border-gray-100">
-                        Spreadsheet ID: <span className="font-mono">{selectedSpreadsheetId}</span>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="rounded-lg border border-gray-200">
-                    <div className="flex items-center justify-between border-b border-gray-200 px-3 py-2">
-                      <ShadLabel className="text-xs uppercase tracking-wide text-muted-foreground">
-                        Worksheets
-                      </ShadLabel>
-                      {selectedSpreadsheetId && (
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="ghost"
-                          className="h-7 px-2 text-xs"
-                          onClick={() => loadWorksheetOptions(googleSheetsAiId, selectedSpreadsheetId)}
-                          disabled={googleSheetsLoadingOptions}
-                        >
-                          {googleSheetsLoadingOptions && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />}
-                          Refresh
+                            <Settings className="h-4 w-4 mr-1.5" />
+                            Settings
+                          </Button>
+                          <Button
+                            variant="destructive"
+                            size="sm"
+                            className="flex-1 min-w-[100px]"
+                            onClick={async () => {
+                              try {
+                                const resp = await fetch("/api/whatsapp/disconnect", {
+                                  method: "POST",
+                                  headers: { "Content-Type": "application/json" },
+                                  body: JSON.stringify({ ai_id: selectedAiId || whatsappInfo?.ai_id })
+                                });
+                                const data = await resp.json();
+                                if (!resp.ok || !data?.success) {
+                                  toast.error(data?.error || "Failed to disconnect WhatsApp");
+                                  return;
+                                }
+                                toast.success("WhatsApp disconnected");
+                                // Refresh status/list
+                                const s = await fetch("/api/whatsapp/status").then(r => r.json());
+                                setWhatsappConnected(!!s.connected);
+                                setWhatsappInfo(s.info || null);
+                                const l = await fetch("/api/whatsapp/list").then(r => r.json());
+                                const items = Array.isArray(l?.items) ? l.items : [];
+                                setWaList(items);
+                                setSelectedAiId(items[0]?.ai_id || null);
+                              } catch (e) {
+                                toast.error("Failed to disconnect WhatsApp");
+                              }
+                            }}
+                          >
+                            Disconnect
+                          </Button>
+                        </>
+                      ) : (
+                        <Button onClick={handleConnectWhatsApp} size="sm" disabled={!selectedAiId || whatsappConnecting} className="flex-1">
+                          {whatsappConnecting ? "Connecting..." : "Connect"}
                         </Button>
                       )}
                     </div>
-                    <ScrollArea className="h-64">
-                      <div className="divide-y">
-                        {worksheetOptions.map((sheet) => (
-                          <button
-                            type="button"
-                            key={sheet.id}
-                            onClick={() => setSelectedWorksheetId(sheet.id)}
-                            className={cn(
-                              "w-full text-left px-4 py-3 transition-colors",
-                              selectedWorksheetId === sheet.id
-                                ? "bg-emerald-50 text-emerald-700"
-                                : "hover:bg-slate-50"
-                            )}
-                          >
-                            <div className="font-medium">{sheet.title}</div>
-                            <div className="text-xs text-muted-foreground">Position: {sheet.index + 1}</div>
-                          </button>
+                    {whatsappConnected && (
+                      <div className="rounded-md bg-blue-50/50 border border-blue-200/50 p-3">
+                        <p className="text-xs text-blue-700 leading-relaxed">
+                          <span className="font-medium">Note:</span> Customers must message your number first to start a session unless you use approved templates.
+                        </p>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <p className="text-sm text-slate-600">No AIs found. Please create an AI first in your dashboard, then return to connect WhatsApp.</p>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </motion.div>
+
+        {/* Google Sheets Card */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.3 }}
+        >
+          <Card className="group hover:shadow-xl transition-all duration-300 border border-gray-200/60 dark:border-gray-700/60 bg-white dark:bg-gray-900 backdrop-blur-sm flex flex-col h-full overflow-hidden">
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="p-2.5 rounded-xl bg-gradient-to-br from-green-50 to-emerald-100 dark:from-green-900/30 dark:to-emerald-800/30 ring-1 ring-green-200/50 dark:ring-green-700/50">
+                    <FileSpreadsheet className="h-6 w-6 text-green-600 dark:text-green-400" />
+                  </div>
+                  <div>
+                    <CardTitle className="text-lg">Google Sheets</CardTitle>
+                    <p className="text-xs text-muted-foreground mt-0.5">Sales Lead Tracking</p>
+                  </div>
+                </div>
+                <Badge
+                  variant={googleSheetsConnected ? "default" : "secondary"}
+                  className={googleSheetsConnected ? "bg-emerald-500 hover:bg-emerald-600 text-white shadow-sm" : "bg-gray-100 text-gray-600"}
+                >
+                  {googleSheetsConnected && <CheckCircle2 className="h-3 w-3 mr-1" />}
+                  {googleSheetsConnected ? "Connected" : "Not connected"}
+                </Badge>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-4 flex-1">
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                {googleSheetsConnected
+                  ? selectedSpreadsheetName && selectedSpreadsheetName !== googleSheetsInfo?.spreadsheet_name
+                    ? `Pending: ${selectedSpreadsheetName}. Click "Manage Sheets" to save your selection.`
+                    : `Connected to ${googleSheetsInfo?.spreadsheet_name || "your spreadsheet"}. Leads will automatically sync.`
+                  : "Connect your Google Sheets to automatically sync leads as spreadsheet rows."}
+              </p>
+              <div className="space-y-4">
+                {/* AI Selection Dropdown - Always show to allow connecting multiple AIs */}
+                {aiList.length > 0 && (
+                  <div className="space-y-2">
+                    <Label>{googleSheetsConnected ? 'Select AI / Google Sheets' : 'Select AI to connect'}</Label>
+                    <Select value={googleSheetsAiId ?? undefined} onValueChange={(v) => setGoogleSheetsAiId(v)}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Choose an AI" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {aiList.map((ai) => (
+                          <SelectItem key={ai.ai_id} value={ai.ai_id}>
+                            {ai.ai_name || 'AI'}
+                          </SelectItem>
                         ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
 
-                        {!googleSheetsLoadingOptions && selectedSpreadsheetId && worksheetOptions.length === 0 && (
-                          <div className="px-4 py-6 text-center text-sm text-muted-foreground">
-                            No worksheets found. Create one in Google Sheets, then refresh.
-                          </div>
-                        )}
+                {/* Show connection details if current AI is connected */}
+                {googleSheetsConnected && (
+                  <div className="space-y-3">
+                    <div className="rounded-lg bg-gradient-to-br from-slate-50 to-gray-50 border border-gray-200/60 p-4 space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">Spreadsheet</span>
+                        <span className="text-sm font-semibold text-gray-900 text-right flex-1 ml-4 truncate">
+                          {selectedSpreadsheetName || googleSheetsInfo?.spreadsheet_name || "Auto-create new sheet"}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">Worksheet</span>
+                        <span className="text-sm font-semibold text-gray-900 text-right flex-1 ml-4 truncate">
+                          {worksheetOptions.find(w => w.id === selectedWorksheetId)?.title || googleSheetsInfo?.worksheet_name || "Leads"}
+                        </span>
+                      </div>
+                      {selectedSpreadsheetName && selectedSpreadsheetName !== googleSheetsInfo?.spreadsheet_name && (
+                        <div className="pt-2 border-t border-gray-200">
+                          <p className="text-xs text-amber-700 bg-amber-50 px-2 py-1 rounded">
+                            ⚠️ Pending changes - click "Save selection" to apply
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="gap-2"
+                      onClick={openSheetsSelection}
+                      disabled={!googleSheetsConnected || !googleSheetsAiId}
+                    >
+                      <ListChecks className="h-4 w-4" />
+                      {googleSheetsInfo?.spreadsheet_id ? "Change spreadsheet" : "Select spreadsheet"}
+                    </Button>
+                  </div>
+                )}
 
-                        {!selectedSpreadsheetId && (
-                          <div className="px-4 py-6 text-center text-sm text-muted-foreground">
-                            Pick a spreadsheet above to load its worksheets.
-                          </div>
-                        )}
+                {/* Action buttons */}
+                {aiList.length > 0 ? (
+                  <div className="flex gap-2">
+                    {googleSheetsConnected ? (
+                      <Button
+                        variant="destructive"
+                        size="sm"
+                        className="flex-1"
+                        onClick={handleDisconnectGoogleSheets}
+                      >
+                        Disconnect
+                      </Button>
+                    ) : (
+                      <Button
+                        onClick={handleConnectGoogleSheets}
+                        size="sm"
+                        disabled={!googleSheetsAiId || googleSheetsConnecting}
+                        className="flex-1 flex items-center justify-center gap-2"
+                      >
+                        {googleSheetsConnecting && <Loader2 className="h-4 w-4 animate-spin" />}
+                        Connect
+                      </Button>
+                    )}
+                  </div>
+                ) : (
+                  <p className="text-sm text-slate-600">No AIs found. Please create an AI first in your dashboard, then return to connect Google Sheets.</p>
+                )}
 
-                        {googleSheetsLoadingOptions && (
-                          <div className="flex items-center justify-center gap-2 px-4 py-6 text-sm text-muted-foreground">
-                            <Loader2 className="h-4 w-4 animate-spin" />
-                            Loading worksheets…
-                          </div>
+                {googleSheetsConnected && (
+                  <div className="rounded-md bg-blue-50/50 border border-blue-200/50 p-3">
+                    <p className="text-xs text-blue-700 leading-relaxed">
+                      <span className="font-medium">Note:</span> A GrowBro Sales Leads spreadsheet will be provisioned automatically on first sync if you haven't selected one yet.
+                    </p>
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Dialog
+            open={googleSheetsSelectionOpen}
+            onOpenChange={setGoogleSheetsSelectionOpen}
+            modal={!pickerOpen}
+          >
+            <DialogContent
+              className="max-w-2xl"
+              onInteractOutside={(e) => {
+                // Always prevent closing on outside click to keep dialog open during the flow
+                e.preventDefault();
+              }}
+              onEscapeKeyDown={(e) => {
+                // Always prevent closing on ESC to avoid accidental closes
+                e.preventDefault();
+              }}
+            >
+              <DialogHeader className="space-y-1">
+                <DialogTitle>Select Google Sheet</DialogTitle>
+                <DialogDescription>
+                  Choose an existing spreadsheet and worksheet, or allow GrowBro to create a new sheet on the next sync.
+                </DialogDescription>
+              </DialogHeader>
+
+              {selectionError && (
+                <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                  {selectionError}
+                </div>
+              )}
+
+              <div className="space-y-5">
+                <RadioGroup
+                  value={createNewSheet ? "create" : "select"}
+                  onValueChange={(value) => {
+                    const shouldCreate = value === "create";
+                    setCreateNewSheet(shouldCreate);
+                    if (shouldCreate) {
+                      setSelectedSpreadsheetId(null);
+                      setSelectedWorksheetId(null);
+                    }
+                  }}
+                  className="grid gap-4 sm:grid-cols-2"
+                >
+                  <div
+                    className={cn(
+                      "rounded-lg border p-4 transition-all",
+                      createNewSheet ? "border-emerald-500 bg-emerald-50/60" : "border-gray-200"
+                    )}
+                  >
+                    <div className="flex items-center gap-2">
+                      <RadioGroupItem value="create" id="create-new-sheet" />
+                      <label htmlFor="create-new-sheet" className="font-medium flex items-center gap-2">
+                        <Sheet className="h-4 w-4" />
+                        Create new spreadsheet
+                      </label>
+                    </div>
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      We will provision a fresh spreadsheet named “GrowBro Sales Leads” with the correct headers on next sync.
+                    </p>
+                  </div>
+
+                  <div
+                    className={cn(
+                      "rounded-lg border p-4 transition-all",
+                      !createNewSheet ? "border-emerald-500 bg-emerald-50/60" : "border-gray-200"
+                    )}
+                  >
+                    <div className="flex items-center gap-2">
+                      <RadioGroupItem value="select" id="select-existing-sheet" />
+                      <label htmlFor="select-existing-sheet" className="font-medium flex items-center gap-2">
+                        <ListChecks className="h-4 w-4" />
+                        Select existing spreadsheet
+                      </label>
+                    </div>
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      Choose from your Google Drive spreadsheets and specify the worksheet to sync leads into.
+                    </p>
+                  </div>
+                </RadioGroup>
+
+                {!createNewSheet && (
+                  <div className="space-y-5">
+                    {pickerError && (
+                      <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                        {pickerError}
+                      </div>
+                    )}
+
+                    <div className="rounded-lg border border-gray-200">
+                      <div className="border-b border-gray-200 px-3 py-2 flex items-center justify-between">
+                        <div>
+                          <ShadLabel className="text-xs uppercase tracking-wide text-muted-foreground">
+                            Selected spreadsheet
+                          </ShadLabel>
+                          <p className="text-sm font-medium text-gray-900">
+                            {selectedSpreadsheetName || "No spreadsheet selected"}
+                          </p>
+                          {selectedSpreadsheetUrl && (
+                            <a
+                              href={selectedSpreadsheetUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="text-xs text-blue-600 hover:underline"
+                            >
+                              Open in Google Sheets
+                            </a>
+                          )}
+                        </div>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="gap-2"
+                          onClick={launchPicker}
+                          disabled={pickerLaunching}
+                        >
+                          {pickerLaunching && <Loader2 className="h-4 w-4 animate-spin" />}
+                          Choose spreadsheet
+                        </Button>
+                      </div>
+                      {!selectedSpreadsheetId && (
+                        <div className="px-3 py-2 text-sm text-muted-foreground">
+                          Use Google Picker to grant GrowBro access only to the file you choose. We no longer list your Drive.
+                        </div>
+                      )}
+                      {selectedSpreadsheetId && (
+                        <div className="px-3 py-2 text-xs text-muted-foreground border-t border-gray-100">
+                          Spreadsheet ID: <span className="font-mono">{selectedSpreadsheetId}</span>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="rounded-lg border border-gray-200">
+                      <div className="flex items-center justify-between border-b border-gray-200 px-3 py-2">
+                        <ShadLabel className="text-xs uppercase tracking-wide text-muted-foreground">
+                          Worksheets
+                        </ShadLabel>
+                        {selectedSpreadsheetId && (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            className="h-7 px-2 text-xs"
+                            onClick={() => loadWorksheetOptions(googleSheetsAiId, selectedSpreadsheetId)}
+                            disabled={googleSheetsLoadingOptions}
+                          >
+                            {googleSheetsLoadingOptions && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />}
+                            Refresh
+                          </Button>
                         )}
                       </div>
-                    </ScrollArea>
+                      <ScrollArea className="h-64">
+                        <div className="divide-y">
+                          {worksheetOptions.map((sheet) => (
+                            <button
+                              type="button"
+                              key={sheet.id}
+                              onClick={() => setSelectedWorksheetId(sheet.id)}
+                              className={cn(
+                                "w-full text-left px-4 py-3 transition-colors",
+                                selectedWorksheetId === sheet.id
+                                  ? "bg-emerald-50 text-emerald-700"
+                                  : "hover:bg-slate-50"
+                              )}
+                            >
+                              <div className="font-medium">{sheet.title}</div>
+                              <div className="text-xs text-muted-foreground">Position: {sheet.index + 1}</div>
+                            </button>
+                          ))}
+
+                          {!googleSheetsLoadingOptions && selectedSpreadsheetId && worksheetOptions.length === 0 && (
+                            <div className="px-4 py-6 text-center text-sm text-muted-foreground">
+                              No worksheets found. Create one in Google Sheets, then refresh.
+                            </div>
+                          )}
+
+                          {!selectedSpreadsheetId && (
+                            <div className="px-4 py-6 text-center text-sm text-muted-foreground">
+                              Pick a spreadsheet above to load its worksheets.
+                            </div>
+                          )}
+
+                          {googleSheetsLoadingOptions && (
+                            <div className="flex items-center justify-center gap-2 px-4 py-6 text-sm text-muted-foreground">
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                              Loading worksheets…
+                            </div>
+                          )}
+                        </div>
+                      </ScrollArea>
+                    </div>
                   </div>
-                </div>
-              )}
-            </div>
-
-            <DialogFooter className="mt-6">
-              <Button variant="outline" onClick={() => setGoogleSheetsSelectionOpen(false)} disabled={selectionSubmitting}>
-                Cancel
-              </Button>
-              <Button onClick={handleSubmitSheetSelection} disabled={selectionSubmitting || googleSheetsLoadingOptions}>
-                {selectionSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Save selection
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-
-        {/* Google Calendar Integration */}
-        <Card className="shadow-sm hover:shadow-md transition-shadow duration-200 flex flex-col">
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <Calendar className="h-6 w-6 text-blue-600" />
-                <CardTitle className="text-lg">Google Calendar</CardTitle>
+                )}
               </div>
-              <Badge
-                variant={googleCalendarConnected ? "default" : "secondary"}
-                className={googleCalendarConnected ? "bg-green-500 hover:bg-green-600" : ""}
-              >
-                {googleCalendarConnected && <CheckCircle2 className="h-3 w-3 mr-1" />}
-                {googleCalendarConnected ? "Connected" : "Not connected"}
-              </Badge>
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-4 flex-1">
-            <p className="text-sm text-muted-foreground leading-relaxed">
-              {googleCalendarConnected
-                ? `Connected to ${googleCalendarInfo?.calendar_name || "your calendar"}. Bookings will automatically sync.`
-                : "Connect your Google Calendar to automatically sync confirmed bookings as calendar events."}
-            </p>
-            <div className="space-y-4">
-              {/* AI Selection Dropdown - Always show to allow connecting multiple AIs */}
-              {aiList.length > 0 && (
-                <div className="space-y-2">
-                  <Label>{googleCalendarConnected ? 'Select AI / Google Calendar' : 'Select AI to connect'}</Label>
-                  <Select value={googleCalendarAiId ?? undefined} onValueChange={(v) => setGoogleCalendarAiId(v)}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Choose an AI" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {aiList.map((ai) => (
-                        <SelectItem key={ai.ai_id} value={ai.ai_id}>
-                          {ai.ai_name || 'AI'}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              )}
 
-              {/* Show connection details if current AI is connected */}
-              {googleCalendarConnected && googleCalendarInfo && (
-                <div className="rounded-lg bg-gradient-to-br from-slate-50 to-gray-50 border border-gray-200/60 p-4 space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">Calendar</span>
-                    <span className="text-sm font-semibold text-gray-900">{googleCalendarInfo?.calendar_name || "Primary"}</span>
+              <DialogFooter className="mt-6">
+                <Button variant="outline" onClick={() => setGoogleSheetsSelectionOpen(false)} disabled={selectionSubmitting}>
+                  Cancel
+                </Button>
+                <Button onClick={handleSubmitSheetSelection} disabled={selectionSubmitting || googleSheetsLoadingOptions}>
+                  {selectionSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  Save selection
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        </motion.div>
+
+        {/* Google Calendar Card */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.4 }}
+        >
+          <Card className="group hover:shadow-xl transition-all duration-300 border border-gray-200/60 dark:border-gray-700/60 bg-white dark:bg-gray-900 backdrop-blur-sm flex flex-col h-full overflow-hidden">
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="p-2.5 rounded-xl bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/30 dark:to-blue-800/30 ring-1 ring-blue-200/50 dark:ring-blue-700/50">
+                    <Calendar className="h-6 w-6 text-blue-600 dark:text-blue-400" />
                   </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">Timezone</span>
-                    <span className="text-sm font-semibold text-gray-900">{googleCalendarInfo?.timezone || "UTC"}</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">Auto-Sync</span>
-                    <span className="text-sm font-semibold text-green-600">{googleCalendarInfo?.sync_enabled ? "Enabled" : "Disabled"}</span>
+                  <div>
+                    <CardTitle className="text-lg font-semibold text-gray-900 dark:text-white">Google Calendar</CardTitle>
+                    <p className="text-xs text-muted-foreground mt-0.5">Booking Sync</p>
                   </div>
                 </div>
-              )}
+                <Badge
+                  variant={googleCalendarConnected ? "default" : "secondary"}
+                  className={googleCalendarConnected ? "bg-green-500 hover:bg-green-600" : ""}
+                >
+                  {googleCalendarConnected && <CheckCircle2 className="h-3 w-3 mr-1" />}
+                  {googleCalendarConnected ? "Connected" : "Not connected"}
+                </Badge>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-4 flex-1">
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                {googleCalendarConnected
+                  ? `Connected to ${googleCalendarInfo?.calendar_name || "your calendar"}. Bookings will automatically sync.`
+                  : "Connect your Google Calendar to automatically sync confirmed bookings as calendar events."}
+              </p>
+              <div className="space-y-4">
+                {/* AI Selection Dropdown - Always show to allow connecting multiple AIs */}
+                {aiList.length > 0 && (
+                  <div className="space-y-2">
+                    <Label>{googleCalendarConnected ? 'Select AI / Google Calendar' : 'Select AI to connect'}</Label>
+                    <Select value={googleCalendarAiId ?? undefined} onValueChange={(v) => setGoogleCalendarAiId(v)}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Choose an AI" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {aiList.map((ai) => (
+                          <SelectItem key={ai.ai_id} value={ai.ai_id}>
+                            {ai.ai_name || 'AI'}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
 
-              {/* Action buttons */}
-              {aiList.length > 0 ? (
-                <div className="flex gap-2">
-                  {googleCalendarConnected ? (
-                    <Button
-                      variant="destructive"
-                      size="sm"
-                      className="flex-1"
-                      onClick={handleDisconnectGoogleCalendar}
-                    >
-                      Disconnect
-                    </Button>
-                  ) : (
-                    <Button onClick={handleConnectGoogleCalendar} size="sm" disabled={!googleCalendarAiId} className="flex-1">
-                      Connect
-                    </Button>
-                  )}
-                </div>
-              ) : (
-                <p className="text-sm text-slate-600">No AIs found. Please create an AI first in your dashboard, then return to connect Google Calendar.</p>
-              )}
+                {/* Show connection details if current AI is connected */}
+                {googleCalendarConnected && googleCalendarInfo && (
+                  <div className="rounded-lg bg-gradient-to-br from-slate-50 to-gray-50 border border-gray-200/60 p-4 space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">Calendar</span>
+                      <span className="text-sm font-semibold text-gray-900">{googleCalendarInfo?.calendar_name || "Primary"}</span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">Timezone</span>
+                      <span className="text-sm font-semibold text-gray-900">{googleCalendarInfo?.timezone || "UTC"}</span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">Auto-Sync</span>
+                      <span className="text-sm font-semibold text-green-600">{googleCalendarInfo?.sync_enabled ? "Enabled" : "Disabled"}</span>
+                    </div>
+                  </div>
+                )}
 
-              {/* Info note */}
-              {googleCalendarConnected && (
-                <div className="rounded-md bg-blue-50/50 border border-blue-200/50 p-3">
-                  <p className="text-xs text-blue-700 leading-relaxed">
-                    <span className="font-medium">Note:</span> Only confirmed bookings with date and time will be synced to your calendar.
-                  </p>
-                </div>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+                {/* Action buttons */}
+                {aiList.length > 0 ? (
+                  <div className="flex gap-2">
+                    {googleCalendarConnected ? (
+                      <Button
+                        variant="destructive"
+                        size="sm"
+                        className="flex-1"
+                        onClick={handleDisconnectGoogleCalendar}
+                      >
+                        Disconnect
+                      </Button>
+                    ) : (
+                      <Button onClick={handleConnectGoogleCalendar} size="sm" disabled={!googleCalendarAiId} className="flex-1">
+                        Connect
+                      </Button>
+                    )}
+                  </div>
+                ) : (
+                  <p className="text-sm text-slate-600">No AIs found. Please create an AI first in your dashboard, then return to connect Google Calendar.</p>
+                )}
+
+                {/* Info note */}
+                {googleCalendarConnected && (
+                  <div className="rounded-md bg-blue-50/50 border border-blue-200/50 p-3">
+                    <p className="text-xs text-blue-700 leading-relaxed">
+                      <span className="font-medium">Note:</span> Only confirmed bookings with date and time will be synced to your calendar.
+                    </p>
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </motion.div>
+      </motion.div>
     </section>
   );
 }
