@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Link2, FileText, Trash2, Copy, Check, ChevronDown, ChevronUp, Loader2 } from "lucide-react";
+import { Link2, FileText, Trash2, Copy, Check, ChevronDown, ChevronUp, Loader2, ExternalLink } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface CrawlAnalyticsCardProps {
@@ -29,15 +29,15 @@ const MetricCard = ({
   loading: boolean;
   color: string;
 }) => (
-  <div className={cn("flex items-center gap-4 p-4 rounded-xl border transition-all", color)}>
+  <div className={cn("flex items-center gap-4 p-5 rounded-xl border transition-all", color)}>
     <div className="p-3 bg-white rounded-lg shadow-sm">
       <Icon className="w-6 h-6 text-gray-700" />
     </div>
     <div>
-      <p className="text-2xl font-bold text-gray-900">
+      <p className="text-3xl font-bold text-gray-900">
         {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : value.toLocaleString()}
       </p>
-      <p className="text-xs text-gray-500 uppercase tracking-wider">{label}</p>
+      <p className="text-sm text-gray-500 font-medium mt-0.5">{label}</p>
     </div>
   </div>
 );
@@ -109,6 +109,35 @@ const CrawlAnalyticsCard: React.FC<CrawlAnalyticsCardProps> = ({
     }
   };
 
+  // Helper to get page title from URL
+  const getPageInfo = (url: string) => {
+    try {
+      const urlObj = new URL(url);
+      const domain = urlObj.hostname.replace("www.", "");
+      const path = urlObj.pathname;
+
+      // Try to create a readable title from the path
+      let title = path
+        .split("/")
+        .filter(Boolean)
+        .pop() || "Home";
+
+      // Clean up the title
+      title = title
+        .replace(/[-_]/g, " ")
+        .replace(/\.[^.]+$/, "") // Remove file extension
+        .replace(/\b\w/g, (c) => c.toUpperCase()); // Title case
+
+      if (title === "Home" || title === "") {
+        title = "Homepage";
+      }
+
+      return { domain, path, title };
+    } catch {
+      return { domain: url, path: "", title: "Page" };
+    }
+  };
+
   return (
     <Card className="border-gray-100 shadow-sm">
       <CardHeader className="pb-4">
@@ -136,87 +165,95 @@ const CrawlAnalyticsCard: React.FC<CrawlAnalyticsCardProps> = ({
 
         {/* URL List */}
         <div>
-          <div className="flex items-center justify-between mb-3">
-            <h4 className="text-sm font-semibold text-gray-700">Crawled URLs</h4>
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <h4 className="text-sm font-bold text-gray-900">Crawled URLs</h4>
+              <p className="text-xs text-gray-500 mt-0.5">Select URLs to remove from your AI&apos;s knowledge base</p>
+            </div>
             {selectedUrls.length > 0 && (
               <Button
                 variant="destructive"
                 size="sm"
                 disabled={removing}
                 onClick={handleRemove}
-                className="h-8"
               >
                 {removing ? (
-                  <Loader2 className="w-4 h-4 animate-spin mr-1" />
+                  <Loader2 className="w-4 h-4 animate-spin mr-2" />
                 ) : (
-                  <Trash2 className="w-4 h-4 mr-1" />
+                  <Trash2 className="w-4 h-4 mr-2" />
                 )}
-                Remove ({selectedUrls.length})
+                Remove {selectedUrls.length} Selected
               </Button>
             )}
           </div>
 
           {loading ? (
-            <div className="space-y-2">
+            <div className="space-y-3">
               {[...Array(3)].map((_, i) => (
-                <div key={i} className="h-10 bg-gray-100 rounded-lg animate-pulse" />
+                <div key={i} className="h-16 bg-gray-100 rounded-xl animate-pulse" />
               ))}
             </div>
           ) : urlsCrawled.length === 0 ? (
-            <div className="text-center py-8 text-gray-400 text-sm">
-              No URLs crawled yet
+            <div className="text-center py-12 text-gray-400 text-sm bg-gray-50 rounded-xl border border-dashed border-gray-200">
+              <Link2 className="w-8 h-8 mx-auto mb-2 opacity-50" />
+              <p>No URLs crawled yet</p>
+              <p className="text-xs mt-1">Add websites in the Manage AI section</p>
             </div>
           ) : (
             <div className="space-y-2">
               {visibleUrls.map((url, idx) => {
-                let domain = "";
-                try {
-                  domain = new URL(url).hostname.replace("www.", "");
-                } catch {
-                  domain = url;
-                }
-
+                const { domain, path, title } = getPageInfo(url);
                 const isSelected = selectedUrls.includes(url);
 
                 return (
                   <div
                     key={idx}
                     className={cn(
-                      "flex items-center gap-3 p-3 rounded-lg border transition-all",
+                      "flex items-start gap-4 p-4 rounded-xl border transition-all",
                       isSelected
-                        ? "bg-red-50 border-red-200"
-                        : "bg-gray-50 border-gray-100 hover:bg-gray-100"
+                        ? "bg-red-50 border-red-200 ring-1 ring-red-200"
+                        : "bg-white border-gray-100 hover:bg-gray-50 hover:border-gray-200"
                     )}
                   >
                     <input
                       type="checkbox"
                       checked={isSelected}
                       onChange={() => handleCheckboxChange(url)}
-                      className="rounded border-gray-300"
+                      className="mt-1 rounded border-gray-300 text-red-600 focus:ring-red-500"
                     />
+
                     <img
                       src={`https://www.google.com/s2/favicons?domain=${domain}&sz=32`}
                       alt=""
-                      className="w-5 h-5 rounded"
+                      className="w-8 h-8 rounded-lg mt-0.5 bg-gray-100"
                       onError={(e) => {
-                        (e.target as HTMLImageElement).style.display = "none";
+                        (e.target as HTMLImageElement).src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 24 24' fill='none' stroke='%239ca3af' stroke-width='2'%3E%3Cpath d='M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71'/%3E%3Cpath d='M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71'/%3E%3C/svg%3E";
                       }}
                     />
-                    <a
-                      href={url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex-1 text-sm text-gray-700 hover:text-indigo-600 truncate"
-                    >
-                      <span className="font-medium">{domain}</span>
-                      <span className="text-gray-400 ml-1">
-                        {url.length > 60 ? "..." + url.slice(-40) : ""}
-                      </span>
-                    </a>
+
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold text-gray-900 truncate">{title}</span>
+                        <a
+                          href={url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-gray-400 hover:text-green-600 transition-colors"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" />
+                        </a>
+                      </div>
+                      <p className="text-sm text-gray-500 truncate mt-0.5">
+                        <span className="font-medium text-green-600">{domain}</span>
+                        <span className="text-gray-400">{path}</span>
+                      </p>
+                      <p className="text-xs text-gray-400 mt-1 truncate">{url}</p>
+                    </div>
+
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="h-8 w-8 p-0"
+                      className="h-8 w-8 p-0 shrink-0"
                       onClick={() => handleCopy(url)}
                     >
                       {copiedUrl === url ? (
@@ -233,16 +270,16 @@ const CrawlAnalyticsCard: React.FC<CrawlAnalyticsCardProps> = ({
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="w-full text-gray-500"
+                  className="w-full text-gray-500 mt-2"
                   onClick={() => setShowAll(!showAll)}
                 >
                   {showAll ? (
                     <>
-                      <ChevronUp className="w-4 h-4 mr-1" /> Show Less
+                      <ChevronUp className="w-4 h-4 mr-2" /> Show Less
                     </>
                   ) : (
                     <>
-                      <ChevronDown className="w-4 h-4 mr-1" /> Show All ({urlsCrawled.length})
+                      <ChevronDown className="w-4 h-4 mr-2" /> Show All {urlsCrawled.length} URLs
                     </>
                   )}
                 </Button>
