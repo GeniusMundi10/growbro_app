@@ -1,6 +1,10 @@
 "use client";
 
 import React, { useState } from "react";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Link2, FileText, Trash2, Copy, Check, ChevronDown, ChevronUp, Loader2 } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 interface CrawlAnalyticsCardProps {
   totalPagesCrawled: number;
@@ -8,28 +12,35 @@ interface CrawlAnalyticsCardProps {
   urlsCrawled: string[];
   loading: boolean;
   aiId: string;
-  urlToAiMap?: Record<string, string>; // Maps URLs to their AI IDs
+  urlToAiMap?: Record<string, string>;
   onUrlsRemoved?: () => void;
 }
 
-const MetricCard = ({ icon, label, value, loading }: { icon: string; label: string; value: number; loading: boolean }) => (
-  <div className="flex flex-col items-center justify-center bg-gray-50 rounded-lg shadow-sm p-4 transition hover:shadow-md">
-    <div className="text-3xl mb-1">{icon}</div>
-    <div className="text-2xl font-bold min-h-[2rem]">
-      {loading ? <span className="animate-pulse text-gray-300">•••</span> : value}
+const MetricCard = ({
+  icon: Icon,
+  label,
+  value,
+  loading,
+  color,
+}: {
+  icon: any;
+  label: string;
+  value: number;
+  loading: boolean;
+  color: string;
+}) => (
+  <div className={cn("flex items-center gap-4 p-4 rounded-xl border transition-all", color)}>
+    <div className="p-3 bg-white rounded-lg shadow-sm">
+      <Icon className="w-6 h-6 text-gray-700" />
     </div>
-    <div className="text-xs text-gray-600 mt-1 uppercase tracking-wide">{label}</div>
+    <div>
+      <p className="text-2xl font-bold text-gray-900">
+        {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : value.toLocaleString()}
+      </p>
+      <p className="text-xs text-gray-500 uppercase tracking-wider">{label}</p>
+    </div>
   </div>
 );
-
-interface CrawlAnalyticsCardProps {
-  totalPagesCrawled: number;
-  filesIndexed: number;
-  urlsCrawled: string[];
-  loading: boolean;
-  aiId: string;
-  onUrlsRemoved?: () => void;
-}
 
 const CrawlAnalyticsCard: React.FC<CrawlAnalyticsCardProps> = ({
   totalPagesCrawled,
@@ -37,81 +48,57 @@ const CrawlAnalyticsCard: React.FC<CrawlAnalyticsCardProps> = ({
   urlsCrawled,
   loading,
   aiId,
-  urlToAiMap = {}, // Default to empty object if not provided
-  onUrlsRemoved
+  urlToAiMap = {},
+  onUrlsRemoved,
 }) => {
   const [showAll, setShowAll] = useState(false);
-  // Track favicon error state by URL index
-  const [faviconErrors, setFaviconErrors] = useState<{ [idx: number]: boolean }>({});
   const [selectedUrls, setSelectedUrls] = useState<string[]>([]);
   const [removing, setRemoving] = useState(false);
+  const [copiedUrl, setCopiedUrl] = useState<string | null>(null);
 
-  const handleFaviconError = (idx: number) => {
-    setFaviconErrors((prev) => ({ ...prev, [idx]: true }));
-  };
-  const visibleUrls = showAll ? urlsCrawled : urlsCrawled.slice(0, 7);
+  const visibleUrls = showAll ? urlsCrawled : urlsCrawled.slice(0, 5);
 
   const handleCheckboxChange = (url: string) => {
     setSelectedUrls((prev) =>
-      prev.includes(url) ? prev.filter(u => u !== url) : [...prev, url]
+      prev.includes(url) ? prev.filter((u) => u !== url) : [...prev, url]
     );
+  };
+
+  const handleCopy = async (url: string) => {
+    await navigator.clipboard.writeText(url);
+    setCopiedUrl(url);
+    setTimeout(() => setCopiedUrl(null), 2000);
   };
 
   const handleRemove = async () => {
     if (selectedUrls.length === 0) return;
     setRemoving(true);
-    
+
     try {
-      // Import the deleteAIWebsiteByUrl function from supabase.ts
       const { deleteAIWebsiteByUrl } = await import("@/lib/supabase");
-      
-      // Group URLs by their AI ID for efficient removal
+
       const urlsByAi: Record<string, string[]> = {};
-      
-      // For each selected URL, determine which AI it belongs to
       for (const url of selectedUrls) {
-        // If we have a urlToAiMap and this URL is in it, use that AI ID
-        // Otherwise fall back to the provided aiId (single AI case)
         const targetAiId = urlToAiMap[url] || aiId;
-        
-        // Initialize the array if this is the first URL for this AI
-        if (!urlsByAi[targetAiId]) {
-          urlsByAi[targetAiId] = [];
-        }
-        
-        // Add this URL to the correct AI's list
+        if (!urlsByAi[targetAiId]) urlsByAi[targetAiId] = [];
         urlsByAi[targetAiId].push(url);
-        
-        // Also delete the URL from the ai_website table to keep Websites tab in sync
+
         try {
           await deleteAIWebsiteByUrl(targetAiId, url);
-          console.log(`Removed URL ${url} from ai_website table for AI ${targetAiId}`);
         } catch (err) {
-          // Log but continue - we still want to remove from vectorstore even if Websites sync fails
           console.warn(`Failed to remove URL from ai_website table: ${err}`);
         }
       }
-      
-      // Make a separate API call for each AI's URLs
-      const promises = Object.entries(urlsByAi).map(([aiId, urls]) => {
-        console.log(`Removing ${urls.length} URLs from AI: ${aiId}`);
-        return fetch("https://growbro-vectorstore-worker.fly.dev/remove-urls", {
+
+      const promises = Object.entries(urlsByAi).map(([id, urls]) =>
+        fetch("https://growbro-vectorstore-worker.fly.dev/remove-urls", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ai_id: aiId, urls_to_remove: urls })
-        }).then(res => res.json());
-      });
-      
-      // Wait for all removals to complete
-      const results = await Promise.all(promises);
-      
-      // Check if any removal failed
-      const anyFailed = results.some(result => result.status !== "success");
-      
-      if (anyFailed) {
-        throw new Error("Some URLs could not be removed. Please try again.");
-      }
-      
+          body: JSON.stringify({ ai_id: id, urls_to_remove: urls }),
+        }).then((res) => res.json())
+      );
+
+      await Promise.all(promises);
       setSelectedUrls([]);
       if (typeof onUrlsRemoved === "function") onUrlsRemoved();
     } catch (e) {
@@ -122,114 +109,149 @@ const CrawlAnalyticsCard: React.FC<CrawlAnalyticsCardProps> = ({
     }
   };
 
-
   return (
-    <div className="bg-white rounded shadow p-4 mb-6">
-      <h3 className="font-semibold text-lg mb-4">Knowledge Base Crawl Analytics</h3>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
-        <MetricCard icon="🔗" label="Links Crawled" value={urlsCrawled?.length ?? 0} loading={loading} />
-        <MetricCard icon="📁" label="Files Indexed" value={filesIndexed ?? 0} loading={loading} />
-      </div>
-      <div>
-        <div className="font-semibold mb-2 flex items-center">
-          <span className="mr-2">Links Crawled</span>
-          <span className="text-xs text-gray-400">({urlsCrawled?.length ?? 0})</span>
+    <Card className="border-gray-100 shadow-sm">
+      <CardHeader className="pb-4">
+        <CardTitle className="text-lg font-bold text-gray-900">Knowledge Base</CardTitle>
+        <CardDescription>Crawled pages and indexed files powering your AI</CardDescription>
+      </CardHeader>
+      <CardContent>
+        {/* Metrics */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+          <MetricCard
+            icon={Link2}
+            label="Links Crawled"
+            value={urlsCrawled?.length ?? 0}
+            loading={loading}
+            color="bg-blue-50 border-blue-100"
+          />
+          <MetricCard
+            icon={FileText}
+            label="Files Indexed"
+            value={filesIndexed ?? 0}
+            loading={loading}
+            color="bg-green-50 border-green-100"
+          />
         </div>
-        {loading ? (
-          <div className="space-y-1">
-            {[...Array(5)].map((_, i) => (
-              <div key={i} className="h-4 bg-gray-100 rounded animate-pulse w-3/4 mb-1" />
-            ))}
+
+        {/* URL List */}
+        <div>
+          <div className="flex items-center justify-between mb-3">
+            <h4 className="text-sm font-semibold text-gray-700">Crawled URLs</h4>
+            {selectedUrls.length > 0 && (
+              <Button
+                variant="destructive"
+                size="sm"
+                disabled={removing}
+                onClick={handleRemove}
+                className="h-8"
+              >
+                {removing ? (
+                  <Loader2 className="w-4 h-4 animate-spin mr-1" />
+                ) : (
+                  <Trash2 className="w-4 h-4 mr-1" />
+                )}
+                Remove ({selectedUrls.length})
+              </Button>
+            )}
           </div>
-        ) : urlsCrawled && urlsCrawled.length > 0 ? (
-          <ul className="list-none pl-0 space-y-1">
-            {/* Track favicon error state by URL index */}
-            {visibleUrls.map((url, idx) => {
-              const checked = selectedUrls.includes(url);
-              let domain = '';
-              try {
-                domain = new URL(url).hostname.replace('www.', '');
-              } catch (e) {
-                domain = '';
-              }
 
-              // Use a parent-level state object for favicon errors
-              // (see above component for useState)
-              // fallback: if faviconErrors[idx] is true, show fallback icon
-              const faviconError = faviconErrors[idx] || false;
+          {loading ? (
+            <div className="space-y-2">
+              {[...Array(3)].map((_, i) => (
+                <div key={i} className="h-10 bg-gray-100 rounded-lg animate-pulse" />
+              ))}
+            </div>
+          ) : urlsCrawled.length === 0 ? (
+            <div className="text-center py-8 text-gray-400 text-sm">
+              No URLs crawled yet
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {visibleUrls.map((url, idx) => {
+                let domain = "";
+                try {
+                  domain = new URL(url).hostname.replace("www.", "");
+                } catch {
+                  domain = url;
+                }
 
-              return (
-                <li key={idx} className="flex items-center group bg-gray-50 hover:bg-[#e6faed] rounded-lg px-2 py-1 transition">
-                  <input
-                    type="checkbox"
-                    className="mr-2"
-                    checked={checked}
-                    onChange={() => handleCheckboxChange(url)}
-                    aria-label={`Select ${url}`}
-                  />
-                  {faviconError ? (
-                    <span className="w-5 h-5 mr-2 flex items-center justify-center text-[#16a34a]" style={{ minWidth: 20 }}>
-                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-5 h-5">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l7.07-7.07a4 4 0 10-5.657-5.657l-7.07 7.07a6 6 0 108.485 8.485L19 13" />
-                      </svg>
-                    </span>
-                  ) : (
-                    <img
-                      src={`https://www.google.com/s2/favicons?domain=${domain}`}
-                      alt="favicon"
-                      className="w-5 h-5 mr-2 rounded"
-                      style={{ minWidth: 20 }}
-                      onError={() => handleFaviconError(idx)}
+                const isSelected = selectedUrls.includes(url);
+
+                return (
+                  <div
+                    key={idx}
+                    className={cn(
+                      "flex items-center gap-3 p-3 rounded-lg border transition-all",
+                      isSelected
+                        ? "bg-red-50 border-red-200"
+                        : "bg-gray-50 border-gray-100 hover:bg-gray-100"
+                    )}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={isSelected}
+                      onChange={() => handleCheckboxChange(url)}
+                      className="rounded border-gray-300"
                     />
-                  )}
-                  <a
-                    href={url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-[#16a34a] font-semibold hover:underline transition break-all text-sm flex-1"
-                  >
-                    <span className="font-bold mr-1">{domain}</span>
-                    <span className="text-gray-700">{url.length > 50 ? url.slice(0, 47) + '…' : url}</span>
-                  </a>
-                  <button
-                    className="ml-2 px-2 py-1 rounded-full bg-[#16a34a]/10 text-[#16a34a] text-xs font-medium hover:bg-[#16a34a]/20 transition shadow-sm"
-                    title="Copy URL"
-                    aria-label="Copy URL"
-                    onClick={() => navigator.clipboard.writeText(url)}
-                  >
-                    Copy
-                  </button>
-                </li>
-              );
-            })}
+                    <img
+                      src={`https://www.google.com/s2/favicons?domain=${domain}&sz=32`}
+                      alt=""
+                      className="w-5 h-5 rounded"
+                      onError={(e) => {
+                        (e.target as HTMLImageElement).style.display = "none";
+                      }}
+                    />
+                    <a
+                      href={url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex-1 text-sm text-gray-700 hover:text-indigo-600 truncate"
+                    >
+                      <span className="font-medium">{domain}</span>
+                      <span className="text-gray-400 ml-1">
+                        {url.length > 60 ? "..." + url.slice(-40) : ""}
+                      </span>
+                    </a>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 w-8 p-0"
+                      onClick={() => handleCopy(url)}
+                    >
+                      {copiedUrl === url ? (
+                        <Check className="w-4 h-4 text-green-600" />
+                      ) : (
+                        <Copy className="w-4 h-4 text-gray-400" />
+                      )}
+                    </Button>
+                  </div>
+                );
+              })}
 
-            {urlsCrawled.length > 7 && (
-              <li>
-                <button
-                  className="text-xs text-blue-600 hover:underline mt-1"
-                  onClick={() => setShowAll(s => !s)}
+              {urlsCrawled.length > 5 && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="w-full text-gray-500"
+                  onClick={() => setShowAll(!showAll)}
                 >
-                  {showAll ? 'Show Less' : `Show All (${urlsCrawled.length})`}
-                </button>
-              </li>
-            )}
-            {urlsCrawled.length > 0 && (
-              <li>
-                <button
-                  className="mt-2 px-3 py-1 bg-red-500 text-white rounded shadow text-xs font-semibold disabled:opacity-50"
-                  disabled={selectedUrls.length === 0 || removing}
-                  onClick={handleRemove}
-                >
-                  {removing ? 'Removing...' : `Remove Selected (${selectedUrls.length})`}
-                </button>
-              </li>
-            )}
-          </ul>
-        ) : (
-          <span className="text-gray-400">None</span>
-        )}
-      </div>
-    </div>
+                  {showAll ? (
+                    <>
+                      <ChevronUp className="w-4 h-4 mr-1" /> Show Less
+                    </>
+                  ) : (
+                    <>
+                      <ChevronDown className="w-4 h-4 mr-1" /> Show All ({urlsCrawled.length})
+                    </>
+                  )}
+                </Button>
+              )}
+            </div>
+          )}
+        </div>
+      </CardContent>
+    </Card>
   );
 };
 

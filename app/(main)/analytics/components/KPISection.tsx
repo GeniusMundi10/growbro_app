@@ -1,7 +1,10 @@
+"use client";
+
 import React from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { MessageSquare, Users, User, Clock, ThumbsUp, ThumbsDown, ArrowUp, ArrowDown, Minus } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
+import { MessageSquare, Users, User, Clock, ThumbsUp, ArrowUp, ArrowDown, Minus, TrendingUp, Zap, Target } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { motion } from "framer-motion";
 
 interface KPISectionProps {
   totalMessages: number;
@@ -25,107 +28,76 @@ interface KPISectionProps {
 
 const formatDuration = (min: number) => `${min.toFixed(1)} min`;
 
-const TrendBadge = ({ value, inverse = false }: { value?: number; inverse?: boolean }) => {
-  if (value === undefined) return null;
-  const isPositive = value > 0;
-  const isNeutral = value === 0;
-
-  // For duration/bad chats, lower is usually better, but let's stick to standard "green = up" unless inverse is true
-  // Actually for duration, it depends. For bad chats, down is green.
-  // Let's keep it simple: Green = Positive Change (Up), Red = Negative Change (Down)
-  // But wait, if bad chats go UP, that's bad (Red).
-  // If leads go UP, that's good (Green).
-
-  let colorClass = "text-gray-500 bg-gray-100";
-  let Icon = Minus;
-
-  if (!isNeutral) {
-    if (inverse) {
-      // Inverse: Up is Bad (Red), Down is Good (Green)
-      colorClass = isPositive ? "text-red-700 bg-red-100" : "text-green-700 bg-green-100";
-    } else {
-      // Standard: Up is Good (Green), Down is Bad (Red)
-      colorClass = isPositive ? "text-green-700 bg-green-100" : "text-red-700 bg-red-100";
-    }
-    Icon = isPositive ? ArrowUp : ArrowDown;
-  }
-
-  return (
-    <div className={cn("flex items-center px-2 py-0.5 rounded-full text-xs font-medium", colorClass)}>
-      <Icon className="w-3 h-3 mr-1" />
-      {Math.abs(value)}%
-    </div>
-  );
-};
-
-// Helper to calculate percentage change if we had previous values, 
-// but here we are receiving the *difference* in absolute numbers (trendMessages etc).
-// The previous code passed `current - previous` as trend.
-// To show percentage, we'd need the previous value or the percentage itself.
-// The current `page.tsx` calculates `trend = current - previous`.
-// Let's assume for this design we want to show the absolute difference with a +/- sign for now, 
-// or update page.tsx to pass percentages. 
-// Given the user wants "interpretable", absolute change is often clearer than % for small numbers, 
-// but % is better for growth. 
-// Let's stick to the existing prop contract (absolute difference) but style it nicely.
-// We will modify the badge to show "+12" instead of "12%".
-
-const TrendIndicator = ({ value, label, inverse = false }: { value?: number; label?: string; inverse?: boolean }) => {
+const TrendIndicator = ({ value, inverse = false }: { value?: number; inverse?: boolean }) => {
   if (value === undefined) return null;
   const isZero = value === 0;
   const isPositive = value > 0;
 
-  let colorClass = "text-muted-foreground";
+  let colorClass = "text-gray-400";
+  let bgClass = "bg-gray-100";
   let Icon = Minus;
 
   if (!isZero) {
     if (inverse) {
       colorClass = isPositive ? "text-red-600" : "text-green-600";
+      bgClass = isPositive ? "bg-red-50" : "bg-green-50";
     } else {
       colorClass = isPositive ? "text-green-600" : "text-red-600";
+      bgClass = isPositive ? "bg-green-50" : "bg-red-50";
     }
     Icon = isPositive ? ArrowUp : ArrowDown;
   }
 
   return (
-    <div className="flex items-center text-xs mt-1">
-      <span className={cn("flex items-center font-medium", colorClass)}>
-        {!isZero && <Icon className="w-3 h-3 mr-1" />}
-        {isZero ? "No change" : `${Math.abs(value)}%`}
-      </span>
-      <span className="text-muted-foreground ml-1">vs prev.</span>
+    <div className={cn("inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold", bgClass, colorClass)}>
+      <Icon className="w-3 h-3" />
+      {Math.abs(value)}%
     </div>
-  )
-}
+  );
+};
 
-const KPICard = ({
+// Mini KPI Card for the secondary grid
+const MiniKPICard = ({
   title,
   value,
   icon: Icon,
   trend,
   inverseTrend = false,
-  subValue
+  iconColor = "text-indigo-600",
+  iconBg = "bg-indigo-50"
 }: {
   title: string;
   value: string | number;
   icon: any;
   trend?: number;
   inverseTrend?: boolean;
-  subValue?: string;
+  iconColor?: string;
+  iconBg?: string;
 }) => (
-  <Card className="shadow-sm hover:shadow-md transition-shadow duration-200">
-    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-      <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-        {title}
-      </CardTitle>
-      <Icon className="h-4 w-4 text-muted-foreground opacity-70" />
-    </CardHeader>
-    <CardContent>
-      <div className="text-2xl font-bold text-gray-900">{value}</div>
-      <TrendIndicator value={trend} inverse={inverseTrend} />
-      {subValue && <p className="text-xs text-muted-foreground mt-1">{subValue}</p>}
-    </CardContent>
-  </Card>
+  <motion.div
+    initial={{ opacity: 0, y: 10 }}
+    animate={{ opacity: 1, y: 0 }}
+    transition={{ duration: 0.3 }}
+  >
+    <Card className="bg-white border border-gray-100 shadow-sm hover:shadow-md transition-all duration-200 overflow-hidden group">
+      <CardContent className="p-5">
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex-1 min-w-0">
+            <p className="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">
+              {title}
+            </p>
+            <div className="flex items-baseline gap-3">
+              <span className="text-2xl font-bold text-gray-900 tracking-tight">{value}</span>
+              <TrendIndicator value={trend} inverse={inverseTrend} />
+            </div>
+          </div>
+          <div className={cn("p-2.5 rounded-xl transition-transform group-hover:scale-110", iconBg)}>
+            <Icon className={cn("h-5 w-5", iconColor)} />
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  </motion.div>
 );
 
 const KPISection: React.FC<KPISectionProps> = ({
@@ -148,63 +120,111 @@ const KPISection: React.FC<KPISectionProps> = ({
   trendMsgsPerConvo,
 }) => {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-      {/* Row 1: Volume & Growth */}
-      <KPICard
-        title="Total Messages"
-        value={totalMessages}
-        icon={MessageSquare}
-        trend={trendMessages}
-      />
-      <KPICard
-        title="Conversations"
-        value={totalConversations}
-        icon={Users}
-        trend={trendConversations}
-      />
-      <KPICard
-        title="Total Leads"
-        value={totalLeads}
-        icon={User}
-        trend={trendLeads}
-      />
-      <KPICard
-        title="Conversion Rate"
-        value={`${conversionRate.toFixed(1)}%`}
-        icon={ArrowUp}
-        trend={trendConversion}
-      />
+    <div className="space-y-6 mb-8">
+      {/* Hero KPI Banner */}
+      <motion.div
+        initial={{ opacity: 0, y: -20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5 }}
+        className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-indigo-600 via-purple-600 to-indigo-700 text-white shadow-xl"
+      >
+        <div className="absolute top-0 right-0 -mr-20 -mt-20 h-64 w-64 rounded-full bg-white/10 blur-3xl pointer-events-none" />
+        <div className="absolute bottom-0 left-0 -ml-20 -mb-20 h-64 w-64 rounded-full bg-purple-500/20 blur-3xl pointer-events-none" />
 
-      {/* Row 2: Quality & Efficiency */}
-      <KPICard
-        title="Avg Duration"
-        value={formatDuration(avgConversationDuration)}
-        icon={Clock}
-        trend={trendDuration}
-      />
-      <KPICard
-        title="Avg Response Time"
-        value={`${avgResponseTime.toFixed(1)}s`}
-        icon={Clock}
-        trend={trendResponseTime}
-        inverseTrend // Lower is better
-      />
-      <KPICard
-        title="Msgs / Convo"
-        value={msgsPerConvo.toFixed(1)}
-        icon={MessageSquare}
-        trend={trendMsgsPerConvo}
-      />
-      {/* Combined Feedback Card or just Positive for now to fit 8 grid? 
-          Actually we have 7 cards above. Let's put Positive Feedback as 8th.
-          Or maybe combine Good/Bad into one "Satisfaction" card?
-          Let's stick to Positive Feedback for the 8th slot for now.
-      */}
-      <KPICard
-        title="Positive Feedback"
-        value={goodChats}
-        icon={ThumbsUp}
-      />
+        <div className="relative z-10 p-8 flex flex-col lg:flex-row items-center justify-between gap-8">
+          {/* Main KPI: Leads */}
+          <div className="text-center lg:text-left">
+            <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-medium backdrop-blur-md border border-white/20 text-indigo-100 mb-4">
+              <Target className="h-3 w-3" />
+              <span>Primary Metric • {period}</span>
+            </div>
+            <div className="flex items-baseline gap-4">
+              <span className="text-6xl lg:text-7xl font-black tracking-tight">{totalLeads}</span>
+              {trendLeads !== undefined && trendLeads !== 0 && (
+                <div className={cn(
+                  "flex items-center gap-1 px-3 py-1.5 rounded-full text-sm font-bold",
+                  trendLeads > 0 ? "bg-green-400/20 text-green-100" : "bg-red-400/20 text-red-100"
+                )}>
+                  {trendLeads > 0 ? <ArrowUp className="h-4 w-4" /> : <ArrowDown className="h-4 w-4" />}
+                  {Math.abs(trendLeads)}% vs prev
+                </div>
+              )}
+            </div>
+            <p className="text-xl text-indigo-100 mt-2 font-medium">Total Leads Generated</p>
+          </div>
+
+          {/* Secondary Hero Stats */}
+          <div className="grid grid-cols-2 gap-4 lg:gap-6">
+            <div className="bg-white/10 backdrop-blur-sm rounded-xl p-4 border border-white/10 text-center min-w-[120px]">
+              <div className="flex items-center justify-center gap-2 mb-2">
+                <Zap className="h-4 w-4 text-yellow-300" />
+                <span className="text-xs font-medium text-indigo-200 uppercase tracking-wider">Conversion</span>
+              </div>
+              <span className="text-3xl font-bold">{conversionRate.toFixed(1)}%</span>
+            </div>
+            <div className="bg-white/10 backdrop-blur-sm rounded-xl p-4 border border-white/10 text-center min-w-[120px]">
+              <div className="flex items-center justify-center gap-2 mb-2">
+                <ThumbsUp className="h-4 w-4 text-green-300" />
+                <span className="text-xs font-medium text-indigo-200 uppercase tracking-wider">Positive</span>
+              </div>
+              <span className="text-3xl font-bold">{goodChats}</span>
+            </div>
+          </div>
+        </div>
+      </motion.div>
+
+      {/* Secondary KPI Grid */}
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+        <MiniKPICard
+          title="Messages"
+          value={totalMessages.toLocaleString()}
+          icon={MessageSquare}
+          trend={trendMessages}
+          iconColor="text-blue-600"
+          iconBg="bg-blue-50"
+        />
+        <MiniKPICard
+          title="Conversations"
+          value={totalConversations.toLocaleString()}
+          icon={Users}
+          trend={trendConversations}
+          iconColor="text-green-600"
+          iconBg="bg-green-50"
+        />
+        <MiniKPICard
+          title="Avg Duration"
+          value={formatDuration(avgConversationDuration)}
+          icon={Clock}
+          trend={trendDuration}
+          iconColor="text-amber-600"
+          iconBg="bg-amber-50"
+        />
+        <MiniKPICard
+          title="Response Time"
+          value={`${avgResponseTime.toFixed(1)}s`}
+          icon={Zap}
+          trend={trendResponseTime}
+          inverseTrend
+          iconColor="text-purple-600"
+          iconBg="bg-purple-50"
+        />
+        <MiniKPICard
+          title="Msgs/Convo"
+          value={msgsPerConvo.toFixed(1)}
+          icon={TrendingUp}
+          trend={trendMsgsPerConvo}
+          iconColor="text-cyan-600"
+          iconBg="bg-cyan-50"
+        />
+        <MiniKPICard
+          title="Conversion"
+          value={`${conversionRate.toFixed(1)}%`}
+          icon={Target}
+          trend={trendConversion}
+          iconColor="text-rose-600"
+          iconBg="bg-rose-50"
+        />
+      </div>
     </div>
   );
 };

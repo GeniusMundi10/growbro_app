@@ -1,4 +1,9 @@
+"use client";
+
 import React from "react";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
+import { Trophy, Medal, Award } from "lucide-react";
 
 export interface LeaderboardTableProps {
   rows: Array<{
@@ -17,42 +22,102 @@ export interface LeaderboardTableProps {
   extra2Label?: string;
 }
 
-const LeaderboardTable: React.FC<LeaderboardTableProps> = ({ rows, title, description, valueLabel, extra1Label, extra2Label }) => {
+const getRankIcon = (rank: number) => {
+  switch (rank) {
+    case 1:
+      return <Trophy className="w-5 h-5 text-yellow-500" />;
+    case 2:
+      return <Medal className="w-5 h-5 text-gray-400" />;
+    case 3:
+      return <Award className="w-5 h-5 text-amber-600" />;
+    default:
+      return <span className="text-gray-400 font-bold text-sm">{rank}</span>;
+  }
+};
+
+const getRankBg = (rank: number) => {
+  switch (rank) {
+    case 1:
+      return "bg-yellow-50 border-yellow-200";
+    case 2:
+      return "bg-gray-50 border-gray-200";
+    case 3:
+      return "bg-amber-50 border-amber-200";
+    default:
+      return "bg-white border-gray-100";
+  }
+};
+
+const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
+  rows,
+  title,
+  description,
+  valueLabel,
+  extra1Label,
+  extra2Label,
+}) => {
   return (
-    <div className="bg-white rounded shadow p-4 mb-6">
-      {title && <h3 className="font-semibold text-lg mb-1">{title}</h3>}
-      {description && <p className="text-gray-500 text-sm mb-2">{description}</p>}
-      <div className="overflow-x-auto">
-        <table className="min-w-full text-left">
-          <thead>
-            <tr>
-              <th className="py-2 px-3">#</th>
-              <th className="py-2 px-3">Name</th>
-              {extra1Label && <th className="py-2 px-3">{extra1Label}</th>}
-              {extra2Label && <th className="py-2 px-3">{extra2Label}</th>}
-              <th className="py-2 px-3">{valueLabel || "Value"}</th>
-            </tr>
-          </thead>
-          <tbody>
+    <Card className="border-gray-100 shadow-sm mb-6">
+      <CardHeader className="pb-4">
+        {title && <CardTitle className="text-lg font-bold text-gray-900">{title}</CardTitle>}
+        {description && <CardDescription>{description}</CardDescription>}
+      </CardHeader>
+      <CardContent>
+        {rows.length === 0 ? (
+          <div className="text-center py-8 text-gray-400">No data available</div>
+        ) : (
+          <div className="space-y-3">
             {rows.map((row) => (
-              <tr key={row.rank} className="border-t">
-                <td className="py-2 px-3 font-semibold">{row.rank}</td>
-                <td className="py-2 px-3 flex flex-col items-start gap-1 min-w-[120px]">
-                  <span className="flex items-center gap-2">
-                    {row.iconUrl && <img src={row.iconUrl} alt="icon" className="w-6 h-6 rounded-full" />}
-                    {row.name}
-                  </span>
-                  {row.subtitle && <span className="text-xs text-gray-500">{row.subtitle}</span>}
-                </td>
-                {extra1Label && <td className="py-2 px-3">{row.extra1 ?? '-'}</td>}
-                {extra2Label && <td className="py-2 px-3">{row.extra2 ?? '-'}</td>}
-                <td className="py-2 px-3 font-bold">{row.value}</td>
-              </tr>
+              <div
+                key={row.rank}
+                className={cn(
+                  "flex items-center gap-4 p-4 rounded-xl border transition-all hover:shadow-md",
+                  getRankBg(row.rank)
+                )}
+              >
+                {/* Rank */}
+                <div className="w-10 h-10 flex items-center justify-center rounded-full bg-white shadow-sm border border-gray-100">
+                  {getRankIcon(row.rank)}
+                </div>
+
+                {/* Name & Subtitle */}
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2">
+                    {row.iconUrl && (
+                      <img src={row.iconUrl} alt="" className="w-6 h-6 rounded-full" />
+                    )}
+                    <span className="font-bold text-gray-900 truncate">{row.name}</span>
+                  </div>
+                  {row.subtitle && (
+                    <p className="text-xs text-gray-500 truncate mt-0.5">{row.subtitle}</p>
+                  )}
+                </div>
+
+                {/* Stats */}
+                <div className="flex items-center gap-6 text-right">
+                  {extra1Label && (
+                    <div>
+                      <p className="text-xs text-gray-500 uppercase tracking-wider">{extra1Label}</p>
+                      <p className="text-lg font-bold text-gray-900">{row.extra1?.toLocaleString() ?? "-"}</p>
+                    </div>
+                  )}
+                  {extra2Label && (
+                    <div>
+                      <p className="text-xs text-gray-500 uppercase tracking-wider">{extra2Label}</p>
+                      <p className="text-lg font-bold text-gray-900">{row.extra2?.toLocaleString() ?? "-"}</p>
+                    </div>
+                  )}
+                  <div className="min-w-[80px]">
+                    <p className="text-xs text-gray-500 uppercase tracking-wider">{valueLabel || "Value"}</p>
+                    <p className="text-xl font-bold text-indigo-600">{row.value.toLocaleString()}</p>
+                  </div>
+                </div>
+              </div>
             ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 };
 

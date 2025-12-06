@@ -1,4 +1,10 @@
+"use client";
+
 import React from "react";
+import { motion } from "framer-motion";
+import { Users, MessageSquare, User, ChevronDown } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 
 export interface FunnelChartProps {
   stages: Array<{ label: string; value: number; color?: string }>;
@@ -6,93 +12,121 @@ export interface FunnelChartProps {
   description?: string;
 }
 
-import { MessageSquare, Users, User } from "lucide-react";
+const ICONS: Record<string, React.ReactNode> = {
+  "Conversations Started": <Users className="w-5 h-5" />,
+  "Engaged Conversations": <MessageSquare className="w-5 h-5" />,
+  "Leads (Unique)": <User className="w-5 h-5" />,
+};
 
-const ICONS: Record<string, JSX.Element> = {
-  "Conversations Started": <Users className="w-5 h-5 mr-2 text-blue-500" aria-label="Conversations Started" />, 
-  "Engaged Conversations": <MessageSquare className="w-5 h-5 mr-2 text-green-600" aria-label="Engaged Conversations" />, 
-  "Leads (Unique)": <User className="w-5 h-5 mr-2 text-orange-500" aria-label="Leads" />,
+const COLORS: Record<string, { bg: string; text: string; border: string }> = {
+  "Conversations Started": { bg: "bg-blue-500", text: "text-blue-600", border: "border-blue-200" },
+  "Engaged Conversations": { bg: "bg-green-500", text: "text-green-600", border: "border-green-200" },
+  "Leads (Unique)": { bg: "bg-amber-500", text: "text-amber-600", border: "border-amber-200" },
 };
 
 const FunnelChart: React.FC<FunnelChartProps> = ({ stages, title, description }) => {
-  // Calculate max for proportional widths
   const maxValue = Math.max(...stages.map((s) => s.value), 1);
 
-  // Calculate conversion rates between each stage
+  // Calculate conversion rates
   const conversions = stages.map((stage, idx) => {
     if (idx === 0) return null;
     const prev = stages[idx - 1];
     const rate = prev.value > 0 ? (stage.value / prev.value) * 100 : 0;
-    return {
-      from: prev.label,
-      to: stage.label,
-      percent: rate,
-      idx,
-    };
+    return rate;
   });
 
-  // Helper for gradient backgrounds
-  const getGradient = (color: string, idx: number) => {
-    if (color === "#0ea5e9") return "bg-gradient-to-r from-blue-400 to-blue-600";
-    if (color === "#16a34a") return "bg-gradient-to-r from-green-400 to-green-600";
-    if (color === "#f59e42") return "bg-gradient-to-r from-orange-400 to-orange-500";
-    return "bg-gradient-to-r from-gray-400 to-gray-600";
-  };
-
   return (
-    <div className="bg-white rounded shadow p-4 mb-6" aria-label="Funnel Chart">
-      {title && <h3 className="font-semibold text-lg mb-1">{title}</h3>}
-      {description && <p className="text-gray-500 text-sm mb-2">{description}</p>}
-      <div className="space-y-4 relative">
-        {stages.map((stage, idx) => (
-          <React.Fragment key={stage.label}>
-            <div className="flex flex-row items-center w-full h-14">
-  {/* Icon + Label: fixed width */}
-  <div className="flex items-center w-[180px] pr-3 text-gray-700 font-medium h-full">
-    {ICONS[stage.label] || null}
-    {stage.label}
-  </div>
-  {/* Bar container: fixed width for all bars */}
-  <div className="flex-1 flex items-center h-full">
-    <div className="relative w-full h-12">
-      <div
-        className={`absolute left-0 top-0 h-12 rounded-l rounded-r-full flex items-center justify-end px-4 font-semibold text-white shadow transition-all duration-500 overflow-visible ${getGradient(stage.color || "#0ea5e9", idx)}`}
-        style={{
-          width: `${(stage.value / maxValue) * 100}%`,
-          minWidth: 40,
-          border: '1.5px solid #e5e7eb',
-          boxShadow: '0 2px 8px 0 rgba(0,0,0,0.07)',
-        }}
-        aria-label={`${stage.label}: ${stage.value}`}
-      >
-        <span
-          className="text-xl font-bold drop-shadow-sm"
-          style={{
-            fontSize: (stage.value / maxValue) > 0.12 ? '1.25rem' : '1rem',
-            whiteSpace: 'nowrap',
-            transition: 'font-size 0.3s',
-          }}
-        >
-          {stage.value}
-        </span>
-      </div>
-    </div>
-  </div>
-</div>
-            {/* Conversion rate label between bars */}
-            {idx > 0 && (
-              <div className="flex items-center justify-center mb-1" style={{ minHeight: 18 }}>
-                <span className="bg-gray-50 text-gray-700 text-xs px-2 py-0.5 rounded shadow-sm border border-gray-200 font-medium">
-                  {conversions[idx] && !isNaN(conversions[idx]!.percent)
-                    ? `${conversions[idx]!.percent.toFixed(1)}% converted from ${stages[idx - 1].label}`
-                    : '—'}
-                </span>
-              </div>
-            )}
-          </React.Fragment>
-        ))}
-      </div>
-    </div>
+    <Card className="border-gray-100 shadow-sm">
+      <CardHeader className="pb-4">
+        {title && <CardTitle className="text-lg font-bold text-gray-900">{title}</CardTitle>}
+        {description && <CardDescription>{description}</CardDescription>}
+      </CardHeader>
+      <CardContent>
+        <div className="flex flex-col items-center space-y-3">
+          {stages.map((stage, idx) => {
+            const widthPercent = Math.max(30, (stage.value / maxValue) * 100);
+            const colors = COLORS[stage.label] || { bg: "bg-gray-500", text: "text-gray-600", border: "border-gray-200" };
+
+            return (
+              <React.Fragment key={stage.label}>
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ delay: idx * 0.15, duration: 0.4 }}
+                  className="w-full flex flex-col items-center"
+                >
+                  {/* Funnel Segment */}
+                  <div
+                    className={cn(
+                      "relative flex items-center justify-between px-6 py-4 rounded-xl transition-all duration-500",
+                      colors.bg,
+                      "text-white shadow-md"
+                    )}
+                    style={{
+                      width: `${widthPercent}%`,
+                      minWidth: "200px",
+                    }}
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 bg-white/20 rounded-lg">
+                        {ICONS[stage.label] || <Users className="w-5 h-5" />}
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium text-white/80">{stage.label}</p>
+                        <p className="text-2xl font-bold">{stage.value.toLocaleString()}</p>
+                      </div>
+                    </div>
+
+                    {/* Percentage of total */}
+                    <div className="text-right">
+                      <p className="text-2xl font-bold">{((stage.value / maxValue) * 100).toFixed(0)}%</p>
+                      <p className="text-xs text-white/70">of total</p>
+                    </div>
+                  </div>
+                </motion.div>
+
+                {/* Conversion Arrow */}
+                {idx < stages.length - 1 && (
+                  <motion.div
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ delay: idx * 0.15 + 0.1 }}
+                    className="flex flex-col items-center py-1"
+                  >
+                    <ChevronDown className="w-5 h-5 text-gray-300" />
+                    <div className="bg-gray-100 px-3 py-1 rounded-full">
+                      <span className={cn("text-xs font-semibold", conversions[idx + 1]! >= 50 ? "text-green-600" : conversions[idx + 1]! >= 25 ? "text-amber-600" : "text-red-600")}>
+                        {conversions[idx + 1]?.toFixed(1)}% conversion
+                      </span>
+                    </div>
+                  </motion.div>
+                )}
+              </React.Fragment>
+            );
+          })}
+        </div>
+
+        {/* Summary Footer */}
+        <div className="mt-6 pt-4 border-t border-gray-100 flex justify-center gap-8">
+          <div className="text-center">
+            <p className="text-xs text-gray-500 uppercase tracking-wider">Overall Conversion</p>
+            <p className="text-xl font-bold text-indigo-600">
+              {stages.length >= 2 && stages[0].value > 0
+                ? ((stages[stages.length - 1].value / stages[0].value) * 100).toFixed(1)
+                : 0}%
+            </p>
+          </div>
+          <div className="text-center">
+            <p className="text-xs text-gray-500 uppercase tracking-wider">Drop-off</p>
+            <p className="text-xl font-bold text-red-500">
+              {stages.length >= 2 && stages[0].value > 0
+                ? (100 - (stages[stages.length - 1].value / stages[0].value) * 100).toFixed(1)
+                : 0}%
+            </p>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
   );
 };
 
