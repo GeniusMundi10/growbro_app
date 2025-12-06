@@ -1242,33 +1242,18 @@ export default function IntegrationsForm() {
                   </div>
                 )}
 
-                {/* Test messaging and action buttons */}
+                {/* Action buttons */}
                 {aiList.length > 0 ? (
                   <>
-                    {whatsappConnected && (
-                      <>
-                        <div className="space-y-2">
-                          <Label htmlFor="to">Test send to (E.164)</Label>
-                          <Input id="to" placeholder="+15551234567" value={testTo} onChange={(e) => setTestTo(e.target.value)} />
-                        </div>
-                        <div className="space-y-2">
-                          <Label htmlFor="msg">Message</Label>
-                          <Input id="msg" placeholder="Hello from GrowBro" value={testMsg} onChange={(e) => setTestMsg(e.target.value)} />
-                        </div>
-                      </>
-                    )}
-                    <div className="flex flex-wrap gap-2">
+                    <div className="flex gap-2">
                       {whatsappConnected ? (
                         <>
-                          <Button onClick={handleTestSend} size="sm" disabled={testSending} className="flex-1 min-w-[100px]">
-                            Send Test
-                          </Button>
                           <Button
                             variant="outline"
                             onClick={() => router.push(`/integrations/whatsapp-settings?ai_id=${encodeURIComponent(selectedAiId || whatsappInfo?.ai_id || '')}`)}
                             size="sm"
                             disabled={!selectedAiId && !whatsappInfo?.ai_id}
-                            className="flex-1 min-w-[100px]"
+                            className="flex-1"
                           >
                             <Settings className="h-4 w-4 mr-1.5" />
                             Settings
@@ -1276,7 +1261,7 @@ export default function IntegrationsForm() {
                           <Button
                             variant="destructive"
                             size="sm"
-                            className="flex-1 min-w-[100px]"
+                            className="flex-1"
                             onClick={async () => {
                               try {
                                 const resp = await fetch("/api/whatsapp/disconnect", {
@@ -1313,8 +1298,8 @@ export default function IntegrationsForm() {
                       )}
                     </div>
                     {whatsappConnected && (
-                      <div className="rounded-md bg-blue-50/50 border border-blue-200/50 p-3">
-                        <p className="text-xs text-blue-700 leading-relaxed">
+                      <div className="rounded-md bg-blue-50/50 dark:bg-blue-900/20 border border-blue-200/50 dark:border-blue-700/50 p-3">
+                        <p className="text-xs text-blue-700 dark:text-blue-300 leading-relaxed">
                           <span className="font-medium">Note:</span> Customers must message your number first to start a session unless you use approved templates.
                         </p>
                       </div>
