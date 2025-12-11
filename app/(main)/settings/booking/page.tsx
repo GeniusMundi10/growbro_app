@@ -266,7 +266,7 @@ export default function AgentWorkflowsPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-50 to-indigo-50/30">
+      <div className="min-h-screen bg-gradient-to-br from-gray-50 to-emerald-50/30">
         <Header
           title={bookingConfig.labels.dashboard_title || "Agent Workflows"}
           description="Define agent automations, service flows, and intake forms."
@@ -274,7 +274,7 @@ export default function AgentWorkflowsPage() {
         />
         <div className="flex items-center justify-center h-[60vh]">
           <div className="relative">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div>
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-600"></div>
           </div>
         </div>
       </div>
@@ -282,7 +282,7 @@ export default function AgentWorkflowsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-indigo-50/30">
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-emerald-50/30">
       <Header
         title={bookingConfig.labels.dashboard_title || "Agent Workflows"}
         description="Orchestrate agent workflows: services, forms, hours, and automation rules."
@@ -294,15 +294,15 @@ export default function AgentWorkflowsPage() {
 
           {/* AI Selector */}
           {aiList.length > 1 && (
-            <Card className="bg-white/80 backdrop-blur-sm border-indigo-100 shadow-sm">
+            <Card className="bg-white/80 backdrop-blur-sm border-emerald-100 shadow-sm">
               <CardContent className="pt-6">
                 <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-                  <div className="flex items-center gap-2 text-indigo-900 font-medium sm:min-w-[120px]">
+                  <div className="flex items-center gap-2 text-emerald-900 font-medium sm:min-w-[120px]">
                     <Bot className="h-4 w-4" />
                     <label>Select Agent:</label>
                   </div>
                   <Select value={aiId ?? undefined} onValueChange={handleAiChange}>
-                    <SelectTrigger className="w-full sm:w-[300px] bg-white border-indigo-200 focus:ring-indigo-100">
+                    <SelectTrigger className="w-full sm:w-[300px] bg-white border-emerald-200 focus:ring-emerald-100">
                       <SelectValue placeholder="Choose an AI" />
                     </SelectTrigger>
                     <SelectContent>
@@ -320,19 +320,19 @@ export default function AgentWorkflowsPage() {
 
           <Tabs defaultValue="general" className="space-y-6">
             <TabsList className="bg-white p-1 shadow-sm border border-gray-100 rounded-xl h-auto flex-wrap justify-start">
-              <TabsTrigger value="general" className="flex items-center gap-2 px-4 py-2.5 rounded-lg data-[state=active]:bg-indigo-50 data-[state=active]:text-indigo-700 transition-all">
+              <TabsTrigger value="general" className="flex items-center gap-2 px-4 py-2.5 rounded-lg data-[state=active]:bg-emerald-50 data-[state=active]:text-emerald-700 transition-all">
                 <Settings className="h-4 w-4" />
                 General
               </TabsTrigger>
-              <TabsTrigger value="services" className="flex items-center gap-2 px-4 py-2.5 rounded-lg data-[state=active]:bg-indigo-50 data-[state=active]:text-indigo-700 transition-all">
+              <TabsTrigger value="services" className="flex items-center gap-2 px-4 py-2.5 rounded-lg data-[state=active]:bg-emerald-50 data-[state=active]:text-emerald-700 transition-all">
                 <Layers className="h-4 w-4" />
                 Services
               </TabsTrigger>
-              <TabsTrigger value="forms" className="flex items-center gap-2 px-4 py-2.5 rounded-lg data-[state=active]:bg-indigo-50 data-[state=active]:text-indigo-700 transition-all">
+              <TabsTrigger value="forms" className="flex items-center gap-2 px-4 py-2.5 rounded-lg data-[state=active]:bg-emerald-50 data-[state=active]:text-emerald-700 transition-all">
                 <ClipboardList className="h-4 w-4" />
                 Forms
               </TabsTrigger>
-              <TabsTrigger value="hours" className="flex items-center gap-2 px-4 py-2.5 rounded-lg data-[state=active]:bg-indigo-50 data-[state=active]:text-indigo-700 transition-all">
+              <TabsTrigger value="hours" className="flex items-center gap-2 px-4 py-2.5 rounded-lg data-[state=active]:bg-emerald-50 data-[state=active]:text-emerald-700 transition-all">
                 <Clock className="h-4 w-4" />
                 Hours
               </TabsTrigger>
@@ -371,7 +371,7 @@ export default function AgentWorkflowsPage() {
           </Tabs>
 
           {/* Sticky Save Button Footer */}
-          <div className="fixed bottom-0 left-0 right-0 bg-white/90 backdrop-blur-md border-t border-indigo-100 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] z-20">
+          <div className="fixed bottom-0 left-0 right-0 bg-white/90 backdrop-blur-md border-t border-emerald-100 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] z-20">
             <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 max-w-6xl">
               <div className="flex items-center gap-3">
                 <p className="text-sm text-gray-500">
@@ -387,7 +387,7 @@ export default function AgentWorkflowsPage() {
                 onClick={saveSettings}
                 disabled={saving || !hasUnsavedChanges}
                 size="lg"
-                className="bg-indigo-600 hover:bg-indigo-700 text-white shadow-lg w-full sm:w-auto transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                className="bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg w-full sm:w-auto transition-all disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {saving ? (
                   <span className="flex items-center gap-2">

@@ -342,7 +342,39 @@ export default function AgentTasksPage() {
         showTitleInHeader={false}
       />
 
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 max-w-7xl">
+
+        {/* AI Selector - Always Visible */}
+        {aiList.length > 0 && (
+          <div className="mb-8">
+            <Card className="bg-white/80 backdrop-blur-sm border-emerald-100 shadow-sm">
+              <CardContent className="pt-6">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+                  <div className="flex items-center gap-2 text-emerald-900 font-medium sm:min-w-[120px]">
+                    <Bot className="h-4 w-4" />
+                    <label>Viewing tasks for:</label>
+                  </div>
+                  <Select
+                    value={selectedAiId || undefined}
+                    onValueChange={(value) => fetchBookings(value)}
+                  >
+                    <SelectTrigger className="w-full sm:w-[300px] bg-white border-emerald-200 focus:ring-emerald-100">
+                      <SelectValue placeholder="Select an AI" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {aiList.map((ai) => (
+                        <SelectItem key={ai.id} value={ai.id}>
+                          {ai.ai_name || "Untitled AI"}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        )}
+
         {/* Page Introduction Banner */}
         <motion.div
           initial={{ opacity: 0, y: -10 }}
@@ -378,26 +410,13 @@ export default function AgentTasksPage() {
 
             <div className="relative z-10">
               {/* AI Selector in Hero */}
-              {aiList.length > 0 && (
-                <div className="mb-6">
-                  <label className="text-sm text-white/70 block mb-2">Viewing tasks for:</label>
-                  <Select
-                    value={selectedAiId || undefined}
-                    onValueChange={(value) => fetchBookings(value)}
-                  >
-                    <SelectTrigger className="w-full sm:w-[280px] bg-white/15 border-white/20 text-white">
-                      <SelectValue placeholder="Select an AI" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {aiList.map((ai) => (
-                        <SelectItem key={ai.id} value={ai.id}>
-                          {ai.ai_name || "Untitled AI"}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              )}
+              {/* Removed AI Selector from Hero */}
+              <h1 className="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-wb from-white to-white/90 mb-3">
+                Agent Tasks
+              </h1>
+              <p className="text-emerald-100 text-lg max-w-xl">
+                Review and manage appointments and service requests captured by your AI agent.
+              </p>
 
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
                 {/* Total Tasks */}
