@@ -40,53 +40,65 @@ export function GeneralTab({ bookingConfig, setBookingConfig, setTemplateSelecto
         }
     };
 
+    // Helper to update bookingConfig for the new structure
+    const updateConfig = (changes: Partial<BookingConfig>) => {
+        setBookingConfig((prev) => ({ ...prev, ...changes }));
+    };
+
     return (
         <div className="space-y-8">
             {/* Hero Section */}
-            <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-900 via-purple-900 to-indigo-800 text-white shadow-xl">
-                <div className="absolute top-0 right-0 -mr-20 -mt-20 h-64 w-64 rounded-full bg-white/10 blur-3xl pointer-events-none"></div>
-                <div className="absolute bottom-0 left-0 -ml-20 -mb-20 h-64 w-64 rounded-full bg-purple-500/20 blur-3xl pointer-events-none"></div>
+            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-emerald-900 via-emerald-800 to-green-900 p-8 text-white shadow-xl">
+                {/* Background Pattern */}
+                <div className="absolute top-0 right-0 -mr-20 -mt-20 h-64 w-64 rounded-full bg-emerald-500/20 blur-3xl" />
+                <div className="absolute bottom-0 left-0 -ml-20 -mb-20 h-64 w-64 rounded-full bg-green-500/20 blur-3xl" />
 
-                <div className="relative z-10 p-8 sm:p-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-8">
+                <div className="relative z-10 flex flex-col md:flex-row gap-8 items-start md:items-center justify-between">
                     <div className="space-y-4 max-w-xl">
-                        <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-medium backdrop-blur-md border border-white/20 text-indigo-100">
-                            <Sparkles className="h-3 w-3" />
-                            <span>AI Agent Configuration</span>
+                        <Badge className="bg-emerald-500/20 text-emerald-100 hover:bg-emerald-500/30 border-emerald-500/30 px-3 py-1">
+                            <Sparkles className="w-3 h-3 mr-2" />
+                            AI Agent Configuration
+                        </Badge>
+
+                        <div>
+                            <h3 className="text-3xl font-bold mb-2">Global Settings</h3>
+                            <p className="text-emerald-100/80 leading-relaxed">
+                                Configure how your agent behaves, what it calls itself, and enable the booking engine for your customers.
+                            </p>
                         </div>
-                        <h2 className="text-3xl font-bold tracking-tight text-white">
-                            Global Settings
-                        </h2>
-                        <p className="text-indigo-100 text-lg leading-relaxed">
-                            Configure how your agent behaves, what it calls itself, and enable the booking engine for your customers.
-                        </p>
                     </div>
 
-                    <div className="flex flex-col gap-3 w-full sm:w-auto">
-                        <div className="p-4 bg-white/10 backdrop-blur-sm rounded-xl border border-white/20 flex items-center justify-between gap-6 hover:bg-white/15 transition-colors group cursor-pointer" onClick={() => setBookingConfig(prev => ({ ...prev, enabled: !prev.enabled }))}>
-                            <div>
-                                <h4 className="font-bold text-white flex items-center gap-2">
-                                    <Zap className={cn("h-4 w-4", bookingConfig.enabled ? "text-yellow-300 fill-yellow-300" : "text-gray-400")} />
-                                    Agent Booking System
-                                </h4>
-                                <p className="text-xs text-indigo-200 mt-1">
-                                    {bookingConfig.enabled ? "Currently accepting bookings" : "System is currently paused"}
-                                </p>
+                    <Card className="bg-white/10 border-white/10 backdrop-blur-sm min-w-[300px]">
+                        <CardContent className="p-4 space-y-4">
+                            <div className="flex items-center justify-between gap-4">
+                                <div className="flex items-center gap-3">
+                                    <div className="p-2 rounded-lg bg-emerald-500/20">
+                                        <Zap className="h-5 w-5 text-emerald-200" />
+                                    </div>
+                                    <div>
+                                        <p className="font-medium text-white">Agent Booking System</p>
+                                        <p className="text-xs text-emerald-200/70">
+                                            {bookingConfig.enabled ? "System is active" : "System is currently paused"}
+                                        </p>
+                                    </div>
+                                </div>
+                                <Switch
+                                    checked={bookingConfig.enabled}
+                                    onCheckedChange={(checked) => updateConfig({ enabled: checked })}
+                                    className="data-[state=checked]:bg-emerald-400"
+                                />
                             </div>
-                            <Switch
-                                checked={bookingConfig.enabled}
-                                onCheckedChange={(checked) => setBookingConfig((prev) => ({ ...prev, enabled: checked }))}
-                                className="data-[state=checked]:bg-green-500 border-2 border-transparent data-[state=unchecked]:bg-gray-600"
-                            />
-                        </div>
-                        <Button
-                            onClick={() => setTemplateSelectorOpen(true)}
-                            className="w-full bg-white text-indigo-900 hover:bg-gray-50 border-0 font-bold shadow-lg"
-                            size="lg"
-                        >
-                            <LayoutTemplate className="h-4 w-4 mr-2" />
-                            Browse Industry Templates
-                        </Button>
-                    </div>
+
+                            <Button
+                                variant="secondary"
+                                className="w-full bg-white/10 hover:bg-white/20 text-white border-white/10"
+                                onClick={() => setTemplateSelectorOpen(true)}
+                            >
+                                <LayoutTemplate className="w-4 h-4 mr-2" />
+                                Browse Industry Templates
+                            </Button>
+                        </CardContent>
+                    </Card>
                 </div>
             </div>
 

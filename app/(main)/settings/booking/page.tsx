@@ -293,7 +293,7 @@ export default function AgentWorkflowsPage() {
         <div className="space-y-6 pb-24 max-w-6xl mx-auto">
 
           {/* AI Selector */}
-          {aiList.length > 1 && (
+          {aiList.length > 0 && (
             <Card className="bg-white/80 backdrop-blur-sm border-emerald-100 shadow-sm">
               <CardContent className="pt-6">
                 <div className="flex flex-col sm:flex-row sm:items-center gap-4">
