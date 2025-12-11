@@ -26,6 +26,8 @@ import {
   MessageSquare, Copy, Check, ExternalLink, Zap, Info
 } from "lucide-react";
 import { format, formatDistanceToNow } from "date-fns";
+import { formatInTimeZone, zonedTimeToUtc } from "date-fns-tz";
+import { getBrowserTimezone } from "@/lib/timezones";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 
@@ -44,6 +46,7 @@ interface Booking {
   notes?: string;
   metadata?: any;
   created_at: string;
+  customer_timezone?: string;
 }
 
 // Animated number counter
@@ -134,6 +137,30 @@ export default function AgentTasksPage() {
   const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
   const [copiedPhone, setCopiedPhone] = useState(false);
   const [copiedEmail, setCopiedEmail] = useState(false);
+  const [businessTimezone, setBusinessTimezone] = useState<string>(getBrowserTimezone());
+
+  // Helper to format time in business timezone
+  const formatBookingTime = (dateStr?: string, timeStr?: string, customerTz?: string) => {
+    if (!timeStr) return "Not specified";
+    if (!dateStr || !customerTz) return timeStr; // Fallback if missing info
+
+    try {
+      // 1. Combine date and time
+      // timeStr is likely "10:00 AM", normalize to "10:00" for 24h or keep as is if parsing matches
+      const dateTimeStr = `${dateStr} ${timeStr}`;
+
+      // 2. Convert from Customer TZ to UTC
+      // We assume timeStr matches the format expected by zonedTimeToUtc or is parsable
+      // Simplify: let's try to parse "YYYY-MM-DD h:mm a"
+      const utcDate = zonedTimeToUtc(dateTimeStr, customerTz);
+
+      // 3. Convert from UTC to Business TZ
+      return formatInTimeZone(utcDate, businessTimezone, 'h:mm a');
+    } catch (e) {
+      console.error("Time conversion error:", e);
+      return timeStr;
+    }
+  };
 
   // Get industry-specific labels
   const rawLabels = bookingConfig?.labels;
@@ -160,7 +187,7 @@ export default function AgentTasksPage() {
 
       const { data: aiData } = await supabase
         .from("business_info")
-        .select("id, ai_name, booking_config")
+        .select("id, ai_name, booking_config, timezone")
         .eq("user_id", user?.id);
 
       if (!aiData || aiData.length === 0) return;
@@ -185,6 +212,16 @@ export default function AgentTasksPage() {
       const config = selectedAi?.booking_config;
       setBookingConfig(config);
       setServices(config?.services || []);
+
+      // Determine Business Timezone preference: GCal > Business Settings > Browser
+      const { data: gcalData } = await supabase
+        .from("google_calendar_integrations")
+        .select("timezone")
+        .eq("ai_id", aiId)
+        .maybeSingle();
+
+      const preferredTz = gcalData?.timezone || selectedAi?.timezone || getBrowserTimezone();
+      setBusinessTimezone(preferredTz);
 
       const { data: bookingsData } = await supabase
         .from("bookings")
@@ -655,7 +692,12 @@ export default function AgentTasksPage() {
                       <div>
                         <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">Time</p>
                         <p className="font-semibold text-gray-900 dark:text-white">
-                          {selectedBooking.time || "Not specified"}
+                          {formatBookingTime(selectedBooking.date, selectedBooking.time, selectedBooking.customer_timezone)}
+                          {selectedBooking.customer_timezone && selectedBooking.customer_timezone !== businessTimezone && (
+                            <span className="text-xs font-normal text-gray-500 ml-1">
+                              ({selectedBooking.time} {selectedBooking.customer_timezone.split('/')[1]?.replace('_', ' ') || 'Local'})
+                            </span>
+                          )}
                         </p>
                       </div>
                       <div>
@@ -940,7 +982,9 @@ function TaskCard({
                   {booking.time && (
                     <div className="flex items-center gap-1.5 px-3 py-1.5 bg-purple-50 dark:bg-purple-900/20 rounded-lg text-purple-700 dark:text-purple-400">
                       <Clock className="w-3.5 h-3.5" />
-                      <span className="font-medium">{booking.time}</span>
+                      <span className="font-medium">
+                        {formatBookingTime(booking.date, booking.time, booking.customer_timezone)}
+                      </span>
                     </div>
                   )}
                 </div>

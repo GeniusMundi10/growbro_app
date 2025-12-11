@@ -100,6 +100,7 @@ export type BusinessInfo = {
   calendar_link: string
   phone_number: string
   agent_type: string
+  timezone?: string // Business owner's timezone (IANA format, e.g., 'America/New_York')
   // Branding settings
   heading_title_color?: string
   heading_background_color?: string

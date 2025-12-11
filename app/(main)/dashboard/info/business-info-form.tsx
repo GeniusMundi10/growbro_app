@@ -11,13 +11,14 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
-import { AlertCircle, Check, RefreshCw, Info, Building2, Phone, Bot, ArrowRight, Sparkles, MessageSquare, User } from "lucide-react"
+import { AlertCircle, Check, RefreshCw, Info, Building2, Phone, Bot, ArrowRight, Sparkles, MessageSquare, User, Globe } from "lucide-react"
 import { getBusinessInfo, createBusinessInfo, updateBusinessInfo, countUserAIs, getPlanAILimit } from "@/lib/supabase"
 import { triggerVectorstoreCreation } from "@/lib/vectorstore"
 import type { BusinessInfo } from "@/lib/supabase"
 import { useRouter } from "next/navigation"
 import { useUser } from "@/context/UserContext"
 import { cn } from "@/lib/utils"
+import { COMMON_TIMEZONES, getBrowserTimezone, findMatchingTimezone } from "@/lib/timezones"
 
 const formSections = {
   "ai": { label: "AI Identity", icon: Bot },
@@ -51,6 +52,7 @@ export default function BusinessInfoForm({ aiId, initialData, mode, userId, onSa
     agent_type: "information-education",
     vectorstore_ready: false,
     session_cookie: "",
+    timezone: getBrowserTimezone(), // Default to browser timezone
   })
   const [initialWebsite, setInitialWebsite] = useState<string>("");
   const [isRetraining, setIsRetraining] = useState(false)
@@ -154,6 +156,11 @@ export default function BusinessInfoForm({ aiId, initialData, mode, userId, onSa
 
   const handleSelectChange = (value: string) => {
     setBusinessInfo((prev) => ({ ...prev, agent_type: value }));
+    queueSave();
+  }
+
+  const handleTimezoneChange = (value: string) => {
+    setBusinessInfo((prev) => ({ ...prev, timezone: value }));
     queueSave();
   }
 
@@ -542,6 +549,29 @@ export default function BusinessInfoForm({ aiId, initialData, mode, userId, onSa
                             className="h-11 border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/20 bg-white/50"
                           />
                           <p className="text-xs text-slate-500">The AI will use this link to schedule appointments for you.</p>
+                        </div>
+
+                        <div className="col-span-1 md:col-span-2 space-y-3">
+                          <div className="flex items-center gap-2">
+                            <Globe className="h-4 w-4 text-slate-400" />
+                            <Label htmlFor="timezone" className="text-slate-700 font-medium">Business Timezone</Label>
+                          </div>
+                          <Select
+                            value={businessInfo.timezone || getBrowserTimezone()}
+                            onValueChange={handleTimezoneChange}
+                          >
+                            <SelectTrigger className="h-11 border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/20 bg-white/50">
+                              <SelectValue placeholder="Select your timezone" />
+                            </SelectTrigger>
+                            <SelectContent className="max-h-[300px]">
+                              {COMMON_TIMEZONES.map((tz) => (
+                                <SelectItem key={tz.value} value={tz.value}>
+                                  {tz.label}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <p className="text-xs text-slate-500">Used for displaying booking times in your local timezone.</p>
                         </div>
                       </div>
                     </div>
