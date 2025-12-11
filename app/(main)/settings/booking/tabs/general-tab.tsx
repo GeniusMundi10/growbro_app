@@ -48,10 +48,10 @@ export function GeneralTab({ bookingConfig, setBookingConfig, setTemplateSelecto
     return (
         <div className="space-y-8">
             {/* Hero Section */}
-            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-emerald-900 via-emerald-800 to-green-900 p-8 text-white shadow-xl">
+            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-green-600 via-green-500 to-emerald-600 p-8 text-white shadow-xl">
                 {/* Background Pattern */}
-                <div className="absolute top-0 right-0 -mr-20 -mt-20 h-64 w-64 rounded-full bg-emerald-500/20 blur-3xl" />
-                <div className="absolute bottom-0 left-0 -ml-20 -mb-20 h-64 w-64 rounded-full bg-green-500/20 blur-3xl" />
+                <div className="absolute top-0 right-0 -mr-20 -mt-20 h-64 w-64 rounded-full bg-white/10 blur-3xl" />
+                <div className="absolute bottom-0 left-0 -ml-20 -mb-20 h-64 w-64 rounded-full bg-green-400/20 blur-3xl" />
 
                 <div className="relative z-10 flex flex-col md:flex-row gap-8 items-start md:items-center justify-between">
                     <div className="space-y-4 max-w-xl">

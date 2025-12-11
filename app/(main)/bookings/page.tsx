@@ -183,7 +183,7 @@ export default function AgentTasksPage() {
   const fetchBookings = async (aiIdOverride?: string) => {
     try {
       setLoading(true);
-      const supabase = createClientComponentClient();
+      const { supabase } = await import("@/lib/supabase");
 
       const { data: aiData } = await supabase
         .from("business_info")
