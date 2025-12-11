@@ -378,7 +378,7 @@ export default function AgentTasksPage() {
 
             <div className="relative z-10">
               {/* AI Selector in Hero */}
-              {aiList.length > 1 && (
+              {aiList.length > 0 && (
                 <div className="mb-6">
                   <label className="text-sm text-white/70 block mb-2">Viewing tasks for:</label>
                   <Select
@@ -604,6 +604,7 @@ export default function AgentTasksPage() {
                       getServiceName={getServiceName}
                       updateBookingStatus={updateBookingStatus}
                       onViewDetails={() => setSelectedBooking(booking)}
+                      formatBookingTime={formatBookingTime}
                     />
                   ))}
                 </div>
@@ -629,6 +630,7 @@ export default function AgentTasksPage() {
                       getServiceName={getServiceName}
                       updateBookingStatus={updateBookingStatus}
                       onViewDetails={() => setSelectedBooking(booking)}
+                      formatBookingTime={formatBookingTime}
                     />
                   ))}
                 </div>
@@ -903,13 +905,15 @@ function TaskCard({
   index,
   getServiceName,
   updateBookingStatus,
-  onViewDetails
+  onViewDetails,
+  formatBookingTime
 }: {
   booking: Booking;
   index: number;
   getServiceName: (key: string) => string;
   updateBookingStatus: (id: string, status: string) => void;
   onViewDetails: () => void;
+  formatBookingTime: (date?: string, time?: string, tz?: string) => string;
 }) {
   const statusConfig = STATUS_CONFIG[booking.status] || STATUS_CONFIG.pending;
   const StatusIcon = statusConfig.icon;
