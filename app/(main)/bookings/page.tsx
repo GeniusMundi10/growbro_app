@@ -181,21 +181,36 @@ export default function AgentTasksPage() {
   }, [user?.id]);
 
   const fetchBookings = async (aiIdOverride?: string) => {
+    console.log("fetchBookings started. User ID:", user?.id);
     try {
       setLoading(true);
       const { supabase } = await import("@/lib/supabase");
 
-      const { data: aiData } = await supabase
+      console.log("Supabase client imported");
+
+      const { data: aiData, error: aiError } = await supabase
         .from("business_info")
         .select("id, ai_name, booking_config, timezone")
         .eq("user_id", user?.id);
 
-      if (!aiData || aiData.length === 0) return;
+      if (aiError) {
+        console.error("Error fetching AI data:", aiError);
+      }
+
+      console.log("AI Data fetched:", aiData);
+      console.log("AI Data length:", aiData?.length);
+
+      if (!aiData || aiData.length === 0) {
+        console.log("No AI data found, returning.");
+        return;
+      }
 
       setAiList(aiData);
+      console.log("aiList state set with", aiData.length, "items");
 
       const defaultAiId = aiData[0]?.id;
       const aiId = aiIdOverride || selectedAiId || defaultAiId;
+      console.log("Selected AI ID:", aiId);
 
       if (!aiId) {
         setSelectedAiId(null);
@@ -223,15 +238,20 @@ export default function AgentTasksPage() {
       const preferredTz = gcalData?.timezone || selectedAi?.timezone || getBrowserTimezone();
       setBusinessTimezone(preferredTz);
 
-      const { data: bookingsData } = await supabase
+      const { data: bookingsData, error: bookingsError } = await supabase
         .from("bookings")
         .select("*")
         .eq("ai_id", aiId)
         .order("created_at", { ascending: false });
 
+      if (bookingsError) {
+        console.error("Error fetching bookings:", bookingsError);
+      }
+
+      console.log("Bookings fetched:", bookingsData?.length);
       setBookings(bookingsData || []);
     } catch (error) {
-      console.error("Error fetching bookings:", error);
+      console.error("Error in fetchBookings:", error);
     } finally {
       setLoading(false);
     }
