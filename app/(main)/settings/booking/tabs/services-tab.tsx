@@ -33,6 +33,7 @@ const generateServiceKey = (value: string) => {
 
 export function ServicesTab({ bookingConfig, setBookingConfig }: ServicesTabProps) {
     const [isCreateServiceOpen, setIsCreateServiceOpen] = useState(false);
+    const [editingServiceKey, setEditingServiceKey] = useState<string | null>(null);
     const [newService, setNewService] = useState({
         name: "",
         description: "",
@@ -97,29 +98,70 @@ export function ServicesTab({ bookingConfig, setBookingConfig }: ServicesTabProp
         }
 
         setBookingConfig((prev) => {
-            const existing = new Set(prev.services.map((item) => item.key));
-            let key = generateServiceKey(trimmed);
-            while (existing.has(key)) {
-                key = generateServiceKey(`${trimmed}_${Math.random().toString(36).slice(2, 4)}`);
+            if (editingServiceKey) {
+                // UPDATE EXISTING SERVICE
+                return {
+                    ...prev,
+                    services: prev.services.map((svc) => {
+                        if (svc.key === editingServiceKey) {
+                            return {
+                                ...svc,
+                                name: trimmed,
+                                booking_type: newService.booking_type,
+                                workflow_type: newService.booking_type,
+                                description: newService.description.trim(),
+                                active: newService.active,
+                                channels: Array.from(new Set(newService.channels)),
+                                duration_minutes: typeof newService.duration_minutes === "number" ? newService.duration_minutes : undefined,
+                            };
+                        }
+                        return svc;
+                    }),
+                };
+            } else {
+                // CREATE NEW SERVICE
+                const existing = new Set(prev.services.map((item) => item.key));
+                let key = generateServiceKey(trimmed);
+                while (existing.has(key)) {
+                    key = generateServiceKey(`${trimmed}_${Math.random().toString(36).slice(2, 4)}`);
+                }
+
+                const service: BookingService = {
+                    key,
+                    name: trimmed,
+                    booking_type: newService.booking_type,
+                    workflow_type: newService.booking_type,
+                    description: newService.description.trim(),
+                    active: newService.active,
+                    channels: Array.from(new Set(newService.channels)),
+                    duration_minutes: typeof newService.duration_minutes === "number" ? newService.duration_minutes : undefined,
+                };
+
+                return {
+                    ...prev,
+                    services: [...prev.services, service],
+                };
             }
-
-            const service: BookingService = {
-                key,
-                name: trimmed,
-                booking_type: newService.booking_type,
-                workflow_type: newService.booking_type,
-                description: newService.description.trim(),
-                active: newService.active,
-                channels: Array.from(new Set(newService.channels)),
-                duration_minutes: typeof newService.duration_minutes === "number" ? newService.duration_minutes : undefined,
-            };
-
-            return {
-                ...prev,
-                services: [...prev.services, service],
-            };
         });
 
+        resetForm();
+    };
+
+    const handleEditService = (service: BookingService) => {
+        setEditingServiceKey(service.key);
+        setNewService({
+            name: service.name,
+            description: service.description || "",
+            booking_type: service.booking_type || "appointment",
+            workflow_type: service.workflow_type || "appointment",
+            channels: service.channels || ["web"],
+            duration_minutes: service.duration_minutes || 30,
+            active: service.active,
+        });
+        setIsCreateServiceOpen(true);
+    };
+
+    const resetForm = () => {
         setNewService({
             name: "",
             description: "",
@@ -129,6 +171,7 @@ export function ServicesTab({ bookingConfig, setBookingConfig }: ServicesTabProp
             duration_minutes: 30,
             active: true,
         });
+        setEditingServiceKey(null);
         setIsCreateServiceOpen(false);
     };
 
@@ -167,18 +210,21 @@ export function ServicesTab({ bookingConfig, setBookingConfig }: ServicesTabProp
                         Build the catalog of services your AI agent can perform for customers.
                     </p>
                 </div>
-                <Dialog open={isCreateServiceOpen} onOpenChange={setIsCreateServiceOpen}>
+                <Dialog open={isCreateServiceOpen} onOpenChange={(open) => {
+                    if (!open) resetForm();
+                    setIsCreateServiceOpen(open);
+                }}>
                     <DialogTrigger asChild>
-                        <Button size="lg" className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 shadow-md text-white border-0 font-medium">
+                        <Button size="lg" className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 shadow-md text-white border-0 font-medium" onClick={() => { setEditingServiceKey(null); }}>
                             <Plus className="h-5 w-5 mr-2" />
                             Create New Service
                         </Button>
                     </DialogTrigger>
                     <DialogContent className="sm:max-w-[900px]">
                         <DialogHeader>
-                            <DialogTitle className="text-2xl font-bold">Create New Service</DialogTitle>
+                            <DialogTitle className="text-2xl font-bold">{editingServiceKey ? "Edit Service" : "Create New Service"}</DialogTitle>
                             <DialogDescription className="text-base">
-                                What kind of service would you like your agent to handle?
+                                {editingServiceKey ? "Modify the details of this service." : "What kind of service would you like your agent to handle?"}
                             </DialogDescription>
                         </DialogHeader>
                         <div className="space-y-8 py-6">
@@ -280,8 +326,10 @@ export function ServicesTab({ bookingConfig, setBookingConfig }: ServicesTabProp
 
                         </div>
                         <DialogFooter className="py-4 border-t border-gray-100">
-                            <Button variant="outline" size="lg" onClick={() => setIsCreateServiceOpen(false)}>Cancel</Button>
-                            <Button onClick={handleAddService} size="lg" className="bg-indigo-600 hover:bg-indigo-700 text-white px-8">Create Service</Button>
+                            <Button variant="outline" size="lg" onClick={resetForm}>Cancel</Button>
+                            <Button onClick={handleAddService} size="lg" className="bg-indigo-600 hover:bg-indigo-700 text-white px-8">
+                                {editingServiceKey ? "Save Changes" : "Create Service"}
+                            </Button>
                         </DialogFooter>
                     </DialogContent>
                 </Dialog>
@@ -412,6 +460,14 @@ export function ServicesTab({ bookingConfig, setBookingConfig }: ServicesTabProp
                                                 >
                                                     <Trash2 className="h-4 w-4 mr-2" />
                                                     Remove
+                                                </Button>
+
+                                                <Button
+                                                    variant="outline"
+                                                    className="w-full md:w-auto border-indigo-200 text-indigo-700 hover:bg-indigo-50"
+                                                    onClick={() => handleEditService(service)}
+                                                >
+                                                    Edit Details
                                                 </Button>
                                             </div>
                                         </div>
