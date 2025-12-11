@@ -184,7 +184,7 @@ export default function AgentTasksPage() {
     console.log("fetchBookings started. User ID:", user?.id);
     try {
       setLoading(true);
-      const { supabase } = await import("@/lib/supabase");
+      const supabase = createClientComponentClient();
 
       console.log("Supabase client imported");
 
