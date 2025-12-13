@@ -813,14 +813,62 @@ export default function AgentTasksPage() {
                       <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden divide-y divide-gray-100 dark:divide-gray-700">
                         {Object.entries(selectedBooking.metadata)
                           .filter(([_, value]) => value !== null && value !== undefined && value !== "")
-                          .map(([key, value]) => (
-                            <div key={key} className="p-4">
-                              <p className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-1.5">
-                                {key.replace(/_/g, " ")}
-                              </p>
-                              <p className="text-gray-900 dark:text-white font-medium">{String(value)}</p>
-                            </div>
-                          ))}
+                          .map(([key, value]) => {
+                            const stringValue = String(value);
+                            const isUrl = stringValue.startsWith('http');
+                            const isImage = isUrl && (
+                              stringValue.match(/\.(jpeg|jpg|png|gif|webp)$/i) ||
+                              key.toLowerCase().includes('image') ||
+                              key.toLowerCase().includes('photo') ||
+                              key.toLowerCase().includes('proof') ||
+                              key.toLowerCase().includes('prescription')
+                            );
+
+                            return (
+                              <div key={key} className="p-4">
+                                <p className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-1.5">
+                                  {key.replace(/_/g, " ")}
+                                </p>
+                                {isImage ? (
+                                  <div className="mt-1">
+                                    <a
+                                      href={stringValue}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="block relative group overflow-hidden rounded-lg border border-gray-200 dark:border-gray-700 max-w-sm"
+                                    >
+                                      <img
+                                        src={stringValue}
+                                        alt={key}
+                                        className="w-full h-auto max-h-60 object-cover transition-transform group-hover:scale-105"
+                                        onError={(e) => {
+                                          // Fallback to text if image fails to load
+                                          (e.target as HTMLImageElement).style.display = 'none';
+                                          (e.target as HTMLImageElement).parentElement!.innerText = stringValue;
+                                        }}
+                                      />
+                                      <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                        <span className="text-white text-xs font-medium px-3 py-1.5 bg-black/50 rounded-full backdrop-blur-sm">
+                                          Click to View
+                                        </span>
+                                      </div>
+                                    </a>
+                                  </div>
+                                ) : isUrl ? (
+                                  <a
+                                    href={stringValue}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-blue-600 dark:text-blue-400 font-medium hover:underline break-all"
+                                  >
+                                    {stringValue}
+                                  </a>
+                                ) : (
+                                  <p className="text-gray-900 dark:text-white font-medium whitespace-pre-wrap">{stringValue}</p>
+                                )}
+                              </div>
+                            );
+                          })}
                       </div>
                     </div>
                   )}
