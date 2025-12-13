@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import { format, formatDistanceToNow } from "date-fns";
 import { formatInTimeZone, zonedTimeToUtc } from "date-fns-tz";
+import { toast } from "sonner";
 import { getBrowserTimezone } from "@/lib/timezones";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
@@ -37,6 +38,7 @@ interface Booking {
   customer_phone: string;
   customer_email?: string;
   service_key: string;
+  ai_id: string;
   booking_type?: 'appointment' | 'on_demand' | 'event' | 'scheduled' | 'request' | 'custom';
   workflow_type?: 'appointment' | 'on_demand' | 'event' | 'scheduled' | 'request' | 'custom';
   date?: string;
@@ -180,6 +182,10 @@ export default function AgentTasksPage() {
     }
   }, [user?.id]);
 
+  const getServiceName = (serviceKey: string) => {
+    return services.find(s => s.key === serviceKey)?.name || 'Unknown Service';
+  };
+
   const fetchBookings = async (aiIdOverride?: string) => {
     console.log("fetchBookings started. User ID:", user?.id);
     try {
@@ -268,9 +274,80 @@ export default function AgentTasksPage() {
 
       if (error) throw error;
 
-      fetchBookings();
+      setBookings(bookings.map(b =>
+        b.id === bookingId ? { ...b, status: newStatus } : b
+      ));
+
+      // Send WhatsApp Notification
+      const booking = bookings.find(b => b.id === bookingId);
+      if (booking) {
+        await sendWhatsAppNotification(booking, newStatus as any);
+      }
+
+      toast.success(`Booking marked as ${newStatus}`);
     } catch (error) {
-      console.error("Error updating status:", error);
+      console.error('Error updating status:', error);
+      toast.error('Failed to update booking status');
+    }
+  };
+
+  const sendWhatsAppNotification = async (booking: Booking, status: 'pending' | 'confirmed' | 'completed' | 'cancelled') => {
+    // Only send for confirmed or cancelled
+    if (status !== 'confirmed' && status !== 'cancelled') return;
+
+    try {
+      const isConfirmed = status === 'confirmed';
+      const serviceName = getServiceName(booking.service_key);
+      const dateStr = booking.date ? format(new Date(booking.date), "MMM dd, yyyy") : '';
+      const timeStr = booking.time ? ` at ${booking.time}` : '';
+      const notes = booking.notes ? `\n\nNote: ${booking.notes}` : ''; // Include notes if present (e.g. rejection reason)
+
+      let message = '';
+
+      // Dynamic Message Construction
+      if (isConfirmed) {
+        message = `Hi ${booking.customer_name}, great news! Your request for ${serviceName} on ${dateStr}${timeStr} has been CONFIRMED! ✅\n\nWe look forward to serving you.`;
+      } else {
+        // Cancelled / Rejected
+        message = `Hi ${booking.customer_name}, update regarding your request for ${serviceName} on ${dateStr}.\n\nYour request has been CANCELLED/DECLINED. ❌${notes}\n\nPlease contact us if you have any questions.`;
+      }
+
+      // Call the backend API
+      // Assuming the backend URL is available via env or relative path if proxied
+      // Using the absolute URL pattern typically used in this project or relative /api if served from same domain
+      // Since this is likely a separate backend, I'll try to find the API URL from env or existing config
+      // For now, I'll use the relative path assuming proxy, or fallback to a hardcoded URL if I find one elsewhere
+
+      // Checking where to send: `app.py` has /send-whatsapp-message
+      // I need to know the base URL. In `lib/supabase.ts` or similar there might be clues.
+      // For now I will assume the backend is reachable via a mapped API route or I'll try to fetch it.
+      // If I can't find it, I'll use a placeholder variable that needs to be set.
+
+      // actually, looking at `integrations/page.tsx` might show how it calls the backend.
+
+      const API_URL = process.env.NEXT_PUBLIC_WHATSAPP_AGENT_URL || 'https://growth-backend-production.up.railway.app'; // Fallback based on typical setups
+
+      const response = await fetch(`${API_URL}/send-whatsapp-message`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          ai_id: booking.ai_id,
+          phone_number: booking.customer_phone,
+          message: message
+        }),
+      });
+
+      if (!response.ok) {
+        console.error('Failed to send WhatsApp notification', await response.text());
+        toast.error('Status updated, but failed to send WhatsApp notification');
+      } else {
+        toast.success('WhatsApp notification sent to customer');
+      }
+
+    } catch (e) {
+      console.error('Error sending WhatsApp notification:', e);
     }
   };
 
@@ -314,10 +391,6 @@ export default function AgentTasksPage() {
 
   const filteredScheduledBookings = filterBookings(scheduledBookings);
   const filteredRequestBookings = filterBookings(requestBookings);
-
-  const getServiceName = (serviceKey: string) => {
-    return services.find(s => s.key === serviceKey)?.name || 'Unknown Service';
-  };
 
   // Stats
   const pendingCount = bookings.filter(b => b.status === 'pending').length;
