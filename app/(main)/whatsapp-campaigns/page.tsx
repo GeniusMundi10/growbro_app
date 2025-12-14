@@ -1589,121 +1589,138 @@ export default function WhatsAppCampaignsPage() {
 
             {selectedCampaign ? (
               <div className="space-y-8">
-                {/* 1. Key Metrics Cards */}
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                  <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
-                    <p className="text-sm font-medium text-slate-500 mb-1">Total Audience</p>
-                    <p className="text-3xl font-bold text-slate-800">{selectedCampaign.total_recipients}</p>
-                  </div>
-                  <div className="bg-blue-50 p-4 rounded-xl border border-blue-100">
-                    <p className="text-sm font-medium text-blue-600 mb-1">Sent Successfully</p>
-                    <p className="text-3xl font-bold text-blue-700">{selectedCampaign.sent_count}</p>
-                    <p className="text-xs text-blue-500 mt-1">
-                      {Math.round((selectedCampaign.sent_count / (selectedCampaign.total_recipients || 1)) * 100)}% Success Rate
-                    </p>
-                  </div>
-                  <div className="bg-purple-50 p-4 rounded-xl border border-purple-100">
-                    <p className="text-sm font-medium text-purple-600 mb-1">Open Rate</p>
-                    <p className="text-3xl font-bold text-purple-700">
-                      {Math.round((selectedCampaign.read_count / (selectedCampaign.delivered_count || 1)) * 100)}%
-                    </p>
-                    <p className="text-xs text-purple-500 mt-1">
-                      {selectedCampaign.read_count} Read
-                    </p>
-                  </div>
-                  <div className="bg-orange-50 p-4 rounded-xl border border-orange-100">
-                    <p className="text-sm font-medium text-orange-600 mb-1">Response Rate</p>
-                    <p className="text-3xl font-bold text-orange-700">
-                      {Math.round((selectedCampaign.replied_count / (selectedCampaign.read_count || 1)) * 100)}%
-                    </p>
-                    <p className="text-xs text-orange-500 mt-1">
-                      {selectedCampaign.replied_count} Replied
-                    </p>
-                  </div>
-                </div>
+                {/* Logic Correction:
+                   The backend stores disjoint status counts (current status).
+                   To show a proper funnel, we must sum them up.
+                   - Replied implies Read implies Delivered.
+                */}
+                {(() => {
+                  const replied = selectedCampaign.replied_count || 0;
+                  const read = (selectedCampaign.read_count || 0) + replied;
+                  const delivered = (selectedCampaign.delivered_count || 0) + read;
+                  const sent = selectedCampaign.sent_count || 0;
+                  const total = selectedCampaign.total_recipients || 1;
 
-                {/* 2. Visual Funnel Analysis */}
-                <div className="bg-white rounded-xl border shadow-sm p-6">
-                  <h3 className="text-lg font-semibold text-slate-800 mb-6 flex items-center gap-2">
-                    <TrendingUp className="h-5 w-5 text-emerald-500" />
-                    Conversion Funnel
-                  </h3>
+                  return (
+                    <>
+                      {/* 1. Key Metrics Cards */}
+                      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
+                          <p className="text-sm font-medium text-slate-500 mb-1">Total Audience</p>
+                          <p className="text-3xl font-bold text-slate-800">{selectedCampaign.total_recipients}</p>
+                        </div>
+                        <div className="bg-blue-50 p-4 rounded-xl border border-blue-100">
+                          <p className="text-sm font-medium text-blue-600 mb-1">Sent Successfully</p>
+                          <p className="text-3xl font-bold text-blue-700">{sent}</p>
+                          <p className="text-xs text-blue-500 mt-1">
+                            {Math.round((sent / total) * 100)}% Success Rate
+                          </p>
+                        </div>
+                        <div className="bg-purple-50 p-4 rounded-xl border border-purple-100">
+                          <p className="text-sm font-medium text-purple-600 mb-1">Open Rate</p>
+                          <p className="text-3xl font-bold text-purple-700">
+                            {Math.round((read / (delivered || 1)) * 100)}%
+                          </p>
+                          <p className="text-xs text-purple-500 mt-1">
+                            {read} Read
+                          </p>
+                        </div>
+                        <div className="bg-orange-50 p-4 rounded-xl border border-orange-100">
+                          <p className="text-sm font-medium text-orange-600 mb-1">Response Rate</p>
+                          <p className="text-3xl font-bold text-orange-700">
+                            {Math.round((replied / (read || 1)) * 100)}%
+                          </p>
+                          <p className="text-xs text-orange-500 mt-1">
+                            {replied} Replied
+                          </p>
+                        </div>
+                      </div>
 
-                  <div className="space-y-6">
-                    {/* Sent Stage */}
-                    <div className="relative">
-                      <div className="flex justify-between text-sm mb-2">
-                        <span className="font-medium text-blue-700">Sent</span>
-                        <span className="font-bold text-slate-700">{selectedCampaign.sent_count}</span>
-                      </div>
-                      <div className="h-4 bg-slate-100 rounded-full overflow-hidden">
-                        <motion.div
-                          initial={{ width: 0 }}
-                          animate={{ width: "100%" }}
-                          transition={{ duration: 1 }}
-                          className="h-full bg-blue-500 rounded-full"
-                        />
-                      </div>
-                    </div>
+                      {/* 2. Visual Funnel Analysis */}
+                      <div className="bg-white rounded-xl border shadow-sm p-6">
+                        <h3 className="text-lg font-semibold text-slate-800 mb-6 flex items-center gap-2">
+                          <TrendingUp className="h-5 w-5 text-emerald-500" />
+                          Conversion Funnel
+                        </h3>
 
-                    {/* Delivered Stage */}
-                    <div className="relative">
-                      <div className="flex justify-between text-sm mb-2">
-                        <span className="font-medium text-emerald-700">Delivered</span>
-                        <span className="font-bold text-slate-700">{selectedCampaign.delivered_count}</span>
-                      </div>
-                      <div className="h-4 bg-slate-100 rounded-full overflow-hidden">
-                        <motion.div
-                          initial={{ width: 0 }}
-                          animate={{ width: `${(selectedCampaign.delivered_count / (selectedCampaign.sent_count || 1)) * 100}%` }}
-                          transition={{ duration: 1, delay: 0.2 }}
-                          className="h-full bg-emerald-500 rounded-full"
-                        />
-                      </div>
-                      <div className="absolute right-0 -top-6 text-xs text-slate-400">
-                        {Math.round((selectedCampaign.delivered_count / (selectedCampaign.sent_count || 1)) * 100)}% Delivery
-                      </div>
-                    </div>
+                        <div className="space-y-6">
+                          {/* Sent Stage */}
+                          <div className="relative">
+                            <div className="flex justify-between text-sm mb-2">
+                              <span className="font-medium text-blue-700">Sent</span>
+                              <span className="font-bold text-slate-700">{sent}</span>
+                            </div>
+                            <div className="h-4 bg-slate-100 rounded-full overflow-hidden">
+                              <motion.div
+                                initial={{ width: 0 }}
+                                animate={{ width: "100%" }}
+                                transition={{ duration: 1 }}
+                                className="h-full bg-blue-500 rounded-full"
+                              />
+                            </div>
+                          </div>
 
-                    {/* Read Stage */}
-                    <div className="relative">
-                      <div className="flex justify-between text-sm mb-2">
-                        <span className="font-medium text-purple-700">Read</span>
-                        <span className="font-bold text-slate-700">{selectedCampaign.read_count}</span>
-                      </div>
-                      <div className="h-4 bg-slate-100 rounded-full overflow-hidden">
-                        <motion.div
-                          initial={{ width: 0 }}
-                          animate={{ width: `${(selectedCampaign.read_count / (selectedCampaign.sent_count || 1)) * 100}%` }}
-                          transition={{ duration: 1, delay: 0.4 }}
-                          className="h-full bg-purple-500 rounded-full"
-                        />
-                      </div>
-                      <div className="absolute right-0 -top-6 text-xs text-slate-400">
-                        {Math.round((selectedCampaign.read_count / (selectedCampaign.sent_count || 1)) * 100)}% of Sent
-                      </div>
-                    </div>
+                          {/* Delivered Stage (Cumulative) */}
+                          <div className="relative">
+                            <div className="flex justify-between text-sm mb-2">
+                              <span className="font-medium text-emerald-700">Delivered</span>
+                              <span className="font-bold text-slate-700">{delivered}</span>
+                            </div>
+                            <div className="h-4 bg-slate-100 rounded-full overflow-hidden">
+                              <motion.div
+                                initial={{ width: 0 }}
+                                animate={{ width: `${(delivered / (sent || 1)) * 100}%` }}
+                                transition={{ duration: 1, delay: 0.2 }}
+                                className="h-full bg-emerald-500 rounded-full"
+                              />
+                            </div>
+                            <div className="absolute right-0 -top-6 text-xs text-slate-400">
+                              {Math.round((delivered / (sent || 1)) * 100)}% Delivery
+                            </div>
+                          </div>
 
-                    {/* Replied Stage */}
-                    <div className="relative">
-                      <div className="flex justify-between text-sm mb-2">
-                        <span className="font-medium text-orange-700">Replied</span>
-                        <span className="font-bold text-slate-700">{selectedCampaign.replied_count}</span>
+                          {/* Read Stage (Cumulative) */}
+                          <div className="relative">
+                            <div className="flex justify-between text-sm mb-2">
+                              <span className="font-medium text-purple-700">Read</span>
+                              <span className="font-bold text-slate-700">{read}</span>
+                            </div>
+                            <div className="h-4 bg-slate-100 rounded-full overflow-hidden">
+                              <motion.div
+                                initial={{ width: 0 }}
+                                animate={{ width: `${(read / (sent || 1)) * 100}%` }}
+                                transition={{ duration: 1, delay: 0.4 }}
+                                className="h-full bg-purple-500 rounded-full"
+                              />
+                            </div>
+                            <div className="absolute right-0 -top-6 text-xs text-slate-400">
+                              {Math.round((read / (sent || 1)) * 100)}% of Sent
+                            </div>
+                          </div>
+
+                          {/* Replied Stage (Base) */}
+                          <div className="relative">
+                            <div className="flex justify-between text-sm mb-2">
+                              <span className="font-medium text-orange-700">Replied</span>
+                              <span className="font-bold text-slate-700">{replied}</span>
+                            </div>
+                            <div className="h-4 bg-slate-100 rounded-full overflow-hidden">
+                              <motion.div
+                                initial={{ width: 0 }}
+                                animate={{ width: `${(replied / (sent || 1)) * 100}%` }}
+                                transition={{ duration: 1, delay: 0.6 }}
+                                className="h-full bg-orange-500 rounded-full"
+                              />
+                            </div>
+                            <div className="absolute right-0 -top-6 text-xs text-slate-400">
+                              {Math.round((replied / (sent || 1)) * 100)}% of Sent
+                            </div>
+                          </div>
+                        </div>
                       </div>
-                      <div className="h-4 bg-slate-100 rounded-full overflow-hidden">
-                        <motion.div
-                          initial={{ width: 0 }}
-                          animate={{ width: `${(selectedCampaign.replied_count / (selectedCampaign.sent_count || 1)) * 100}%` }}
-                          transition={{ duration: 1, delay: 0.6 }}
-                          className="h-full bg-orange-500 rounded-full"
-                        />
-                      </div>
-                      <div className="absolute right-0 -top-6 text-xs text-slate-400">
-                        {Math.round((selectedCampaign.replied_count / (selectedCampaign.sent_count || 1)) * 100)}% of Sent
-                      </div>
-                    </div>
-                  </div>
-                </div>
+                    </>
+                  );
+                })()}
 
                 {/* 3. Campaign Configuration Details */}
                 <div className="bg-slate-50 rounded-xl p-6 border border-slate-100">
