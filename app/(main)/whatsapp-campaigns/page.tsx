@@ -705,13 +705,17 @@ export default function WhatsAppCampaignsPage() {
     total_replied: acc.total_replied + c.replied_count,
   }), { total_sent: 0, total_delivered: 0, total_read: 0, total_replied: 0 });
 
-  // Helper helper to ensure consistent "Waterfall" stats across List and Detail views
+  // Helper to ensure consistent stats across List and Detail views
   const getCampaignStats = (c: Campaign) => {
     const replied = c.replied_count || 0;
-    // Waterfall logic: Read >= Read_Count and Read >= Replied
+    // Waterfall logic: Read count must be at least the replied count (implied read)
+    // This handles cases where users have read receipts turned off.
     const read = Math.max(c.read_count || 0, replied);
-    // Waterfall logic: Delivered >= Read
+
+    // Waterfall logic: Delivered count must be at least the read count (implied delivery)
+    // This handles cases where the delivery webhook was missed but read webhook arrived.
     const delivered = Math.max(c.delivered_count || 0, read);
+
     const sent = c.sent_count || 0;
     const total = c.total_recipients || 1;
 
