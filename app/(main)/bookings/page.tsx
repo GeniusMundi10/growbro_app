@@ -890,7 +890,7 @@ export default function AgentTasksPage() {
                             const stringValue = String(value);
                             const isUrl = stringValue.startsWith('http');
                             const isImage = isUrl && (
-                              stringValue.match(/\.(jpeg|jpg|png|gif|webp)$/i) ||
+                              stringValue.match(/\.(jpeg|jpg|png|gif|webp)(\?.*)?$/i) ||
                               key.toLowerCase().includes('image') ||
                               key.toLowerCase().includes('photo') ||
                               key.toLowerCase().includes('proof') ||

@@ -506,8 +506,8 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
               variant="default"
               size="sm"
               className={`rounded-lg shadow-sm text-xs sm:text-sm transition-all ${interventionEnabled
-                  ? "bg-orange-600 hover:bg-orange-700 text-white ring-2 ring-orange-300"
-                  : "bg-blue-600 hover:bg-blue-700 text-white"
+                ? "bg-orange-600 hover:bg-orange-700 text-white ring-2 ring-orange-300"
+                : "bg-blue-600 hover:bg-blue-700 text-white"
                 }`}
               onClick={toggleIntervention}
               disabled={togglingIntervention}
@@ -599,13 +599,13 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
                     {/* Message Bubble */}
                     <div className={`flex ${isCustomer ? "justify-start" : "justify-end"} group mb-1`}>
                       <div className={`relative max-w-[65%] px-2 py-1.5 shadow-sm ${isAssistant
-                          ? "bg-[#d9fdd3] dark:bg-primary/20 rounded-[7.5px]"
-                          : "bg-card dark:bg-card rounded-[7.5px]"
+                        ? "bg-[#d9fdd3] dark:bg-primary/20 rounded-[7.5px]"
+                        : "bg-card dark:bg-card rounded-[7.5px]"
                         }`} style={{
                           fontFamily: 'Segoe UI, Helvetica Neue, Helvetica, Lucida Grande, Arial, Ubuntu, Cantarell, Fira Sans, sans-serif'
                         }}>
                         {/* Media content */}
-                        {metadata?.media && metadata.media.type === "IMAGE" && metadata.media.url && (
+                        {metadata?.media && (metadata.media.type === "IMAGE" || metadata.media.type === "image") && metadata.media.url && (
                           <div className="mb-2 relative group">
                             <a
                               href={metadata.media.url}
@@ -668,7 +668,7 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
                             )}
                           </div>
                         )}
-                        {metadata?.media && metadata.media.type === "VIDEO" && metadata.media.url && (
+                        {metadata?.media && (metadata.media.type === "VIDEO" || metadata.media.type === "video") && metadata.media.url && (
                           <div className="mb-2 relative group">
                             <video
                               src={metadata.media.url}
@@ -715,7 +715,7 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
                             )}
                           </div>
                         )}
-                        {metadata?.media && metadata.media.type === "DOCUMENT" && metadata.media.url && (
+                        {metadata?.media && (metadata.media.type === "DOCUMENT" || metadata.media.type === "document") && metadata.media.url && (
                           <div className="mb-2">
                             <div className="p-3 bg-gray-100 rounded-lg flex items-center gap-3 hover:bg-gray-200 transition-colors">
                               <svg className="w-6 h-6 text-gray-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -926,10 +926,10 @@ function ChatListItem({ chat, isSelected, onClick, onDownload, onEmailSummary, s
   return (
     <div
       className={`w-full px-4 py-2.5 border-b border-[#e9edef] cursor-pointer transition-colors duration-150 relative ${isIntervening
-          ? "bg-orange-50/80"
-          : isSelected
-            ? "bg-[#f0f2f5]"
-            : "bg-white hover:bg-[#f5f6f6]"
+        ? "bg-orange-50/80"
+        : isSelected
+          ? "bg-[#f0f2f5]"
+          : "bg-white hover:bg-[#f5f6f6]"
         }`}
       onClick={onClick}
       style={{
@@ -940,8 +940,8 @@ function ChatListItem({ chat, isSelected, onClick, onDownload, onEmailSummary, s
         {/* Avatar */}
         <Avatar className="h-[49px] w-[49px] flex-shrink-0">
           <AvatarFallback className={`text-lg font-normal ${isIntervening
-              ? "bg-orange-100 text-orange-600"
-              : "bg-[#dfe5e7] text-[#54656f]"
+            ? "bg-orange-100 text-orange-600"
+            : "bg-[#dfe5e7] text-[#54656f]"
             }`}>
             {chat.name && chat.name !== "Anonymous" ? chat.name.charAt(0).toUpperCase() : "A"}
           </AvatarFallback>
