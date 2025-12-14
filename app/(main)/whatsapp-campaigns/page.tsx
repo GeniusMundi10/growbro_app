@@ -18,7 +18,7 @@ import { toast } from "sonner";
 import {
   Plus, Send, Search, CheckCircle2, Clock,
   Users, TrendingUp, MessageSquare, Eye, Trash2,
-  Upload, Download, Filter, AlertCircle, Tag
+  Upload, Download, Filter, AlertCircle, Tag, Bot
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { format, parseISO } from "date-fns";
@@ -704,6 +704,37 @@ export default function WhatsAppCampaignsPage() {
       />
 
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        {/* AI Selector - Always Visible */}
+        {ais.length > 0 && (
+          <div className="mb-8">
+            <Card className="bg-white/80 backdrop-blur-sm border-emerald-100 shadow-sm">
+              <CardContent className="pt-6">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+                  <div className="flex items-center gap-2 text-emerald-900 font-medium sm:min-w-[120px]">
+                    <Bot className="h-4 w-4" />
+                    <label>Viewing campaigns for:</label>
+                  </div>
+                  <Select
+                    value={selectedAi || undefined}
+                    onValueChange={(value) => setSelectedAi(value)}
+                  >
+                    <SelectTrigger className="w-full sm:w-[300px] bg-white border-emerald-200 focus:ring-emerald-100">
+                      <SelectValue placeholder="Select an AI" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {ais.map((ai) => (
+                        <SelectItem key={ai.id} value={ai.id}>
+                          {ai.ai_name || "Untitled AI"}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        )}
+
         {/* Stats */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
