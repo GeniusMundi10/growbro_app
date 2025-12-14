@@ -170,12 +170,22 @@ export default function BusinessInfoForm({ aiId, initialData, mode, userId, onSa
       return
     }
 
+    if (!businessInfo.id) {
+      toast.error("Please save the AI first before retraining")
+      return
+    }
+
     setIsRetraining(true)
     try {
-      await new Promise(resolve => setTimeout(resolve, 2000))
-      toast.success("Website retraining started")
+      const result = await triggerVectorstoreCreation(businessInfo.id, businessInfo.session_cookie);
+      if (result.success) {
+        toast.success("Website retraining started successfully")
+      } else {
+        toast.error("Retraining failed: " + (result.message || "Unknown error"))
+      }
     } catch (error) {
-      toast.success("Website retraining started")
+      console.error(error);
+      toast.error("Failed to trigger retraining")
     } finally {
       setIsRetraining(false)
     }
