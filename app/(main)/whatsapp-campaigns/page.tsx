@@ -5,6 +5,7 @@ import { useState, useEffect } from "react";
 import { useUser } from "@/context/UserContext";
 import Header from "@/components/header";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -18,7 +19,7 @@ import { toast } from "sonner";
 import {
   Plus, Send, Search, CheckCircle2, Clock,
   Users, TrendingUp, MessageSquare, Eye, Trash2,
-  Upload, Download, Filter, AlertCircle, Tag, Bot
+  Upload, Download, Filter, AlertCircle, Tag, Bot, FileText
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { format, parseISO } from "date-fns";
@@ -1564,75 +1565,186 @@ export default function WhatsAppCampaignsPage() {
             }
           }}
         >
-          <DialogContent className="max-w-xl">
-            <DialogHeader>
-              <DialogTitle>{selectedCampaign?.campaign_name || "Campaign Details"}</DialogTitle>
-              <DialogDescription>
-                {selectedCampaign?.created_at
-                  ? `Created ${format(parseISO(selectedCampaign.created_at), "MMM d, yyyy 'at' h:mm a")}`
-                  : "Detailed performance for this campaign."}
-              </DialogDescription>
+          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader className="mb-6">
+              <div className="flex items-start justify-between">
+                <div>
+                  <DialogTitle className="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-emerald-600 to-green-600">
+                    {selectedCampaign?.campaign_name || "Campaign Details"}
+                  </DialogTitle>
+                  <DialogDescription className="text-base mt-2">
+                    {selectedCampaign?.created_at
+                      ? `Launched on ${format(parseISO(selectedCampaign.created_at), "MMMM d, yyyy 'at' h:mm a")}`
+                      : "Detailed performance analytics."}
+                  </DialogDescription>
+                </div>
+                <Badge className={cn(
+                  "px-3 py-1 text-sm font-medium",
+                  selectedCampaign?.status === "COMPLETED" ? "bg-emerald-100 text-emerald-800 hover:bg-emerald-100" : "bg-blue-100 text-blue-800 hover:bg-blue-100"
+                )}>
+                  {selectedCampaign?.status}
+                </Badge>
+              </div>
             </DialogHeader>
 
             {selectedCampaign ? (
-              <div className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="rounded-lg border p-3">
-                    <p className="text-xs text-gray-500">Recipients</p>
-                    <p className="text-lg font-semibold">{selectedCampaign.total_recipients}</p>
+              <div className="space-y-8">
+                {/* 1. Key Metrics Cards */}
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
+                    <p className="text-sm font-medium text-slate-500 mb-1">Total Audience</p>
+                    <p className="text-3xl font-bold text-slate-800">{selectedCampaign.total_recipients}</p>
                   </div>
-                  <div className="rounded-lg border p-3">
-                    <p className="text-xs text-gray-500">Sent</p>
-                    <p className="text-lg font-semibold text-blue-600">{selectedCampaign.sent_count}</p>
+                  <div className="bg-blue-50 p-4 rounded-xl border border-blue-100">
+                    <p className="text-sm font-medium text-blue-600 mb-1">Sent Successfully</p>
+                    <p className="text-3xl font-bold text-blue-700">{selectedCampaign.sent_count}</p>
+                    <p className="text-xs text-blue-500 mt-1">
+                      {Math.round((selectedCampaign.sent_count / (selectedCampaign.total_recipients || 1)) * 100)}% Success Rate
+                    </p>
                   </div>
-                  <div className="rounded-lg border p-3">
-                    <p className="text-xs text-gray-500">Delivered</p>
-                    <p className="text-lg font-semibold text-emerald-600">{selectedCampaign.delivered_count}</p>
+                  <div className="bg-purple-50 p-4 rounded-xl border border-purple-100">
+                    <p className="text-sm font-medium text-purple-600 mb-1">Open Rate</p>
+                    <p className="text-3xl font-bold text-purple-700">
+                      {Math.round((selectedCampaign.read_count / (selectedCampaign.delivered_count || 1)) * 100)}%
+                    </p>
+                    <p className="text-xs text-purple-500 mt-1">
+                      {selectedCampaign.read_count} Read
+                    </p>
                   </div>
-                  <div className="rounded-lg border p-3">
-                    <p className="text-xs text-gray-500">Read</p>
-                    <p className="text-lg font-semibold text-purple-600">{selectedCampaign.read_count}</p>
-                  </div>
-                  <div className="rounded-lg border p-3">
-                    <p className="text-xs text-gray-500">Replied</p>
-                    <p className="text-lg font-semibold text-orange-600">{selectedCampaign.replied_count}</p>
-                  </div>
-                  <div className="rounded-lg border p-3">
-                    <p className="text-xs text-gray-500">Status</p>
-                    <Badge variant={selectedCampaign.status === "COMPLETED" ? "default" : "secondary"}>
-                      {selectedCampaign.status}
-                    </Badge>
+                  <div className="bg-orange-50 p-4 rounded-xl border border-orange-100">
+                    <p className="text-sm font-medium text-orange-600 mb-1">Response Rate</p>
+                    <p className="text-3xl font-bold text-orange-700">
+                      {Math.round((selectedCampaign.replied_count / (selectedCampaign.read_count || 1)) * 100)}%
+                    </p>
+                    <p className="text-xs text-orange-500 mt-1">
+                      {selectedCampaign.replied_count} Replied
+                    </p>
                   </div>
                 </div>
 
-                <div className="space-y-2 text-sm text-gray-600">
-                  <p><span className="font-medium text-gray-700">Template:</span> {selectedCampaign.template_name}</p>
-                  {selectedCampaign.started_at && (
-                    <p>
-                      <span className="font-medium text-gray-700">Started:</span>{" "}
-                      {format(parseISO(selectedCampaign.started_at), "MMM d, yyyy 'at' h:mm a")}
-                    </p>
-                  )}
-                  {selectedCampaign.completed_at && (
-                    <p>
-                      <span className="font-medium text-gray-700">Completed:</span>{" "}
-                      {format(parseISO(selectedCampaign.completed_at), "MMM d, yyyy 'at' h:mm a")}
-                    </p>
-                  )}
-                  {selectedCampaign.scheduled_at && (
-                    <p>
-                      <span className="font-medium text-gray-700">Scheduled:</span>{" "}
-                      {format(parseISO(selectedCampaign.scheduled_at), "MMM d, yyyy 'at' h:mm a")}
-                    </p>
-                  )}
+                {/* 2. Visual Funnel Analysis */}
+                <div className="bg-white rounded-xl border shadow-sm p-6">
+                  <h3 className="text-lg font-semibold text-slate-800 mb-6 flex items-center gap-2">
+                    <TrendingUp className="h-5 w-5 text-emerald-500" />
+                    Conversion Funnel
+                  </h3>
+
+                  <div className="space-y-6">
+                    {/* Sent Stage */}
+                    <div className="relative">
+                      <div className="flex justify-between text-sm mb-2">
+                        <span className="font-medium text-blue-700">Sent</span>
+                        <span className="font-bold text-slate-700">{selectedCampaign.sent_count}</span>
+                      </div>
+                      <div className="h-4 bg-slate-100 rounded-full overflow-hidden">
+                        <motion.div
+                          initial={{ width: 0 }}
+                          animate={{ width: "100%" }}
+                          transition={{ duration: 1 }}
+                          className="h-full bg-blue-500 rounded-full"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Delivered Stage */}
+                    <div className="relative">
+                      <div className="flex justify-between text-sm mb-2">
+                        <span className="font-medium text-emerald-700">Delivered</span>
+                        <span className="font-bold text-slate-700">{selectedCampaign.delivered_count}</span>
+                      </div>
+                      <div className="h-4 bg-slate-100 rounded-full overflow-hidden">
+                        <motion.div
+                          initial={{ width: 0 }}
+                          animate={{ width: `${(selectedCampaign.delivered_count / (selectedCampaign.sent_count || 1)) * 100}%` }}
+                          transition={{ duration: 1, delay: 0.2 }}
+                          className="h-full bg-emerald-500 rounded-full"
+                        />
+                      </div>
+                      <div className="absolute right-0 -top-6 text-xs text-slate-400">
+                        {Math.round((selectedCampaign.delivered_count / (selectedCampaign.sent_count || 1)) * 100)}% Delivery
+                      </div>
+                    </div>
+
+                    {/* Read Stage */}
+                    <div className="relative">
+                      <div className="flex justify-between text-sm mb-2">
+                        <span className="font-medium text-purple-700">Read</span>
+                        <span className="font-bold text-slate-700">{selectedCampaign.read_count}</span>
+                      </div>
+                      <div className="h-4 bg-slate-100 rounded-full overflow-hidden">
+                        <motion.div
+                          initial={{ width: 0 }}
+                          animate={{ width: `${(selectedCampaign.read_count / (selectedCampaign.sent_count || 1)) * 100}%` }}
+                          transition={{ duration: 1, delay: 0.4 }}
+                          className="h-full bg-purple-500 rounded-full"
+                        />
+                      </div>
+                      <div className="absolute right-0 -top-6 text-xs text-slate-400">
+                        {Math.round((selectedCampaign.read_count / (selectedCampaign.sent_count || 1)) * 100)}% of Sent
+                      </div>
+                    </div>
+
+                    {/* Replied Stage */}
+                    <div className="relative">
+                      <div className="flex justify-between text-sm mb-2">
+                        <span className="font-medium text-orange-700">Replied</span>
+                        <span className="font-bold text-slate-700">{selectedCampaign.replied_count}</span>
+                      </div>
+                      <div className="h-4 bg-slate-100 rounded-full overflow-hidden">
+                        <motion.div
+                          initial={{ width: 0 }}
+                          animate={{ width: `${(selectedCampaign.replied_count / (selectedCampaign.sent_count || 1)) * 100}%` }}
+                          transition={{ duration: 1, delay: 0.6 }}
+                          className="h-full bg-orange-500 rounded-full"
+                        />
+                      </div>
+                      <div className="absolute right-0 -top-6 text-xs text-slate-400">
+                        {Math.round((selectedCampaign.replied_count / (selectedCampaign.sent_count || 1)) * 100)}% of Sent
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 3. Campaign Configuration Details */}
+                <div className="bg-slate-50 rounded-xl p-6 border border-slate-100">
+                  <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-4">Configuration</h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                      <span className="text-sm text-slate-500 block mb-1">Template Used</span>
+                      <span className="font-medium text-slate-800 flex items-center gap-2">
+                        <FileText className="h-4 w-4 text-slate-400" />
+                        {selectedCampaign.template_name}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-sm text-slate-500 block mb-1">Schedule</span>
+                      <div className="space-y-1">
+                        {selectedCampaign.started_at && (
+                          <p className="text-sm">
+                            <span className="text-emerald-600 font-medium">Started:</span>{" "}
+                            {format(parseISO(selectedCampaign.started_at), "MMM d, h:mm a")}
+                          </p>
+                        )}
+                        {selectedCampaign.completed_at && (
+                          <p className="text-sm">
+                            <span className="text-blue-600 font-medium">Completed:</span>{" "}
+                            {format(parseISO(selectedCampaign.completed_at), "MMM d, h:mm a")}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
             ) : (
-              <p className="text-sm text-gray-500">Select a campaign to view its details.</p>
+              <div className="flex flex-col items-center justify-center py-12 text-slate-500">
+                <Search className="h-12 w-12 mb-4 text-slate-300" />
+                <p>Select a campaign to view detailed analytics.</p>
+              </div>
             )}
 
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setViewDialogOpen(false)}>Close</Button>
+            <DialogFooter className="mt-6 border-t pt-4">
+              <Button variant="outline" onClick={() => setViewDialogOpen(false)}>Close Analytics</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
