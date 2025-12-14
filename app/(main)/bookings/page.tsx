@@ -313,19 +313,7 @@ export default function AgentTasksPage() {
       }
 
       // Call the backend API
-      // Assuming the backend URL is available via env or relative path if proxied
-      // Using the absolute URL pattern typically used in this project or relative /api if served from same domain
-      // Since this is likely a separate backend, I'll try to find the API URL from env or existing config
-      // For now, I'll use the relative path assuming proxy, or fallback to a hardcoded URL if I find one elsewhere
-
-      // Checking where to send: `app.py` has /send-whatsapp-message
-      // I need to know the base URL. In `lib/supabase.ts` or similar there might be clues.
-      // For now I will assume the backend is reachable via a mapped API route or I'll try to fetch it.
-      // If I can't find it, I'll use a placeholder variable that needs to be set.
-
-      // actually, looking at `integrations/page.tsx` might show how it calls the backend.
-
-      const API_URL = process.env.NEXT_PUBLIC_WHATSAPP_AGENT_URL || 'https://growth-backend-production.up.railway.app'; // Fallback based on typical setups
+      const API_URL = process.env.NEXT_PUBLIC_API_URL || 'https://growbro-backend.fly.dev';
 
       const response = await fetch(`${API_URL}/send-whatsapp-message`, {
         method: 'POST',
