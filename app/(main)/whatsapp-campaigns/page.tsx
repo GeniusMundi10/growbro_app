@@ -705,6 +705,19 @@ export default function WhatsAppCampaignsPage() {
     total_replied: acc.total_replied + c.replied_count,
   }), { total_sent: 0, total_delivered: 0, total_read: 0, total_replied: 0 });
 
+  // Helper helper to ensure consistent "Waterfall" stats across List and Detail views
+  const getCampaignStats = (c: Campaign) => {
+    const replied = c.replied_count || 0;
+    // Waterfall logic: Read >= Read_Count and Read >= Replied
+    const read = Math.max(c.read_count || 0, replied);
+    // Waterfall logic: Delivered >= Read
+    const delivered = Math.max(c.delivered_count || 0, read);
+    const sent = c.sent_count || 0;
+    const total = c.total_recipients || 1;
+
+    return { replied, read, delivered, sent, total };
+  };
+
   return (
     <div className="min-h-screen bg-white">
       <Header
@@ -1494,62 +1507,65 @@ export default function WhatsAppCampaignsPage() {
               </div>
             ) : (
               <div className="space-y-4">
-                {campaigns.map((campaign) => (
-                  <motion.div
-                    key={campaign.id}
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className="border rounded-lg p-4 hover:shadow-md transition-shadow"
-                  >
-                    <div className="flex items-start justify-between mb-3">
-                      <div>
-                        <h3 className="font-semibold text-gray-900">{campaign.campaign_name}</h3>
-                        <p className="text-sm text-gray-500">Template: {campaign.template_name}</p>
+                {campaigns.map((campaign) => {
+                  const stats = getCampaignStats(campaign);
+                  return (
+                    <motion.div
+                      key={campaign.id}
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className="border rounded-lg p-4 hover:shadow-md transition-shadow"
+                    >
+                      <div className="flex items-start justify-between mb-3">
+                        <div>
+                          <h3 className="font-semibold text-gray-900">{campaign.campaign_name}</h3>
+                          <p className="text-sm text-gray-500">Template: {campaign.template_name}</p>
+                        </div>
+                        <Badge variant={campaign.status === "COMPLETED" ? "default" : "secondary"}>
+                          {campaign.status}
+                        </Badge>
                       </div>
-                      <Badge variant={campaign.status === "COMPLETED" ? "default" : "secondary"}>
-                        {campaign.status}
-                      </Badge>
-                    </div>
 
-                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-4 mb-3">
-                      <div>
-                        <p className="text-xs text-gray-500">Recipients</p>
-                        <p className="text-lg font-semibold">{campaign.total_recipients}</p>
+                      <div className="grid grid-cols-2 sm:grid-cols-5 gap-4 mb-3">
+                        <div>
+                          <p className="text-xs text-gray-500">Recipients</p>
+                          <p className="text-lg font-semibold">{stats.total}</p>
+                        </div>
+                        <div>
+                          <p className="text-xs text-gray-500">Sent</p>
+                          <p className="text-lg font-semibold text-blue-600">{stats.sent}</p>
+                        </div>
+                        <div>
+                          <p className="text-xs text-gray-500">Delivered</p>
+                          <p className="text-lg font-semibold text-emerald-600">{stats.delivered}</p>
+                        </div>
+                        <div>
+                          <p className="text-xs text-gray-500">Read</p>
+                          <p className="text-lg font-semibold text-purple-600">{stats.read}</p>
+                        </div>
+                        <div>
+                          <p className="text-xs text-gray-500">Replied</p>
+                          <p className="text-lg font-semibold text-orange-600">{stats.replied}</p>
+                        </div>
                       </div>
-                      <div>
-                        <p className="text-xs text-gray-500">Sent</p>
-                        <p className="text-lg font-semibold text-blue-600">{campaign.sent_count}</p>
-                      </div>
-                      <div>
-                        <p className="text-xs text-gray-500">Delivered</p>
-                        <p className="text-lg font-semibold text-emerald-600">{campaign.delivered_count}</p>
-                      </div>
-                      <div>
-                        <p className="text-xs text-gray-500">Read</p>
-                        <p className="text-lg font-semibold text-purple-600">{campaign.read_count}</p>
-                      </div>
-                      <div>
-                        <p className="text-xs text-gray-500">Replied</p>
-                        <p className="text-lg font-semibold text-orange-600">{campaign.replied_count}</p>
-                      </div>
-                    </div>
 
-                    <div className="flex items-center justify-between text-xs text-gray-500">
-                      <span>Created {format(parseISO(campaign.created_at), "MMM d, yyyy 'at' h:mm a")}</span>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
-                          setSelectedCampaign(campaign);
-                          setViewDialogOpen(true);
-                        }}
-                      >
-                        <Eye className="h-3 w-3 mr-1" />
-                        View Details
-                      </Button>
-                    </div>
-                  </motion.div>
-                ))}
+                      <div className="flex items-center justify-between text-xs text-gray-500">
+                        <span>Created {format(parseISO(campaign.created_at), "MMM d, yyyy 'at' h:mm a")}</span>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            setSelectedCampaign(campaign);
+                            setViewDialogOpen(true);
+                          }}
+                        >
+                          <Eye className="h-3 w-3 mr-1" />
+                          View Details
+                        </Button>
+                      </div>
+                    </motion.div>
+                  );
+                })}
               </div>
             )}
           </CardContent>
@@ -1590,48 +1606,44 @@ export default function WhatsAppCampaignsPage() {
             {selectedCampaign ? (
               <div className="space-y-8">
                 {/* Logic Correction:
-                   The backend stores disjoint status counts (current status).
-                   To show a proper funnel, we must sum them up.
-                   - Replied implies Read implies Delivered.
+                   We use a "Waterfall" or "Watermark" approach to ensure the funnel is always valid (count >= next_stage).
+                   1. Replied: The absolute truth of engagement.
+                   2. Read: Must be at least `Replied` (you can't reply without reading, even if receipts are off).
+                   3. Delivered: Must be at least `Read` (you can't read without delivery).
                 */}
                 {(() => {
-                  const replied = selectedCampaign.replied_count || 0;
-                  const read = (selectedCampaign.read_count || 0) + replied;
-                  const delivered = (selectedCampaign.delivered_count || 0) + read;
-                  const sent = selectedCampaign.sent_count || 0;
-                  const total = selectedCampaign.total_recipients || 1;
-
+                  const stats = getCampaignStats(selectedCampaign);
                   return (
                     <>
                       {/* 1. Key Metrics Cards */}
                       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                         <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
                           <p className="text-sm font-medium text-slate-500 mb-1">Total Audience</p>
-                          <p className="text-3xl font-bold text-slate-800">{selectedCampaign.total_recipients}</p>
+                          <p className="text-3xl font-bold text-slate-800">{stats.total}</p>
                         </div>
                         <div className="bg-blue-50 p-4 rounded-xl border border-blue-100">
                           <p className="text-sm font-medium text-blue-600 mb-1">Sent Successfully</p>
-                          <p className="text-3xl font-bold text-blue-700">{sent}</p>
+                          <p className="text-3xl font-bold text-blue-700">{stats.sent}</p>
                           <p className="text-xs text-blue-500 mt-1">
-                            {Math.round((sent / total) * 100)}% Success Rate
+                            {Math.round((stats.sent / stats.total) * 100)}% Success Rate
                           </p>
                         </div>
                         <div className="bg-purple-50 p-4 rounded-xl border border-purple-100">
                           <p className="text-sm font-medium text-purple-600 mb-1">Open Rate</p>
                           <p className="text-3xl font-bold text-purple-700">
-                            {Math.round((read / (delivered || 1)) * 100)}%
+                            {Math.round((stats.read / (stats.delivered || 1)) * 100)}%
                           </p>
                           <p className="text-xs text-purple-500 mt-1">
-                            {read} Read
+                            {stats.read} Read
                           </p>
                         </div>
                         <div className="bg-orange-50 p-4 rounded-xl border border-orange-100">
                           <p className="text-sm font-medium text-orange-600 mb-1">Response Rate</p>
                           <p className="text-3xl font-bold text-orange-700">
-                            {Math.round((replied / (read || 1)) * 100)}%
+                            {Math.round((stats.replied / (stats.read || 1)) * 100)}%
                           </p>
                           <p className="text-xs text-orange-500 mt-1">
-                            {replied} Replied
+                            {stats.replied} Replied
                           </p>
                         </div>
                       </div>
@@ -1648,7 +1660,7 @@ export default function WhatsAppCampaignsPage() {
                           <div className="relative">
                             <div className="flex justify-between text-sm mb-2">
                               <span className="font-medium text-blue-700">Sent</span>
-                              <span className="font-bold text-slate-700">{sent}</span>
+                              <span className="font-bold text-slate-700">{stats.sent}</span>
                             </div>
                             <div className="h-4 bg-slate-100 rounded-full overflow-hidden">
                               <motion.div
@@ -1664,18 +1676,18 @@ export default function WhatsAppCampaignsPage() {
                           <div className="relative">
                             <div className="flex justify-between text-sm mb-2">
                               <span className="font-medium text-emerald-700">Delivered</span>
-                              <span className="font-bold text-slate-700">{delivered}</span>
+                              <span className="font-bold text-slate-700">{stats.delivered}</span>
                             </div>
                             <div className="h-4 bg-slate-100 rounded-full overflow-hidden">
                               <motion.div
                                 initial={{ width: 0 }}
-                                animate={{ width: `${(delivered / (sent || 1)) * 100}%` }}
+                                animate={{ width: `${(stats.delivered / (stats.sent || 1)) * 100}%` }}
                                 transition={{ duration: 1, delay: 0.2 }}
                                 className="h-full bg-emerald-500 rounded-full"
                               />
                             </div>
                             <div className="absolute right-0 -top-6 text-xs text-slate-400">
-                              {Math.round((delivered / (sent || 1)) * 100)}% Delivery
+                              {Math.round((stats.delivered / (stats.sent || 1)) * 100)}% Delivery
                             </div>
                           </div>
 
@@ -1683,18 +1695,18 @@ export default function WhatsAppCampaignsPage() {
                           <div className="relative">
                             <div className="flex justify-between text-sm mb-2">
                               <span className="font-medium text-purple-700">Read</span>
-                              <span className="font-bold text-slate-700">{read}</span>
+                              <span className="font-bold text-slate-700">{stats.read}</span>
                             </div>
                             <div className="h-4 bg-slate-100 rounded-full overflow-hidden">
                               <motion.div
                                 initial={{ width: 0 }}
-                                animate={{ width: `${(read / (sent || 1)) * 100}%` }}
+                                animate={{ width: `${(stats.read / (stats.sent || 1)) * 100}%` }}
                                 transition={{ duration: 1, delay: 0.4 }}
                                 className="h-full bg-purple-500 rounded-full"
                               />
                             </div>
                             <div className="absolute right-0 -top-6 text-xs text-slate-400">
-                              {Math.round((read / (sent || 1)) * 100)}% of Sent
+                              {Math.round((stats.read / (stats.sent || 1)) * 100)}% of Sent
                             </div>
                           </div>
 
@@ -1702,18 +1714,18 @@ export default function WhatsAppCampaignsPage() {
                           <div className="relative">
                             <div className="flex justify-between text-sm mb-2">
                               <span className="font-medium text-orange-700">Replied</span>
-                              <span className="font-bold text-slate-700">{replied}</span>
+                              <span className="font-bold text-slate-700">{stats.replied}</span>
                             </div>
                             <div className="h-4 bg-slate-100 rounded-full overflow-hidden">
                               <motion.div
                                 initial={{ width: 0 }}
-                                animate={{ width: `${(replied / (sent || 1)) * 100}%` }}
+                                animate={{ width: `${(stats.replied / (stats.sent || 1)) * 100}%` }}
                                 transition={{ duration: 1, delay: 0.6 }}
                                 className="h-full bg-orange-500 rounded-full"
                               />
                             </div>
                             <div className="absolute right-0 -top-6 text-xs text-slate-400">
-                              {Math.round((replied / (sent || 1)) * 100)}% of Sent
+                              {Math.round((stats.replied / (stats.sent || 1)) * 100)}% of Sent
                             </div>
                           </div>
                         </div>

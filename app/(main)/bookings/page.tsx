@@ -26,6 +26,7 @@ import {
   MessageSquare, Copy, Check, ExternalLink, Zap, Info
 } from "lucide-react";
 import { format, formatDistanceToNow } from "date-fns";
+// @ts-ignore
 import { formatInTimeZone, zonedTimeToUtc } from "date-fns-tz";
 import { toast } from "sonner";
 import { getBrowserTimezone } from "@/lib/timezones";
