@@ -616,6 +616,7 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
                               <img
                                 src={metadata.media.url}
                                 alt={metadata.media.caption || metadata.media.file_name || "Image"}
+                                referrerPolicy="no-referrer"
                                 className="rounded-lg max-w-full h-auto max-h-64 object-cover cursor-pointer transition-transform hover:scale-105"
                                 onError={(e) => {
                                   (e.target as HTMLImageElement).style.display = 'none';
