@@ -425,22 +425,31 @@ export default function WhatsAppCampaignsPage() {
     }
   }, [user]);
 
+  // Effect to update integration status (purely local state)
   useEffect(() => {
     if (selectedAi) {
       const hasInt = validAiIds.has(selectedAi);
       setHasIntegration(hasInt);
+    }
+  }, [selectedAi, validAiIds]);
 
+  // Effect to fetch data (network calls) - Only triggers when selectedAi changes
+  useEffect(() => {
+    if (selectedAi) {
       // Always fetch campaigns to show history
       fetchCampaigns();
 
-      // Only fetch templates if integration exists (needed for creating new campaigns)
+      // Only fetch templates if we think we might have an integration
+      // We check validAiIds.has(selectedAi) directly here to avoid dependency on the separate hasIntegration state
+      // preventing race conditions.
+      const hasInt = validAiIds.has(selectedAi);
       if (hasInt) {
         fetchTemplates(selectedAi);
       } else {
         setTemplates([]);
       }
     }
-  }, [selectedAi, validAiIds]);
+  }, [selectedAi]); // Removed validAiIds from dependency to prevent double-fetching
 
   const filteredLeads = leads.filter(lead =>
     searchQuery === "" ||
