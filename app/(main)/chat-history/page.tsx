@@ -605,70 +605,75 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
                           fontFamily: 'Segoe UI, Helvetica Neue, Helvetica, Lucida Grande, Arial, Ubuntu, Cantarell, Fira Sans, sans-serif'
                         }}>
                         {/* Media content */}
-                        {metadata?.media && (metadata.media.type === "IMAGE" || metadata.media.type === "image") && metadata.media.url && (
-                          <div className="mb-2 relative group">
-                            <a
-                              href={metadata.media.url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="block relative overflow-hidden rounded-lg"
-                            >
-                              <img
-                                src={metadata.media.url}
-                                alt={metadata.media.caption || metadata.media.file_name || "Image"}
-                                referrerPolicy="no-referrer"
-                                className="rounded-lg max-w-full h-auto max-h-64 object-cover cursor-pointer transition-transform hover:scale-105"
-                                onError={(e) => {
-                                  (e.target as HTMLImageElement).style.display = 'none';
-                                }}
-                              />
-                              {/* Hover overlay with actions */}
-                              <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
-                                <Button
-                                  size="sm"
-                                  variant="secondary"
-                                  className="bg-white/90 hover:bg-white text-gray-900 shadow-lg text-xs px-3"
-                                  onClick={(e) => {
-                                    e.preventDefault();
-                                    window.open(metadata.media.url, '_blank');
+                        {metadata?.media && (
+                          metadata.media.type === "IMAGE" ||
+                          metadata.media.type === "image" ||
+                          (metadata.media.mime_type && metadata.media.mime_type.startsWith("image/")) ||
+                          (metadata.media.file_name && metadata.media.file_name.match(/\.(jpg|jpeg|png|gif|webp)$/i))
+                        ) && metadata.media.url && (
+                            <div className="mb-2 relative group">
+                              <a
+                                href={metadata.media.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="block relative overflow-hidden rounded-lg"
+                              >
+                                <img
+                                  src={metadata.media.url}
+                                  alt={metadata.media.caption || metadata.media.file_name || "Image"}
+                                  referrerPolicy="no-referrer"
+                                  className="rounded-lg max-w-full h-auto max-h-64 object-cover cursor-pointer transition-transform hover:scale-105"
+                                  onError={(e) => {
+                                    (e.target as HTMLImageElement).style.display = 'none';
                                   }}
-                                >
-                                  View
-                                </Button>
-                                <Button
-                                  size="sm"
-                                  variant="secondary"
-                                  className="bg-white/90 hover:bg-white text-gray-900 shadow-lg text-xs px-3"
-                                  onClick={async (e) => {
-                                    e.preventDefault();
-                                    try {
-                                      const response = await fetch(metadata.media.url);
-                                      const blob = await response.blob();
-                                      const url = window.URL.createObjectURL(blob);
-                                      const a = document.createElement('a');
-                                      a.href = url;
-                                      a.download = metadata.media.file_name || 'image.jpg';
-                                      document.body.appendChild(a);
-                                      a.click();
-                                      window.URL.revokeObjectURL(url);
-                                      document.body.removeChild(a);
-                                    } catch (error) {
-                                      console.error('Download failed:', error);
-                                      // Fallback to opening in new tab
+                                />
+                                {/* Hover overlay with actions */}
+                                <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                                  <Button
+                                    size="sm"
+                                    variant="secondary"
+                                    className="bg-white/90 hover:bg-white text-gray-900 shadow-lg text-xs px-3"
+                                    onClick={(e) => {
+                                      e.preventDefault();
                                       window.open(metadata.media.url, '_blank');
-                                    }
-                                  }}
-                                >
-                                  <Download className="h-3 w-3 mr-1" />
-                                  Save
-                                </Button>
-                              </div>
-                            </a>
-                            {metadata.media.caption && (
-                              <p className="text-xs text-gray-500 mt-1 italic">{metadata.media.caption}</p>
-                            )}
-                          </div>
-                        )}
+                                    }}
+                                  >
+                                    View
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    variant="secondary"
+                                    className="bg-white/90 hover:bg-white text-gray-900 shadow-lg text-xs px-3"
+                                    onClick={async (e) => {
+                                      e.preventDefault();
+                                      try {
+                                        const response = await fetch(metadata.media.url);
+                                        const blob = await response.blob();
+                                        const url = window.URL.createObjectURL(blob);
+                                        const a = document.createElement('a');
+                                        a.href = url;
+                                        a.download = metadata.media.file_name || 'image.jpg';
+                                        document.body.appendChild(a);
+                                        a.click();
+                                        window.URL.revokeObjectURL(url);
+                                        document.body.removeChild(a);
+                                      } catch (error) {
+                                        console.error('Download failed:', error);
+                                        // Fallback to opening in new tab
+                                        window.open(metadata.media.url, '_blank');
+                                      }
+                                    }}
+                                  >
+                                    <Download className="h-3 w-3 mr-1" />
+                                    Save
+                                  </Button>
+                                </div>
+                              </a>
+                              {metadata.media.caption && (
+                                <p className="text-xs text-gray-500 mt-1 italic">{metadata.media.caption}</p>
+                              )}
+                            </div>
+                          )}
                         {metadata?.media && (metadata.media.type === "VIDEO" || metadata.media.type === "video") && metadata.media.url && (
                           <div className="mb-2 relative group">
                             <video
@@ -716,60 +721,63 @@ function ConversationViewer({ chat, onBack, onEmailSummary, sendingSummaryId, on
                             )}
                           </div>
                         )}
-                        {metadata?.media && (metadata.media.type === "DOCUMENT" || metadata.media.type === "document") && metadata.media.url && (
-                          <div className="mb-2">
-                            <div className="p-3 bg-gray-100 rounded-lg flex items-center gap-3 hover:bg-gray-200 transition-colors">
-                              <svg className="w-6 h-6 text-gray-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
-                              </svg>
-                              <div className="flex-1 min-w-0">
-                                <p className="text-sm font-medium text-gray-900 truncate">
-                                  {metadata.media.file_name || 'Document'}
-                                </p>
-                                {metadata.media.mime_type && (
-                                  <p className="text-xs text-gray-500">{metadata.media.mime_type}</p>
-                                )}
+                        {metadata?.media && (metadata.media.type === "DOCUMENT" || metadata.media.type === "document") &&
+                          !metadata.media.mime_type?.startsWith("image/") &&
+                          !metadata.media.file_name?.match(/\.(jpg|jpeg|png|gif|webp)$/i) &&
+                          metadata.media.url && (
+                            <div className="mb-2">
+                              <div className="p-3 bg-gray-100 rounded-lg flex items-center gap-3 hover:bg-gray-200 transition-colors">
+                                <svg className="w-6 h-6 text-gray-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                                </svg>
+                                <div className="flex-1 min-w-0">
+                                  <p className="text-sm font-medium text-gray-900 truncate">
+                                    {metadata.media.file_name || 'Document'}
+                                  </p>
+                                  {metadata.media.mime_type && (
+                                    <p className="text-xs text-gray-500">{metadata.media.mime_type}</p>
+                                  )}
+                                </div>
+                                <div className="flex gap-2 flex-shrink-0">
+                                  <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    onClick={() => window.open(metadata.media.url, '_blank')}
+                                    className="h-8 text-xs"
+                                  >
+                                    View
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    className="h-8 text-xs"
+                                    onClick={async () => {
+                                      try {
+                                        const response = await fetch(metadata.media.url);
+                                        const blob = await response.blob();
+                                        const url = window.URL.createObjectURL(blob);
+                                        const a = document.createElement('a');
+                                        a.href = url;
+                                        a.download = metadata.media.file_name || 'document';
+                                        document.body.appendChild(a);
+                                        a.click();
+                                        window.URL.revokeObjectURL(url);
+                                        document.body.removeChild(a);
+                                      } catch (error) {
+                                        console.error('Download failed:', error);
+                                        window.open(metadata.media.url, '_blank');
+                                      }
+                                    }}
+                                  >
+                                    <Download className="h-3 w-3" />
+                                  </Button>
+                                </div>
                               </div>
-                              <div className="flex gap-2 flex-shrink-0">
-                                <Button
-                                  size="sm"
-                                  variant="ghost"
-                                  onClick={() => window.open(metadata.media.url, '_blank')}
-                                  className="h-8 text-xs"
-                                >
-                                  View
-                                </Button>
-                                <Button
-                                  size="sm"
-                                  variant="ghost"
-                                  className="h-8 text-xs"
-                                  onClick={async () => {
-                                    try {
-                                      const response = await fetch(metadata.media.url);
-                                      const blob = await response.blob();
-                                      const url = window.URL.createObjectURL(blob);
-                                      const a = document.createElement('a');
-                                      a.href = url;
-                                      a.download = metadata.media.file_name || 'document';
-                                      document.body.appendChild(a);
-                                      a.click();
-                                      window.URL.revokeObjectURL(url);
-                                      document.body.removeChild(a);
-                                    } catch (error) {
-                                      console.error('Download failed:', error);
-                                      window.open(metadata.media.url, '_blank');
-                                    }
-                                  }}
-                                >
-                                  <Download className="h-3 w-3" />
-                                </Button>
-                              </div>
+                              {metadata.media.caption && (
+                                <p className="text-xs text-gray-500 mt-1 italic">{metadata.media.caption}</p>
+                              )}
                             </div>
-                            {metadata.media.caption && (
-                              <p className="text-xs text-gray-500 mt-1 italic">{metadata.media.caption}</p>
-                            )}
-                          </div>
-                        )}
+                          )}
                         <div className="whitespace-pre-wrap text-[14.2px] leading-[19px] break-words" style={{ wordBreak: 'break-word' }}>{msg.content}</div>
                         <div className="text-[11px] mt-0.5 flex items-end justify-end gap-1 text-gray-600">
                           <span className="whitespace-nowrap flex items-center gap-1">

@@ -887,13 +887,14 @@ export default function AgentTasksPage() {
                         {Object.entries(selectedBooking.metadata)
                           .filter(([_, value]) => value !== null && value !== undefined && value !== "")
                           .map(([key, value]) => {
-                            const stringValue = String(value);
+                            const stringValue = String(value).trim();
                             const isUrl = stringValue.startsWith('http');
                             const isImage = isUrl && (
                               stringValue.match(/\.(jpeg|jpg|png|gif|webp)(\?.*)?$/i) ||
                               key.toLowerCase().includes('image') ||
                               key.toLowerCase().includes('photo') ||
                               key.toLowerCase().includes('proof') ||
+                              key.toLowerCase().includes('upload') ||
                               key.toLowerCase().includes('prescription')
                             );
 
