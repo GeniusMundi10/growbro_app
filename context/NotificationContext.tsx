@@ -1,5 +1,10 @@
 "use client";
-import React, { createContext, useContext, useState, ReactNode } from "react";
+import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from "react";
+import { createClientComponentClient } from "@supabase/auth-helpers-nextjs";
+import { toast } from "sonner";
+import { MessageCircle } from "lucide-react";
+
+const supabase = createClientComponentClient();
 
 export interface Notification {
   id: string;
@@ -7,35 +12,151 @@ export interface Notification {
   unread: boolean;
   time: string;
   icon?: React.ReactNode;
+  conversation_id?: string;
+  customer_name?: string;
 }
 
 interface NotificationContextType {
   notifications: Notification[];
   addNotification: (notif: Omit<Notification, "id" | "unread" | "time">) => void;
   markAllRead: () => void;
+  loading: boolean;
+  refetch: () => Promise<void>;
 }
 
 const NotificationContext = createContext<NotificationContextType | undefined>(undefined);
 
+const POLL_INTERVAL = 15000; // Poll every 15 seconds
+
 export function NotificationProvider({ children }: { children: ReactNode }) {
   const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [lastFetchedIds, setLastFetchedIds] = useState<Set<string>>(new Set());
 
+  // Fetch notifications from the API
+  const fetchNotifications = useCallback(async (showToastForNew = false) => {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) {
+        setLoading(false);
+        return;
+      }
+
+      const response = await fetch('/api/notifications?limit=20', {
+        headers: {
+          'Authorization': `Bearer ${session.access_token}`,
+        },
+      });
+
+      if (!response.ok) {
+        console.error('[Notifications] Failed to fetch:', response.status);
+        setLoading(false);
+        return;
+      }
+
+      const data = await response.json();
+      const fetchedNotifications = data.notifications || [];
+
+      // Transform API format to local format
+      const transformed: Notification[] = fetchedNotifications.map((n: any) => {
+        const endUser = n.conversations?.end_users;
+        const customerName = n.customer_name || endUser?.name || endUser?.phone || 'Customer';
+        const messageContent = n.message_preview || n.messages?.content || 'New message';
+        const timestamp = n.created_at || n.messages?.timestamp;
+
+        return {
+          id: n.id,
+          content: `${customerName}: ${messageContent.substring(0, 80)}${messageContent.length > 80 ? '...' : ''}`,
+          unread: !n.is_read,
+          time: timestamp ? formatTimeAgo(new Date(timestamp)) : 'Just now',
+          conversation_id: n.conversation_id,
+          customer_name: customerName,
+          icon: React.createElement(MessageCircle, { className: "h-4 w-4 text-emerald-500" }),
+        };
+      });
+
+      // Check for new notifications (not seen before)
+      if (showToastForNew && lastFetchedIds.size > 0) {
+        const newNotifications = transformed.filter(n => !lastFetchedIds.has(n.id) && n.unread);
+        newNotifications.forEach(n => {
+          toast.info(`New message from ${n.customer_name}`, {
+            description: n.content.substring(0, 60) + '...',
+            action: {
+              label: 'View',
+              onClick: () => {
+                if (n.conversation_id) {
+                  window.location.href = `/chat-history?chatId=${n.conversation_id}`;
+                }
+              },
+            },
+          });
+        });
+      }
+
+      // Update last fetched IDs
+      setLastFetchedIds(new Set(transformed.map((n: Notification) => n.id)));
+      setNotifications(transformed);
+    } catch (error) {
+      console.error('[Notifications] Error fetching:', error);
+    } finally {
+      setLoading(false);
+    }
+  }, [lastFetchedIds]);
+
+  // Initial fetch on mount
+  useEffect(() => {
+    fetchNotifications(false);
+  }, []);
+
+  // Polling for updates
+  useEffect(() => {
+    const interval = setInterval(() => {
+      fetchNotifications(true);
+    }, POLL_INTERVAL);
+
+    return () => clearInterval(interval);
+  }, [fetchNotifications]);
+
+  // Add local notification (for immediate feedback)
   const addNotification = (notif: Omit<Notification, "id" | "unread" | "time">) => {
     setNotifications(prev => [
       {
         ...notif,
-        id: `${Date.now()}-${Math.random()}`,
+        id: `local-${Date.now()}-${Math.random()}`,
         unread: true,
-        time: new Date().toLocaleString(),
+        time: 'Just now',
       },
       ...prev,
     ]);
   };
 
-  const markAllRead = () => setNotifications(prev => prev.map(n => ({ ...n, unread: false })));
+  // Mark all as read
+  const markAllRead = async () => {
+    setNotifications(prev => prev.map(n => ({ ...n, unread: false })));
+
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) return;
+
+      // Mark all in the database via a batch update
+      // We'll iterate through unread notifications and mark them
+      const unreadIds = notifications.filter(n => n.unread && n.conversation_id).map(n => n.conversation_id);
+
+      for (const convId of unreadIds) {
+        await fetch(`/api/notifications/${convId}/mark-read`, {
+          method: 'PUT',
+          headers: {
+            'Authorization': `Bearer ${session.access_token}`,
+          },
+        });
+      }
+    } catch (error) {
+      console.error('[Notifications] Error marking all read:', error);
+    }
+  };
 
   return (
-    <NotificationContext.Provider value={{ notifications, addNotification, markAllRead }}>
+    <NotificationContext.Provider value={{ notifications, addNotification, markAllRead, loading, refetch: () => fetchNotifications(false) }}>
       {children}
     </NotificationContext.Provider>
   );
@@ -45,4 +166,19 @@ export function useNotifications() {
   const ctx = useContext(NotificationContext);
   if (!ctx) throw new Error("useNotifications must be used within NotificationProvider");
   return ctx;
+}
+
+// Helper function to format time ago
+function formatTimeAgo(date: Date): string {
+  const now = new Date();
+  const diffMs = now.getTime() - date.getTime();
+  const diffMins = Math.floor(diffMs / 60000);
+  const diffHours = Math.floor(diffMs / 3600000);
+  const diffDays = Math.floor(diffMs / 86400000);
+
+  if (diffMins < 1) return 'Just now';
+  if (diffMins < 60) return `${diffMins}m ago`;
+  if (diffHours < 24) return `${diffHours}h ago`;
+  if (diffDays < 7) return `${diffDays}d ago`;
+  return date.toLocaleDateString();
 }
