@@ -719,9 +719,9 @@ export default function WhatsAppCampaignsPage() {
     const total = c.total_recipients || 1;
 
     // Pending = Sent - (Delivered + Failed).
-    const pending = Math.max(0, sent - delivered - failed);
+    // const pending = Math.max(0, sent - delivered - failed);
 
-    return { replied, read, delivered, sent, failed, pending, total };
+    return { replied, read, delivered, sent, failed, total };
   };
 
   return (
@@ -1542,10 +1542,6 @@ export default function WhatsAppCampaignsPage() {
                           <p className="text-lg font-semibold text-blue-600">{stats.sent}</p>
                         </div>
                         <div>
-                          <p className="text-xs text-gray-500">Pending</p>
-                          <p className="text-lg font-semibold text-amber-500">{stats.pending}</p>
-                        </div>
-                        <div>
                           <p className="text-xs text-gray-500">Failed</p>
                           <p className="text-lg font-semibold text-red-500">{stats.failed}</p>
                         </div>
@@ -1640,7 +1636,6 @@ export default function WhatsAppCampaignsPage() {
                           <p className="text-3xl font-bold text-blue-700">{stats.sent}</p>
                           <div className="flex gap-2 mt-1">
                             {stats.failed > 0 && <span className="text-xs text-red-500 font-medium">{stats.failed} Failed</span>}
-                            {stats.pending > 0 && <span className="text-xs text-amber-500 font-medium">{stats.pending} Pending</span>}
                           </div>
                         </div>
                         <div className="bg-purple-50 p-4 rounded-xl border border-purple-100">
@@ -1672,7 +1667,6 @@ export default function WhatsAppCampaignsPage() {
                           </h3>
                           <div className="flex gap-4 text-xs font-medium">
                             {stats.failed > 0 && <span className="text-red-600 flex items-center gap-1"><AlertCircle className="h-3 w-3" /> {stats.failed} Failed</span>}
-                            {stats.pending > 0 && <span className="text-amber-600 flex items-center gap-1"><Clock className="h-3 w-3" /> {stats.pending} Pending</span>}
                           </div>
                         </div>
 
