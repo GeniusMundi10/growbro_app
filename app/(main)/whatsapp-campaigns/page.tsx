@@ -1641,7 +1641,7 @@ export default function WhatsAppCampaignsPage() {
                         <div className="bg-purple-50 p-4 rounded-xl border border-purple-100">
                           <p className="text-sm font-medium text-purple-600 mb-1">Open Rate</p>
                           <p className="text-3xl font-bold text-purple-700">
-                            {Math.round((stats.read / (stats.delivered || 1)) * 100)}%
+                            {Math.round((stats.read / (stats.sent || 1)) * 100)}%
                           </p>
                           <p className="text-xs text-purple-500 mt-1">
                             {stats.read} Read
@@ -1650,7 +1650,7 @@ export default function WhatsAppCampaignsPage() {
                         <div className="bg-orange-50 p-4 rounded-xl border border-orange-100">
                           <p className="text-sm font-medium text-orange-600 mb-1">Response Rate</p>
                           <p className="text-3xl font-bold text-orange-700">
-                            {Math.round((stats.replied / (stats.read || 1)) * 100)}%
+                            {Math.round((stats.replied / (stats.sent || 1)) * 100)}%
                           </p>
                           <p className="text-xs text-orange-500 mt-1">
                             {stats.replied} Replied
