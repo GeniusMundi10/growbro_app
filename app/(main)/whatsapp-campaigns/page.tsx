@@ -41,6 +41,7 @@ interface Campaign {
   started_at?: string | null;
   completed_at?: string | null;
   scheduled_at?: string | null;
+  failed_count?: number; // Optional as older campaigns might not have it populated
 }
 
 interface Lead {
@@ -707,19 +708,20 @@ export default function WhatsAppCampaignsPage() {
 
   // Helper to ensure consistent stats across List and Detail views
   const getCampaignStats = (c: Campaign) => {
+    // User requested RAW counts from DB without manipulation.
+    // This may result in Read > Delivered if webhooks are missed, but it reflects DB truth.
     const replied = c.replied_count || 0;
-    // Waterfall logic: Read count must be at least the replied count (implied read)
-    // This handles cases where users have read receipts turned off.
-    const read = Math.max(c.read_count || 0, replied);
-
-    // Waterfall logic: Delivered count must be at least the read count (implied delivery)
-    // This handles cases where the delivery webhook was missed but read webhook arrived.
-    const delivered = Math.max(c.delivered_count || 0, read);
+    const read = c.read_count || 0;
+    const delivered = c.delivered_count || 0;
 
     const sent = c.sent_count || 0;
+    const failed = c.failed_count || 0;
     const total = c.total_recipients || 1;
 
-    return { replied, read, delivered, sent, total };
+    // Pending = Sent - (Delivered + Failed).
+    const pending = Math.max(0, sent - delivered - failed);
+
+    return { replied, read, delivered, sent, failed, pending, total };
   };
 
   return (
@@ -1530,7 +1532,7 @@ export default function WhatsAppCampaignsPage() {
                         </Badge>
                       </div>
 
-                      <div className="grid grid-cols-2 sm:grid-cols-5 gap-4 mb-3">
+                      <div className="grid grid-cols-2 sm:grid-cols-7 gap-4 mb-3">
                         <div>
                           <p className="text-xs text-gray-500">Recipients</p>
                           <p className="text-lg font-semibold">{stats.total}</p>
@@ -1538,6 +1540,14 @@ export default function WhatsAppCampaignsPage() {
                         <div>
                           <p className="text-xs text-gray-500">Sent</p>
                           <p className="text-lg font-semibold text-blue-600">{stats.sent}</p>
+                        </div>
+                        <div>
+                          <p className="text-xs text-gray-500">Pending</p>
+                          <p className="text-lg font-semibold text-amber-500">{stats.pending}</p>
+                        </div>
+                        <div>
+                          <p className="text-xs text-gray-500">Failed</p>
+                          <p className="text-lg font-semibold text-red-500">{stats.failed}</p>
                         </div>
                         <div>
                           <p className="text-xs text-gray-500">Delivered</p>
@@ -1628,9 +1638,10 @@ export default function WhatsAppCampaignsPage() {
                         <div className="bg-blue-50 p-4 rounded-xl border border-blue-100">
                           <p className="text-sm font-medium text-blue-600 mb-1">Sent Successfully</p>
                           <p className="text-3xl font-bold text-blue-700">{stats.sent}</p>
-                          <p className="text-xs text-blue-500 mt-1">
-                            {Math.round((stats.sent / stats.total) * 100)}% Success Rate
-                          </p>
+                          <div className="flex gap-2 mt-1">
+                            {stats.failed > 0 && <span className="text-xs text-red-500 font-medium">{stats.failed} Failed</span>}
+                            {stats.pending > 0 && <span className="text-xs text-amber-500 font-medium">{stats.pending} Pending</span>}
+                          </div>
                         </div>
                         <div className="bg-purple-50 p-4 rounded-xl border border-purple-100">
                           <p className="text-sm font-medium text-purple-600 mb-1">Open Rate</p>
@@ -1654,10 +1665,16 @@ export default function WhatsAppCampaignsPage() {
 
                       {/* 2. Visual Funnel Analysis */}
                       <div className="bg-white rounded-xl border shadow-sm p-6">
-                        <h3 className="text-lg font-semibold text-slate-800 mb-6 flex items-center gap-2">
-                          <TrendingUp className="h-5 w-5 text-emerald-500" />
-                          Conversion Funnel
-                        </h3>
+                        <div className="flex items-center justify-between mb-6">
+                          <h3 className="text-lg font-semibold text-slate-800 flex items-center gap-2">
+                            <TrendingUp className="h-5 w-5 text-emerald-500" />
+                            Conversion Funnel
+                          </h3>
+                          <div className="flex gap-4 text-xs font-medium">
+                            {stats.failed > 0 && <span className="text-red-600 flex items-center gap-1"><AlertCircle className="h-3 w-3" /> {stats.failed} Failed</span>}
+                            {stats.pending > 0 && <span className="text-amber-600 flex items-center gap-1"><Clock className="h-3 w-3" /> {stats.pending} Pending</span>}
+                          </div>
+                        </div>
 
                         <div className="space-y-6">
                           {/* Sent Stage */}
