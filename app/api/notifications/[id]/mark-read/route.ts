@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
+import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
+import { cookies } from 'next/headers';
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
-
+// POST - Mark single notification as read
 export async function POST(
   request: NextRequest,
   { params }: { params: { id: string } }
@@ -11,17 +10,11 @@ export async function POST(
   try {
     const notificationId = params.id;
 
-    const authHeader = request.headers.get('authorization');
-    if (!authHeader) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
-    const token = authHeader.replace('Bearer ', '');
-    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
+    const supabase = createRouteHandlerClient({ cookies });
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
 
     if (authError || !user) {
-      return NextResponse.json({ error: 'Invalid token' }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     // Mark notification as read
@@ -32,7 +25,7 @@ export async function POST(
       .eq('user_id', user.id); // Ensure user owns this notification
 
     if (error) {
-      console.error('Error marking notification as read:', error);
+      console.error('[Mark Read] Error:', error);
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
@@ -42,7 +35,7 @@ export async function POST(
     });
 
   } catch (error) {
-    console.error('Mark read API error:', error);
+    console.error('[Mark Read] API error:', error);
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }
@@ -50,7 +43,7 @@ export async function POST(
   }
 }
 
-// Mark all notifications as read for a conversation
+// PUT - Mark all notifications as read for a conversation
 export async function PUT(
   request: NextRequest,
   { params }: { params: { id: string } }
@@ -58,17 +51,11 @@ export async function PUT(
   try {
     const conversationId = params.id;
 
-    const authHeader = request.headers.get('authorization');
-    if (!authHeader) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
-    const token = authHeader.replace('Bearer ', '');
-    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
+    const supabase = createRouteHandlerClient({ cookies });
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
 
     if (authError || !user) {
-      return NextResponse.json({ error: 'Invalid token' }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     // Mark all notifications for this conversation as read
@@ -79,12 +66,17 @@ export async function PUT(
       .eq('user_id', user.id);
 
     if (error) {
-      console.error('Error marking conversation notifications as read:', error);
+      console.error('[Mark All Read] Error:', error);
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    // Also reset unread count on conversation
-    await supabase.rpc('reset_unread_count', { conv_id: conversationId });
+    // Also reset unread count on conversation (if function exists)
+    try {
+      await supabase.rpc('reset_unread_count', { conv_id: conversationId });
+    } catch (rpcError) {
+      // Function might not exist, ignore
+      console.log('[Mark All Read] RPC call failed (likely function not found):', rpcError);
+    }
 
     return NextResponse.json({
       success: true,
@@ -92,7 +84,7 @@ export async function PUT(
     });
 
   } catch (error) {
-    console.error('Mark all read API error:', error);
+    console.error('[Mark All Read] API error:', error);
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }

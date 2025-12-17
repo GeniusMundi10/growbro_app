@@ -1,8 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
-
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
+import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
+import { cookies } from 'next/headers';
 
 // GET - Fetch notifications
 export async function GET(request: NextRequest) {
@@ -11,27 +9,18 @@ export async function GET(request: NextRequest) {
     const unreadOnly = searchParams.get('unread') === 'true';
     const limit = parseInt(searchParams.get('limit') || '50');
 
-    const authHeader = request.headers.get('authorization');
-    if (!authHeader) {
+    // Use the same pattern as other working API routes
+    const supabase = createRouteHandlerClient({ cookies });
+
+    // Get authenticated user from session cookies
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+
+    if (authError || !user) {
+      console.error('[Notifications] Auth error:', authError);
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // Check for required environment variables
-    if (!supabaseUrl || !supabaseServiceKey) {
-      console.error('Missing Supabase environment variables');
-      return NextResponse.json({ error: 'Server configuration error' }, { status: 500 });
-    }
-
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
-    const token = authHeader.replace('Bearer ', '');
-    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
-
-    if (authError || !user) {
-      console.error('Auth error:', authError);
-      return NextResponse.json({ error: 'Invalid token' }, { status: 401 });
-    }
-
-    // Simplified query - avoid deep nesting that can cause issues
+    // Query notifications for this user
     let query = supabase
       .from('conversation_notifications')
       .select(`
@@ -55,7 +44,7 @@ export async function GET(request: NextRequest) {
     const { data: notifications, error } = await query;
 
     if (error) {
-      console.error('Error fetching notifications:', error);
+      console.error('[Notifications] Error fetching:', error);
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
@@ -67,7 +56,7 @@ export async function GET(request: NextRequest) {
       .eq('is_read', false);
 
     if (countError) {
-      console.error('Error counting notifications:', countError);
+      console.error('[Notifications] Error counting:', countError);
     }
 
     return NextResponse.json({
@@ -76,7 +65,7 @@ export async function GET(request: NextRequest) {
     });
 
   } catch (error) {
-    console.error('Notifications API error:', error);
+    console.error('[Notifications] API error:', error);
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }
@@ -84,8 +73,8 @@ export async function GET(request: NextRequest) {
   }
 }
 
-
-// POST - Create notification (called by backend when new message arrives)
+// POST - Create notification (called by database trigger, not external services)
+// Keeping this for potential future use, but primary creation is via DB trigger
 export async function POST(request: NextRequest) {
   try {
     const { conversation_id, message_id, user_id, message_preview, customer_name } = await request.json();
@@ -97,7 +86,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+    const supabase = createRouteHandlerClient({ cookies });
 
     // Check if notification already exists
     const { data: existing } = await supabase
@@ -131,7 +120,7 @@ export async function POST(request: NextRequest) {
       .single();
 
     if (error) {
-      console.error('Error creating notification:', error);
+      console.error('[Notifications] Error creating:', error);
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
@@ -141,7 +130,7 @@ export async function POST(request: NextRequest) {
     });
 
   } catch (error) {
-    console.error('Create notification error:', error);
+    console.error('[Notifications] Create error:', error);
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }
