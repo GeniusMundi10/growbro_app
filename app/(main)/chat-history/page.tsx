@@ -1063,7 +1063,10 @@ export default function ChatHistoryPage() {
                 })
               );
 
-              setChats(chatsWithChannels);
+
+              // Deduplicate chats by chat_id to handle potential view duplicates
+              const uniqueChats = Array.from(new Map(chatsWithChannels.map(item => [item.chat_id, item])).values());
+              setChats(uniqueChats);
             }
           }
         }
@@ -1283,7 +1286,9 @@ export default function ChatHistoryPage() {
             return timeB - timeA;
           });
 
-          setChats(chatsWithMessages);
+          // Deduplicate chats by chat_id to handle potential view duplicates
+          const uniqueChats = Array.from(new Map(chatsWithMessages.map(item => [item.chat_id, item])).values());
+          setChats(uniqueChats);
         }
       } catch (error) {
         console.error("Error fetching chats:", error);
