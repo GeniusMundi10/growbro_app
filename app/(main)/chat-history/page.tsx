@@ -1055,6 +1055,7 @@ export default function ChatHistoryPage() {
 
                   return {
                     ...chat,
+                    chat_id: chat.chat_id || chat.id, // Ensure chat_id is always present
                     channel: derivedChannel,
                     last_message: lastMessage?.content || chat.last_message || "No messages yet...",
                     last_message_at: lastMessage?.timestamp || chat.last_message_at || chat.date
@@ -1258,6 +1259,7 @@ export default function ChatHistoryPage() {
 
               return {
                 ...chat,
+                chat_id: chat.chat_id || chat.id, // Ensure chat_id is always present
                 channel: derivedChannel,
                 last_message: lastMessage?.content || "No messages yet...",
                 last_message_at: lastMessage?.timestamp || chat.date,
