@@ -16,32 +16,33 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    // Check for required environment variables
+    if (!supabaseUrl || !supabaseServiceKey) {
+      console.error('Missing Supabase environment variables');
+      return NextResponse.json({ error: 'Server configuration error' }, { status: 500 });
+    }
+
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
     const token = authHeader.replace('Bearer ', '');
     const { data: { user }, error: authError } = await supabase.auth.getUser(token);
 
     if (authError || !user) {
+      console.error('Auth error:', authError);
       return NextResponse.json({ error: 'Invalid token' }, { status: 401 });
     }
 
+    // Simplified query - avoid deep nesting that can cause issues
     let query = supabase
       .from('conversation_notifications')
       .select(`
-        *,
-        conversations:conversation_id (
-          id,
-          ai_id,
-          end_user_id,
-          end_users (
-            name,
-            email,
-            phone
-          )
-        ),
-        messages:message_id (
-          content,
-          timestamp
-        )
+        id,
+        conversation_id,
+        message_id,
+        user_id,
+        message_preview,
+        customer_name,
+        is_read,
+        created_at
       `)
       .eq('user_id', user.id)
       .order('created_at', { ascending: false })
@@ -59,11 +60,15 @@ export async function GET(request: NextRequest) {
     }
 
     // Get unread count
-    const { count: unreadCount } = await supabase
+    const { count: unreadCount, error: countError } = await supabase
       .from('conversation_notifications')
       .select('*', { count: 'exact', head: true })
       .eq('user_id', user.id)
       .eq('is_read', false);
+
+    if (countError) {
+      console.error('Error counting notifications:', countError);
+    }
 
     return NextResponse.json({
       notifications: notifications || [],
@@ -78,6 +83,7 @@ export async function GET(request: NextRequest) {
     );
   }
 }
+
 
 // POST - Create notification (called by backend when new message arrives)
 export async function POST(request: NextRequest) {

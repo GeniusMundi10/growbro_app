@@ -62,10 +62,10 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
 
       // Transform API format to local format
       const transformed: Notification[] = fetchedNotifications.map((n: any) => {
-        const endUser = n.conversations?.end_users;
-        const customerName = n.customer_name || endUser?.name || endUser?.phone || 'Customer';
-        const messageContent = n.message_preview || n.messages?.content || 'New message';
-        const timestamp = n.created_at || n.messages?.timestamp;
+        // Use direct fields from the simplified API response
+        const customerName = n.customer_name || 'Customer';
+        const messageContent = n.message_preview || 'New message';
+        const timestamp = n.created_at;
 
         return {
           id: n.id,
