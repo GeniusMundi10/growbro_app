@@ -16,6 +16,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover"
+import {
   Search,
   Settings,
   User,
@@ -40,7 +45,12 @@ interface HeaderProps {
 export default function Header({ title, description, showTitleInHeader = true }: HeaderProps) {
   const router = useRouter();
   const [searchOpen, setSearchOpen] = useState(false)
-  const { notifications, markAllRead } = useNotifications();
+  const { notifications, markAllRead, markAsRead } = useNotifications();
+  const [activeTab, setActiveTab] = useState<'all' | 'unread'>('unread');
+
+  const filteredNotifications = activeTab === 'all'
+    ? notifications
+    : notifications.filter(n => n.unread);
 
   const { user, loading: loadingUser } = useUser();
 
@@ -138,75 +148,135 @@ export default function Header({ title, description, showTitleInHeader = true }:
             <ModeToggle />
 
             {/* Notifications */}
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="relative rounded-full p-2" aria-label="Open notifications">
-                  <Bell className="h-6 w-6 text-slate-500" />
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="ghost" className="relative rounded-full p-2 h-10 w-10 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" aria-label="Open notifications">
+                  <Bell className="h-5 w-5 text-slate-600 dark:text-slate-300" />
                   {unreadCount > 0 && (
-                    <span className="absolute top-1 right-1 inline-flex items-center justify-center px-1.5 py-0.5 text-xs font-bold leading-none text-white bg-red-500 rounded-full">
-                      {unreadCount}
+                    <span className="absolute top-2 right-2 flex h-2.5 w-2.5">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                      <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-500 border-2 border-white dark:border-background"></span>
                     </span>
                   )}
                 </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-80 mt-1 p-0 overflow-hidden border-none shadow-lg rounded-xl">
-                <div className="bg-gradient-to-r from-emerald-700 to-green-600 dark:from-emerald-600 dark:to-green-500 p-4 text-white">
-                  <div className="flex items-center justify-between">
-                    <h4 className="font-medium">Notifications</h4>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="h-auto p-0 text-xs font-normal text-emerald-100 hover:text-white hover:bg-transparent"
-                      onClick={markAllRead}
-                    >
-                      Mark all as read
-                    </Button>
-                  </div>
-                  <p className="text-xs text-emerald-100 mt-1">Stay updated with your latest activities</p>
-                </div>
-
-                <div className="max-h-[350px] overflow-y-auto scrollbar-thin">
-                  {notifications.length === 0 ? (
-                    <div className="py-8 text-center text-sm text-gray-500">
-                      <div className="flex justify-center mb-3">
-                        <Bell className="h-10 w-10 text-gray-300" />
-                      </div>
-                      No notifications
-                    </div>
-                  ) : (
-                    notifications.map((notification) => (
-                      <div
-                        key={notification.id}
-                        className={`flex items-start gap-3 p-3 hover:bg-slate-50 border-b border-slate-100 transition-colors ${notification.unread ? 'bg-emerald-50/50' : ''}`}
+              </PopoverTrigger>
+              <PopoverContent align="end" className="w-[380px] p-0 overflow-hidden border border-slate-200 dark:border-slate-800 shadow-xl rounded-xl bg-white dark:bg-slate-950">
+                <div className="flex flex-col h-[500px]">
+                  {/* Header */}
+                  <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-white dark:bg-slate-950 sticky top-0 z-10">
+                    <h4 className="font-semibold text-base text-slate-900 dark:text-slate-100">Notifications</h4>
+                    {unreadCount > 0 && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 text-xs font-medium text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 px-2"
+                        onClick={markAllRead}
                       >
-                        <div className="mt-1 flex-shrink-0">
-                          {notification.icon || (
-                            notification.unread ?
-                              <div className="h-2 w-2 rounded-full bg-emerald-500"></div> :
-                              <Clock className="h-4 w-4 text-slate-400" />
-                          )}
-                        </div>
-                        <div className="flex-1">
-                          <div className={notification.unread ? "font-medium text-slate-800" : "text-slate-600"}>
-                            {notification.content}
-                          </div>
-                          <div className="mt-1 text-xs text-slate-400">{notification.time}</div>
-                        </div>
-                      </div>
-                    ))
-                  )}
-                </div>
+                        Mark all as read
+                      </Button>
+                    )}
+                  </div>
 
-                <div className="border-t border-slate-100 p-2">
-                  <Button
-                    variant="ghost"
-                    className="w-full justify-center rounded-lg py-2 text-sm font-medium text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700"
-                  >
-                    View all notifications
-                  </Button>
+                  {/* Tabs */}
+                  <div className="px-2 pt-2 bg-slate-50/50 dark:bg-slate-900/50 border-b border-slate-100 dark:border-slate-800">
+                    <div className="flex gap-1">
+                      <button
+                        onClick={() => setActiveTab('all')}
+                        className={`flex-1 pb-2 text-sm font-medium border-b-2 transition-colors ${activeTab === 'all'
+                          ? 'border-emerald-500 text-emerald-600 dark:text-emerald-400'
+                          : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'
+                          }`}
+                      >
+                        All
+                      </button>
+                      <button
+                        onClick={() => setActiveTab('unread')}
+                        className={`flex-1 pb-2 text-sm font-medium border-b-2 transition-colors ${activeTab === 'unread'
+                          ? 'border-emerald-500 text-emerald-600 dark:text-emerald-400'
+                          : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'
+                          }`}
+                      >
+                        Unread {unreadCount > 0 && `(${unreadCount})`}
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* List */}
+                  <div className="flex-1 overflow-y-auto scrollbar-thin scrollbar-thumb-slate-200 dark:scrollbar-thumb-slate-700">
+                    {filteredNotifications.length === 0 ? (
+                      <div className="h-full flex flex-col items-center justify-center p-8 text-center text-slate-500 dark:text-slate-400">
+                        <div className="bg-slate-50 dark:bg-slate-900 p-4 rounded-full mb-4">
+                          <Bell className="h-8 w-8 text-slate-300 dark:text-slate-600" />
+                        </div>
+                        <p className="font-medium text-slate-900 dark:text-slate-200">All caught up!</p>
+                        <p className="text-sm mt-1">No notifications to show here.</p>
+                      </div>
+                    ) : (
+                      <div className="divide-y divide-slate-50 dark:divide-slate-800/50">
+                        {filteredNotifications.map((notification) => (
+                          <div
+                            key={notification.id}
+                            className={`group relative flex items-start gap-3 p-4 transition-all hover:bg-slate-50 dark:hover:bg-slate-800/50 ${notification.unread ? 'bg-emerald-50/30 dark:bg-emerald-900/10' : 'bg-white dark:bg-slate-950'
+                              }`}
+                          >
+                            {/* Unread Indicator */}
+                            <div className="mt-2">
+                              {notification.unread ? (
+                                <div className="h-2.5 w-2.5 rounded-full bg-emerald-500 ring-4 ring-emerald-50 dark:ring-emerald-900/20"></div>
+                              ) : (
+                                <div className="h-2.5 w-2.5 rounded-full bg-slate-200 dark:bg-slate-700"></div>
+                              )}
+                            </div>
+
+                            {/* Content - Clickable for navigation */}
+                            <div
+                              className="flex-1 min-w-0 cursor-pointer"
+                              onClick={() => {
+                                if (notification.conversation_id) {
+                                  // Navigate correctly using the deep link parameter
+                                  // IMPORTANT: We do NOT mark as read here, as per user request
+                                  router.push(`/chat-history?chatId=${notification.conversation_id}`);
+                                }
+                              }}
+                            >
+                              <div className="flex items-baseline justify-between gap-2">
+                                <p className={`truncate text-sm ${notification.unread ? 'font-semibold text-slate-900 dark:text-slate-100' : 'font-medium text-slate-700 dark:text-slate-300'}`}>
+                                  {notification.customer_name || 'GrowBro User'}
+                                </p>
+                                <span className="text-[10px] text-slate-400 whitespace-nowrap flex-shrink-0">
+                                  {notification.time}
+                                </span>
+                              </div>
+                              <p className={`text-sm mt-0.5 line-clamp-2 ${notification.unread ? 'text-slate-800 dark:text-slate-200' : 'text-slate-500 dark:text-slate-400'}`}>
+                                {notification.content.split(':').slice(1).join(':').trim() || notification.content}
+                              </p>
+                            </div>
+
+                            {/* Action - Explicit Mark Read */}
+                            {notification.unread && (
+                              <div className="opacity-0 group-hover:opacity-100 transition-opacity absolute right-2 top-1/2 -translate-y-1/2 bg-white dark:bg-slate-950 shadow-sm rounded-full">
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-8 w-8 rounded-full text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/20"
+                                  title="Mark as read"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    markAsRead(notification.id, notification.conversation_id);
+                                  }}
+                                >
+                                  <CheckCircle className="h-4 w-4" />
+                                </Button>
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </div>
-              </DropdownMenuContent>
-            </DropdownMenu>
+              </PopoverContent>
+            </Popover>
 
             {/* User Menu */}
             <DropdownMenu>

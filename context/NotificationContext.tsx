@@ -20,6 +20,7 @@ interface NotificationContextType {
   notifications: Notification[];
   addNotification: (notif: Omit<Notification, "id" | "unread" | "time">) => void;
   markAllRead: () => void;
+  markAsRead: (id: string, conversation_id?: string) => void;
   loading: boolean;
   refetch: () => Promise<void>;
 }
@@ -167,8 +168,32 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  // Mark single notification as read
+  const markAsRead = async (id: string, conversation_id?: string) => {
+    // Optimistic update
+    setNotifications(prev => prev.map(n => n.id === id ? { ...n, unread: false } : n));
+
+    try {
+      if (!conversation_id) return;
+
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) return;
+
+      await fetch(`/api/notifications/${conversation_id}/mark-read`, {
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${session.access_token}`,
+        },
+      });
+    } catch (error) {
+      console.error('[Notifications] Error marking read:', error);
+      // Revert on error
+      fetchNotifications(false);
+    }
+  };
+
   return (
-    <NotificationContext.Provider value={{ notifications, addNotification, markAllRead, loading, refetch: () => fetchNotifications(false) }}>
+    <NotificationContext.Provider value={{ notifications, addNotification, markAllRead, markAsRead, loading, refetch: () => fetchNotifications(false) }}>
       {children}
     </NotificationContext.Provider>
   );
