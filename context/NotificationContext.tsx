@@ -1,8 +1,9 @@
 "use client";
 import React, { createContext, useContext, useState, useEffect, useRef, ReactNode } from "react";
 import { createClientComponentClient } from "@supabase/auth-helpers-nextjs";
+import { formatDistanceToNow } from "date-fns";
 import { toast } from "sonner";
-import { MessageCircle } from "lucide-react";
+import { MessageCircle, Clock } from "lucide-react";
 
 const supabase = createClientComponentClient();
 
@@ -13,6 +14,8 @@ export interface Notification {
   time: string;
   icon?: React.ReactNode;
   conversation_id?: string;
+  link?: string;
+  type?: 'message' | 'booking' | 'other';
   customer_name?: string;
 }
 
@@ -70,11 +73,13 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
 
         return {
           id: n.id,
-          content: `${customerName}: ${messageContent.substring(0, 80)}${messageContent.length > 80 ? '...' : ''}`,
+          content: n.message_preview || 'New message', // Simplified content
+          time: formatDistanceToNow(new Date(n.created_at), { addSuffix: true }),
           unread: !n.is_read,
-          time: timestamp ? formatTimeAgo(new Date(timestamp)) : 'Just now',
           conversation_id: n.conversation_id,
-          customer_name: customerName,
+          customer_name: n.customer_name,
+          link: n.link,
+          type: n.type as any,
           icon: React.createElement(MessageCircle, { className: "h-4 w-4 text-emerald-500" }),
         };
       });

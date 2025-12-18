@@ -232,9 +232,13 @@ export default function Header({ title, description, showTitleInHeader = true }:
                             <div
                               className="flex-1 min-w-0 cursor-pointer"
                               onClick={() => {
-                                if (notification.conversation_id) {
-                                  // Navigate correctly using the deep link parameter
-                                  // IMPORTANT: We do NOT mark as read here, as per user request
+                                // 1. Mark as read immediately (User request)
+                                markAsRead(notification.id);
+
+                                // 2. Navigate based on link or fallback
+                                if (notification.link) {
+                                  router.push(notification.link);
+                                } else if (notification.conversation_id) {
                                   router.push(`/chat-history?chatId=${notification.conversation_id}`);
                                 }
                               }}

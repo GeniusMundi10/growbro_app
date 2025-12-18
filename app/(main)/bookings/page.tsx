@@ -7,6 +7,7 @@ import Header from "@/components/header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { useSearchParams } from "next/navigation";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -142,22 +143,17 @@ export default function AgentTasksPage() {
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [businessTimezone, setBusinessTimezone] = useState<string>(getBrowserTimezone());
 
+  const searchParams = useSearchParams();
+  const linkedBookingId = searchParams.get('bookingId');
+
   // Helper to format time in business timezone
   const formatBookingTime = (dateStr?: string, timeStr?: string, customerTz?: string) => {
     if (!timeStr) return "Not specified";
-    if (!dateStr || !customerTz) return timeStr; // Fallback if missing info
+    if (!dateStr || !customerTz) return timeStr;
 
     try {
-      // 1. Combine date and time
-      // timeStr is likely "10:00 AM", normalize to "10:00" for 24h or keep as is if parsing matches
       const dateTimeStr = `${dateStr} ${timeStr}`;
-
-      // 2. Convert from Customer TZ to UTC
-      // We assume timeStr matches the format expected by zonedTimeToUtc or is parsable
-      // Simplify: let's try to parse "YYYY-MM-DD h:mm a"
       const utcDate = zonedTimeToUtc(dateTimeStr, customerTz);
-
-      // 3. Convert from UTC to Business TZ
       return formatInTimeZone(utcDate, businessTimezone, 'h:mm a');
     } catch (e) {
       console.error("Time conversion error:", e);
@@ -183,6 +179,19 @@ export default function AgentTasksPage() {
     }
   }, [user?.id]);
 
+  // Deep linking effect
+  useEffect(() => {
+    if (linkedBookingId && bookings.length > 0) {
+      const linkedBooking = bookings.find(b => b.id === linkedBookingId);
+      if (linkedBooking) {
+        setSelectedBooking(linkedBooking);
+        // Clean up URL without reload
+        const newUrl = window.location.pathname;
+        window.history.replaceState({}, '', newUrl);
+      }
+    }
+  }, [bookings, linkedBookingId]);
+
   const getServiceName = (serviceKey: string) => {
     return services.find(s => s.key === serviceKey)?.name || 'Unknown Service';
   };
@@ -205,7 +214,6 @@ export default function AgentTasksPage() {
       }
 
       console.log("AI Data fetched:", aiData);
-      console.log("AI Data length:", aiData?.length);
 
       if (!aiData || aiData.length === 0) {
         console.log("No AI data found, returning.");
@@ -213,7 +221,6 @@ export default function AgentTasksPage() {
       }
 
       setAiList(aiData);
-      console.log("aiList state set with", aiData.length, "items");
 
       const defaultAiId = aiData[0]?.id;
       const aiId = aiIdOverride || selectedAiId || defaultAiId;
@@ -235,7 +242,7 @@ export default function AgentTasksPage() {
       setBookingConfig(config);
       setServices(config?.services || []);
 
-      // Determine Business Timezone preference: GCal > Business Settings > Browser
+      // Determine Business Timezone preference
       const { data: gcalData } = await supabase
         .from("google_calendar_integrations")
         .select("timezone")
