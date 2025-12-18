@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, Suspense } from "react";
 import { useUser } from "@/context/UserContext";
 import { createClientComponentClient } from "@supabase/auth-helpers-nextjs";
 import Header from "@/components/header";
@@ -128,6 +128,21 @@ const getAvatarColor = (name: string) => {
 };
 
 export default function AgentTasksPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-950 flex items-center justify-center">
+        <div className="flex flex-col items-center gap-4">
+          <div className="animate-spin rounded-full h-12 w-12 border-4 border-green-200 border-t-green-600"></div>
+          <p className="text-gray-500 dark:text-gray-400 text-sm">Loading...</p>
+        </div>
+      </div>
+    }>
+      <AgentTasksContent />
+    </Suspense>
+  );
+}
+
+function AgentTasksContent() {
   const { user } = useUser();
   const [aiList, setAiList] = useState<any[]>([]);
   const [selectedAiId, setSelectedAiId] = useState<string | null>(null);
