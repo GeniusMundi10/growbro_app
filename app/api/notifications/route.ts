@@ -31,7 +31,9 @@ export async function GET(request: NextRequest) {
         message_preview,
         customer_name,
         is_read,
-        created_at
+        created_at,
+        link,
+        type
       `)
       .eq('user_id', user.id)
       .order('created_at', { ascending: false })

@@ -91,12 +91,16 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
         // Only show toast for the most recent new notification to avoid spam
         if (newNotifications.length > 0) {
           const latest = newNotifications[0];
-          toast.info(`New message from ${latest.customer_name}`, {
-            description: latest.content.substring(0, 60) + '...',
+          const isBooking = latest.type === 'booking';
+
+          toast.info(isBooking ? `New Booking: ${latest.customer_name}` : `New message from ${latest.customer_name}`, {
+            description: latest.content.substring(0, 70) + (latest.content.length > 70 ? '...' : ''),
             action: {
               label: 'View',
               onClick: () => {
-                if (latest.conversation_id) {
+                if (latest.link) {
+                  window.location.href = latest.link;
+                } else if (latest.conversation_id) {
                   window.location.href = `/chat-history?chatId=${latest.conversation_id}`;
                 }
               },
@@ -179,17 +183,27 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     setNotifications(prev => prev.map(n => n.id === id ? { ...n, unread: false } : n));
 
     try {
-      if (!conversation_id) return;
-
       const { data: { session } } = await supabase.auth.getSession();
       if (!session?.access_token) return;
 
-      await fetch(`/api/notifications/${conversation_id}/mark-read`, {
-        method: 'PUT',
+      // Mark the specific notification as read in the database
+      await fetch(`/api/notifications/${id}/mark-read`, {
+        method: 'POST',
         headers: {
           'Authorization': `Bearer ${session.access_token}`,
         },
       });
+
+      // If it's a conversation, we might want to also call the PUT endpoint 
+      // to clear all messages for that chat (business logic choice)
+      if (conversation_id) {
+        await fetch(`/api/notifications/${conversation_id}/mark-read`, {
+          method: 'PUT',
+          headers: {
+            'Authorization': `Bearer ${session.access_token}`,
+          },
+        });
+      }
     } catch (error) {
       console.error('[Notifications] Error marking read:', error);
       // Revert on error
