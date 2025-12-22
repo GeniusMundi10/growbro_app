@@ -12,6 +12,10 @@ const publicRoutes = [
   '/_next',
   '/api/auth/request-password-reset',
   '/api/public',
+  // OAuth callback route - must be public to handle Google OAuth redirects
+  '/auth/callback',
+  // Onboarding route - needs special handling as session is being established
+  '/onboarding',
   // Public OAuth redirect endpoint for WhatsApp Embedded Signup (must not redirect or require auth)
   '/wa-es-redirect',
   '/wa-es-redirect/',
@@ -23,10 +27,10 @@ const publicRoutes = [
 function isPublicPath(pathname: string): boolean {
   // Normalize the pathname by removing any query parameters or hash fragments
   const normalizedPath = pathname.split('?')[0].split('#')[0];
-  
+
   // Check exact matches
   if (publicRoutes.includes(normalizedPath)) return true;
-  
+
   // Check path prefixes
   return publicRoutes.some(route => {
     // For paths that should match exactly
