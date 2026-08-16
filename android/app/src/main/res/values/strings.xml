@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">GrowBro AI - Whatsapp Pro Max</string>
+    <string name="title_activity_main">GrowBro AI - Whatsapp Pro Max</string>
+    <string name="package_name">ai.growbro.crm</string>
+    <string name="custom_url_scheme">ai.growbro.crm</string>
+</resources>
