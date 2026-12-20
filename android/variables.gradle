@@ -9,6 +9,9 @@ ext {
     androidxFragmentVersion = '1.8.4'
     coreSplashScreenVersion = '1.0.1'
     androidxWebkitVersion = '1.12.1'
+    // @capacitor/browser (Google sign-in). Its default, 1.9.0, needs compileSdk 36
+    // and Android Gradle plugin 8.9.1; 1.8.0 builds with this project's 35 and 8.7.2.
+    androidxBrowserVersion = '1.8.0'
     junitVersion = '4.13.2'
     androidxJunitVersion = '1.2.1'
     androidxEspressoCoreVersion = '3.6.1'
