@@ -42,6 +42,11 @@ plugin (`CallAlertsPlugin.java`).
 
 ## Building a release
 
+GitHub builds the signed bundle: Actions > "Build Play release". The one-time
+key setup and the upload steps are in `docs/RELEASING.md`.
+
+To build on a computer instead:
+
 ```
 npm ci   # Node 22 or newer (Capacitor 8)
 npx cap sync android
