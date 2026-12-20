@@ -4,4 +4,11 @@
     <string name="title_activity_main">GrowBro AI - Whatsapp Pro Max</string>
     <string name="package_name">ai.growbro.crm</string>
     <string name="custom_url_scheme">ai.growbro.crm</string>
+    <string name="channel_calls">Incoming calls</string>
+    <string name="channel_calls_description">WhatsApp calls to your business. Rings like a phone call.</string>
+    <string name="channel_alerts">Missed calls and callbacks</string>
+    <string name="channel_alerts_description">Missed WhatsApp calls, and callbacks the AI promised a caller.</string>
+    <string name="call_incoming">Incoming WhatsApp call</string>
+    <string name="call_answer">Answer</string>
+    <string name="call_decline">Decline</string>
 </resources>
