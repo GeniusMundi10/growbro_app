@@ -1,0 +1,105 @@
+name: Build Play release
+
+# Builds the signed app bundle (.aab) to upload to Google Play. Run it from the
+# Actions tab: "Build Play release" > Run workflow. The bundle is attached to
+# the run as "play-release". Setup and upload steps: docs/RELEASING.md.
+#
+# Needs these repository secrets (Settings > Secrets and variables > Actions):
+#   ANDROID_KEYSTORE_BASE64    the upload key file (.jks or .keystore), base64
+#   ANDROID_KEYSTORE_PASSWORD  the key file's password
+#   ANDROID_KEY_ALIAS          optional: the key's alias, if the file holds more than one key
+#   ANDROID_KEY_PASSWORD       optional: the key's own password, if it differs from the file's
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the secrets and Firebase file are in place
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          missing=0
+          for name in KEYSTORE_B64 KEYSTORE_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Repository secret for $name is not set. See docs/RELEASING.md."
+              missing=1
+            fi
+          done
+          if [ ! -s android/app/google-services.json ]; then
+            echo "::error::android/app/google-services.json is missing, so call alerts would not work in this build. See docs/CALL_ALERTS.md."
+            missing=1
+          fi
+          exit $missing
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install the Capacitor packages
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Copy the web assets and plugins into the Android project
+        run: npx cap sync android
+
+      - name: Decode the upload key
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          ks="$RUNNER_TEMP/upload.keystore"
+          printf '%s' "$KEYSTORE_B64" | tr -d '\r\n ' | base64 -d > "$ks"
+          if ! keytool -list -keystore "$ks" -storepass "$KEYSTORE_PASSWORD" > /dev/null 2>&1; then
+            echo "::error::The upload key file could not be opened. Check ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD."
+            exit 1
+          fi
+          alias="$KEY_ALIAS"
+          if [ -z "$alias" ]; then
+            aliases=$(keytool -list -v -keystore "$ks" -storepass "$KEYSTORE_PASSWORD" | sed -n 's/^Alias name: //p')
+            if [ "$(printf '%s\n' "$aliases" | grep -c .)" != "1" ]; then
+              echo "::error::The key file holds these keys: $(echo $aliases). Set ANDROID_KEY_ALIAS to the upload key's alias."
+              exit 1
+            fi
+            alias="$aliases"
+          fi
+          echo "Signing with the key named: $alias"
+          echo "ANDROID_KEYSTORE_PATH=$ks" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_ALIAS=$alias" >> "$GITHUB_ENV"
+
+      - name: Build the signed bundle
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: bash ./gradlew --no-daemon bundleRelease
+
+      - name: Show the version and the key that signed it
+        run: |
+          aab=android/app/build/outputs/bundle/release/app-release.aab
+          grep -E '^\s*(versionCode|versionName)\b' android/app/build.gradle
+          echo "Compare this SHA-256 with Play Console > Test and release > App integrity > Upload key certificate:"
+          keytool -printcert -jarfile "$aab" | grep -E 'Owner:|SHA256:'
+          jarsigner -verify "$aab" | grep -m1 'jar verified'
+
+      - name: Remove the decoded key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.keystore"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: play-release
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          retention-days: 14
+          if-no-files-found: error
