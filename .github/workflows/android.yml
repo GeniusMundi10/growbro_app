@@ -22,7 +22,7 @@ jobs:
           java-version: "21"
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
       - name: Install the Capacitor packages
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Copy the web assets and plugins into the Android project

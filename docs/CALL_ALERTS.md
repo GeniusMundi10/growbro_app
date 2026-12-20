@@ -43,7 +43,7 @@ plugin (`CallAlertsPlugin.java`).
 ## Building a release
 
 ```
-npm ci
+npm ci   # Node 22 or newer (Capacitor 8)
 npx cap sync android
 cd android && ./gradlew bundleRelease
 ```
