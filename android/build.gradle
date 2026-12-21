@@ -7,8 +7,8 @@ buildscript {
         mavenCentral()
     }
     dependencies {
-        classpath 'com.android.tools.build:gradle:8.7.2'
-        classpath 'com.google.gms:google-services:4.4.2'
+        classpath 'com.android.tools.build:gradle:8.13.0'
+        classpath 'com.google.gms:google-services:4.4.4'
 
         // NOTE: Do not place your application dependencies here; they belong
         // in the individual module build.gradle files
@@ -24,17 +24,12 @@ allprojects {
     }
 }
 
-// Kotlin duplicate classes fix: align stdlib and drop legacy jdk7/jdk8 modules
+// Kotlin duplicate classes fix: drop the legacy jdk7/jdk8 modules (kotlin-stdlib
+// has their classes since 1.8). The androidx libraries pick the stdlib version.
 subprojects {
   configurations.all {
     exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk7'
     exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk8'
-    resolutionStrategy.eachDependency { details ->
-      if (details.requested.group == 'org.jetbrains.kotlin' &&
-          ['kotlin-stdlib','kotlin-stdlib-jdk7','kotlin-stdlib-jdk8'].contains(details.requested.name)) {
-        details.useVersion '1.8.22'
-      }
-    }
   }
 }
 
